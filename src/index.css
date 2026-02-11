@@ -1,0 +1,97 @@
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 30 10% 6%;
+    --foreground: 36 20% 92%;
+
+    --card: 30 8% 10%;
+    --card-foreground: 36 20% 92%;
+
+    --popover: 30 8% 10%;
+    --popover-foreground: 36 20% 92%;
+
+    --primary: 36 80% 55%;
+    --primary-foreground: 30 10% 6%;
+
+    --secondary: 30 6% 16%;
+    --secondary-foreground: 36 15% 80%;
+
+    --muted: 30 5% 14%;
+    --muted-foreground: 30 8% 55%;
+
+    --accent: 36 80% 55%;
+    --accent-foreground: 30 10% 6%;
+
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 210 40% 98%;
+
+    --border: 30 6% 18%;
+    --input: 30 6% 18%;
+    --ring: 36 80% 55%;
+
+    --radius: 0.5rem;
+
+    --sidebar-background: 30 8% 8%;
+    --sidebar-foreground: 36 20% 92%;
+    --sidebar-primary: 36 80% 55%;
+    --sidebar-primary-foreground: 30 10% 6%;
+    --sidebar-accent: 30 6% 14%;
+    --sidebar-accent-foreground: 36 20% 92%;
+    --sidebar-border: 30 6% 18%;
+    --sidebar-ring: 36 80% 55%;
+
+    --font-display: 'Playfair Display', Georgia, serif;
+    --font-body: 'DM Sans', system-ui, sans-serif;
+
+    --gradient-warm: linear-gradient(135deg, hsl(36 80% 55%), hsl(28 85% 45%));
+    --gradient-dark: linear-gradient(180deg, hsl(30 10% 6%), hsl(30 8% 10%));
+    --shadow-glow: 0 0 40px hsl(36 80% 55% / 0.15);
+    --shadow-card: 0 8px 32px hsl(0 0% 0% / 0.4);
+  }
+
+  .dark {
+    --background: 30 10% 6%;
+    --foreground: 36 20% 92%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    font-family: var(--font-body);
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-display);
+  }
+}
+
+@layer utilities {
+  .text-gradient {
+    background: var(--gradient-warm);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .bg-gradient-warm {
+    background: var(--gradient-warm);
+  }
+
+  .shadow-glow {
+    box-shadow: var(--shadow-glow);
+  }
+
+  .shadow-card {
+    box-shadow: var(--shadow-card);
+  }
+}

@@ -1,0 +1,43 @@
+import { Camera } from "lucide-react";
+import { Link } from "react-router-dom";
+
+const Footer = () => (
+  <footer className="border-t border-border bg-card py-16">
+    <div className="container">
+      <div className="grid gap-10 md:grid-cols-4">
+        <div>
+          <Link to="/" className="flex items-center gap-2">
+            <Camera className="h-5 w-5 text-primary" />
+            <span className="font-display text-lg font-semibold text-foreground">LensCraft</span>
+          </Link>
+          <p className="mt-3 font-body text-sm text-muted-foreground leading-relaxed">
+            Connecting clients with world-class photographers for every occasion.
+          </p>
+        </div>
+        {[
+          { title: "Platform", links: ["Find Photographers", "Post a Job", "Pricing"] },
+          { title: "Company", links: ["About", "Blog", "Careers"] },
+          { title: "Support", links: ["Help Center", "Terms", "Privacy"] },
+        ].map((col) => (
+          <div key={col.title}>
+            <h4 className="font-display text-sm font-semibold text-foreground">{col.title}</h4>
+            <ul className="mt-3 space-y-2">
+              {col.links.map((l) => (
+                <li key={l}>
+                  <span className="cursor-pointer font-body text-sm text-muted-foreground transition-colors hover:text-primary">
+                    {l}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+      <div className="mt-12 border-t border-border pt-6 text-center font-body text-xs text-muted-foreground">
+        © 2026 LensCraft. All rights reserved.
+      </div>
+    </div>
+  </footer>
+);
+
+export default Footer;
