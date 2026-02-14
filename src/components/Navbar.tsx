@@ -2,6 +2,7 @@ import { Link, useLocation } from "react-router-dom";
 import { Camera, Menu, X } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import ShutterToggle from "@/components/ShutterToggle";
 const Navbar = () => {
   const [open, setOpen] = useState(false);
   const location = useLocation();
@@ -9,29 +10,35 @@ const Navbar = () => {
     to: "/",
     label: "Home"
   }, {
+    to: "/feed",
+    label: "Feed"
+  }, {
+    to: "/reels",
+    label: "Reels"
+  }, {
     to: "/browse",
     label: "Find Photographers"
   }, {
-    to: "/client-dashboard",
-    label: "Client Dashboard"
+    to: "/bookings",
+    label: "Bookings"
   }, {
-    to: "/photographer-dashboard",
-    label: "Photographer Dashboard"
+    to: "/messages",
+    label: "Messages"
   }];
   return <nav className="fixed top-0 left-0 right-0 z-50 border-b border-border/50 bg-background/80 backdrop-blur-xl">
-      <div className="container flex h-16 items-center justify-between">
+      <div className="container h-16 flex items-center justify-between">
         <Link to="/" className="flex items-center gap-2">
           <Camera className="h-6 w-6 text-primary" />
-          <span className="font-display text-xl font-semibold tracking-tight text-foreground">
-            ​LensUp
-          </span>
+          <span className="font-display tracking-tight text-foreground text-2xl font-extrabold text-justify">​LensUp
+        </span>
         </Link>
 
         {/* Desktop */}
         <div className="hidden items-center gap-6 lg:flex">
-          {links.map(link => <Link key={link.to} to={link.to} className={`font-body text-sm tracking-wide transition-colors hover:text-primary ${location.pathname === link.to ? "text-primary" : "text-muted-foreground"}`}>
+          {links.map((link) => <Link key={link.to} to={link.to} className={`font-body text-sm tracking-wide transition-colors hover:text-primary ${location.pathname === link.to ? "text-primary" : "text-muted-foreground"}`}>
               {link.label}
             </Link>)}
+          <ShutterToggle />
           <div className="flex items-center gap-2">
             <Link to="/signin">
               <Button variant="ghost" size="sm" className="font-body text-sm text-muted-foreground hover:text-foreground">
@@ -54,7 +61,7 @@ const Navbar = () => {
 
       {/* Mobile menu */}
       {open && <div className="border-t border-border bg-background px-6 py-4 lg:hidden">
-          {links.map(link => <Link key={link.to} to={link.to} onClick={() => setOpen(false)} className="block py-3 font-body text-sm text-muted-foreground hover:text-primary">
+          {links.map((link) => <Link key={link.to} to={link.to} onClick={() => setOpen(false)} className="block py-3 font-body text-sm text-muted-foreground hover:text-primary">
               {link.label}
             </Link>)}
           <div className="mt-2 flex flex-col gap-2">

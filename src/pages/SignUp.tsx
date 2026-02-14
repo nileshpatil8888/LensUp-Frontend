@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
+
 import { Camera, Eye, EyeOff, User, CameraIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-
+import { SignUpUser } from "@/api/authApi";
 type Role = "client" | "photographer" | null;
 
 const SignUp = () => {
@@ -13,14 +14,33 @@ const SignUp = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [form, setForm] = useState({ name: "", email: "", password: "", location: "" });
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    console.log("Sign up:", { ...form, role });
-  };
+  const handleSubmit = async (e: React.FormEvent) => {
+  e.preventDefault();
+
+  if (!role) return;
+
+  const nameParts = form.name.trim().split(" ");
+  const firstName = nameParts[0];
+  const lastName = nameParts.slice(1).join(" ") || "";
+
+  try {
+    const response = await SignUpUser(
+      form.email,
+      form.password,
+      firstName,
+      lastName
+    );
+
+    console.log("Signup success:", response.data);
+
+  } catch (error: any) {
+    console.error("Signup failed:", error.response?.data || error.message);
+  }
+};
+
 
   return (
     <div className="flex min-h-screen">
-      {/* Left branding */}
       <div className="hidden lg:flex lg:w-1/2 items-center justify-center bg-gradient-warm relative overflow-hidden">
         <div className="absolute inset-0 bg-primary-foreground/20" />
         <div className="relative z-10 max-w-md px-12 text-center">

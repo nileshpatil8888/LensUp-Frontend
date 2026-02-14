@@ -1,6 +1,7 @@
+import React, { useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import { ArrowLeft, MapPin, Star, Camera, MessageCircle, Calendar } from "lucide-react";
+import { ArrowLeft, MapPin, Star, Camera, MessageCircle, Calendar, UserPlus, UserCheck, Users, Handshake } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import Navbar from "@/components/Navbar";
@@ -13,6 +14,25 @@ import categoryCorporate from "@/assets/category-corporate.jpg";
 import categoryFood from "@/assets/category-food.jpg";
 
 const samplePortfolio = [categoryWedding, categoryFashion, categoryCorporate, categoryFood];
+
+const FollowButton = React.forwardRef<HTMLDivElement>((_, ref) => {
+  const [following, setFollowing] = useState(false);
+  return (
+    <div ref={ref}>
+      <Button
+        onClick={() => setFollowing(!following)}
+        className={`w-full font-body font-medium ${
+          following
+            ? "bg-secondary text-foreground hover:bg-secondary/80"
+            : "bg-primary text-primary-foreground hover:opacity-90"
+        }`}
+      >
+        {following ? <><UserCheck className="mr-2 h-4 w-4" /> Following</> : <><UserPlus className="mr-2 h-4 w-4" /> Follow</>}
+      </Button>
+    </div>
+  );
+});
+FollowButton.displayName = "FollowButton";
 
 const PhotographerProfile = () => {
   const { id } = useParams();
@@ -75,7 +95,23 @@ const PhotographerProfile = () => {
                       </Badge>
                     ))}
                   </div>
-                  <div className="mt-6 border-t border-border pt-4">
+                  {/* Followers / Following */}
+                  <div className="mt-5 flex items-center justify-around border-t border-b border-border py-3">
+                    <button className="flex flex-col items-center gap-0.5 hover:text-primary transition-colors">
+                      <span className="font-display text-lg font-bold text-foreground">12.4K</span>
+                      <span className="font-body text-xs text-muted-foreground">Followers</span>
+                    </button>
+                    <button className="flex flex-col items-center gap-0.5 hover:text-primary transition-colors">
+                      <span className="font-display text-lg font-bold text-foreground">248</span>
+                      <span className="font-body text-xs text-muted-foreground">Following</span>
+                    </button>
+                    <div className="flex flex-col items-center gap-0.5">
+                      <span className="font-display text-lg font-bold text-foreground">86</span>
+                      <span className="font-body text-xs text-muted-foreground">Posts</span>
+                    </div>
+                  </div>
+
+                  <div className="mt-4 border-t border-border pt-4">
                     <div className="flex items-center justify-between">
                       <span className="font-body text-sm text-muted-foreground">Starting at</span>
                       <span className="font-display text-xl font-bold text-foreground">{photographer.priceRange}</span>
@@ -86,6 +122,13 @@ const PhotographerProfile = () => {
                       <Button className="w-full bg-gradient-warm font-body font-medium text-primary-foreground hover:opacity-90">
                         <Calendar className="mr-2 h-4 w-4" />
                         Book Now
+                      </Button>
+                    </Link>
+                    <FollowButton />
+                    <Link to={`/collab/${photographer.id}`}>
+                      <Button variant="outline" className="w-full border-border font-body text-foreground hover:bg-secondary">
+                        <Handshake className="mr-2 h-4 w-4" />
+                        Collab Request
                       </Button>
                     </Link>
                     <Button variant="outline" className="border-border font-body text-foreground hover:bg-secondary">
@@ -142,8 +185,8 @@ const PhotographerProfile = () => {
                 <h2 className="font-display text-xl font-semibold text-foreground">Reviews</h2>
                 <div className="mt-5 space-y-4">
                   {[
-                    { name: "Sarah M.", text: "Absolutely incredible work. Captured our wedding day perfectly!", rating: 5 },
-                    { name: "David K.", text: "Professional, creative, and a joy to work with. Highly recommend!", rating: 5 },
+                    { name: "Ananya R.", text: "Captured our Sangeet and Mehendi so beautifully! Every frame is a masterpiece.", rating: 5 },
+                    { name: "Vikram S.", text: "Incredible work on our destination wedding in Udaipur. Highly recommend!", rating: 5 },
                   ].map((review) => (
                     <div key={review.name} className="rounded-lg border border-border bg-card p-5">
                       <div className="flex items-center gap-2">

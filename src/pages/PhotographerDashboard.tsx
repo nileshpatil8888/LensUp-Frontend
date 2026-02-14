@@ -2,7 +2,7 @@ import { useState } from "react";
 import { motion } from "framer-motion";
 import {
   Camera, Eye, Users, TrendingUp, Calendar, CheckCircle, XCircle,
-  Clock, Upload, Plus, Image, Video, DollarSign, MapPin, Phone, Mail,
+  Clock, Upload, Plus, Image, Video, IndianRupee, MapPin, Phone, Mail,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,29 +21,30 @@ import categoryFood from "@/assets/category-food.jpg";
 type Tab = "overview" | "profile" | "portfolio" | "bookings" | "calendar" | "analytics";
 
 const stats = [
-  { icon: Eye, label: "Profile Views", value: "1,247", change: "+12%" },
-  { icon: Users, label: "Leads", value: "38", change: "+5%" },
-  { icon: TrendingUp, label: "Bookings", value: "12", change: "+3" },
-  { icon: DollarSign, label: "Revenue", value: "$8,400", change: "+18%" },
+  { icon: Eye, label: "Profile Views", value: "3,847", change: "+22%" },
+  { icon: Users, label: "Leads", value: "68", change: "+15%" },
+  { icon: TrendingUp, label: "Bookings", value: "24", change: "+8" },
+  { icon: IndianRupee, label: "Revenue", value: "₹4,20,000", change: "+28%" },
 ];
 
 const mockBookingRequests = [
-  { id: "1", client: "Alex Rivera", event: "Wedding", date: "Mar 15, 2026", budget: "$600-$800", status: "pending" as const, message: "Looking for candid wedding photography for 150 guests." },
-  { id: "2", client: "Sarah Kim", event: "Corporate Event", date: "Apr 2, 2026", budget: "$400-$500", status: "pending" as const, message: "Need headshots for 20 team members." },
-  { id: "3", client: "Mark Johnson", event: "Product Shoot", date: "Feb 20, 2026", budget: "$500-$700", status: "accepted" as const, message: "E-commerce product photos for new collection." },
+  { id: "1", client: "Rahul Kapoor", event: "Wedding", date: "Mar 15, 2026", budget: "₹80,000–₹1,20,000", status: "pending" as const, message: "Looking for candid wedding photography for 500+ guests at a Jaipur palace." },
+  { id: "2", client: "Sneha Patel", event: "Corporate Event", date: "Apr 2, 2026", budget: "₹30,000–₹50,000", status: "pending" as const, message: "Need headshots for 30 team members at our Gurgaon office." },
+  { id: "3", client: "Aditya Verma", event: "Pre-Wedding Shoot", date: "Feb 20, 2026", budget: "₹60,000–₹90,000", status: "accepted" as const, message: "Destination pre-wedding in Udaipur with drone shots." },
 ];
 
 const portfolioItems = [
-  { src: categoryWedding, type: "image" as const, title: "Wedding at The Grand" },
-  { src: categoryFashion, type: "image" as const, title: "Fashion Editorial" },
+  { src: categoryWedding, type: "image" as const, title: "Rajasthani Wedding" },
+  { src: categoryFashion, type: "image" as const, title: "Pre-Wedding Udaipur" },
   { src: categoryCorporate, type: "image" as const, title: "Corporate Headshots" },
-  { src: categoryFood, type: "image" as const, title: "Restaurant Menu" },
+  { src: categoryFood, type: "image" as const, title: "Restaurant Campaign" },
 ];
 
 const services = [
-  { name: "Wedding Photography", price: "$500–$800", duration: "6-8 hours" },
-  { name: "Portrait Session", price: "$200–$400", duration: "1-2 hours" },
-  { name: "Corporate Events", price: "$300–$600", duration: "3-5 hours" },
+  { name: "Wedding Photography", price: "₹50,000–₹1,50,000", duration: "Full day" },
+  { name: "Pre-Wedding Shoot", price: "₹25,000–₹75,000", duration: "Half day" },
+  { name: "Corporate Events", price: "₹20,000–₹60,000", duration: "3-5 hours" },
+  { name: "Portrait Session", price: "₹10,000–₹30,000", duration: "1-2 hours" },
 ];
 
 const calendarDays = Array.from({ length: 28 }, (_, i) => ({
@@ -74,8 +75,8 @@ const PhotographerDashboard = () => {
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="flex items-center gap-4">
             <img src={photographer1} alt="Profile" className="h-14 w-14 rounded-full object-cover border-2 border-primary" />
             <div>
-              <h1 className="font-display text-2xl font-bold text-foreground">Sofia Chen</h1>
-              <p className="font-body text-sm text-muted-foreground">Wedding & Editorial Photographer</p>
+              <h1 className="font-display text-2xl font-bold text-foreground">Arjun Mehta</h1>
+              <p className="font-body text-sm text-muted-foreground">Wedding & Pre-Wedding Photographer</p>
             </div>
           </motion.div>
 
@@ -148,29 +149,29 @@ const PhotographerDashboard = () => {
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="space-y-2">
                     <Label className="font-body text-foreground">Full Name</Label>
-                    <Input defaultValue="Sofia Chen" className="bg-card border-border text-foreground" />
+                    <Input defaultValue="Arjun Mehta" className="bg-card border-border text-foreground" />
                   </div>
                   <div className="space-y-2">
                     <Label className="font-body text-foreground">Specialty</Label>
-                    <Input defaultValue="Wedding & Editorial" className="bg-card border-border text-foreground" />
+                    <Input defaultValue="Wedding & Pre-Wedding" className="bg-card border-border text-foreground" />
                   </div>
                   <div className="space-y-2">
                     <Label className="font-body text-foreground flex items-center gap-1"><Phone className="h-3 w-3" /> Phone</Label>
-                    <Input defaultValue="+1 (555) 123-4567" className="bg-card border-border text-foreground" />
+                    <Input defaultValue="+91 98765 43210" className="bg-card border-border text-foreground" />
                   </div>
                   <div className="space-y-2">
                     <Label className="font-body text-foreground flex items-center gap-1"><Mail className="h-3 w-3" /> Email</Label>
-                    <Input defaultValue="sofia@lenscraft.com" className="bg-card border-border text-foreground" />
+                    <Input defaultValue="arjun@lensup.in" className="bg-card border-border text-foreground" />
                   </div>
                   <div className="space-y-2 sm:col-span-2">
                     <Label className="font-body text-foreground flex items-center gap-1"><MapPin className="h-3 w-3" /> Location</Label>
-                    <Input defaultValue="New York, NY" className="bg-card border-border text-foreground" />
+                    <Input defaultValue="Mumbai, Maharashtra" className="bg-card border-border text-foreground" />
                   </div>
                 </div>
                 <div className="space-y-2">
                   <Label className="font-body text-foreground">Bio</Label>
                   <Textarea
-                    defaultValue="Award-winning photographer specializing in candid wedding moments and editorial fashion."
+                    defaultValue="Award-winning wedding photographer specializing in candid moments, Sangeet, and destination weddings across India."
                     rows={4}
                     className="bg-card border-border text-foreground"
                   />
@@ -227,7 +228,6 @@ const PhotographerDashboard = () => {
                       </div>
                     </div>
                   ))}
-                  {/* Upload placeholder */}
                   <div className="flex aspect-[4/3] items-center justify-center rounded-lg border-2 border-dashed border-border bg-card/50 text-muted-foreground hover:border-primary/30 hover:text-primary transition-colors cursor-pointer">
                     <div className="text-center">
                       <Plus className="mx-auto h-8 w-8" />
@@ -302,7 +302,6 @@ const PhotographerDashboard = () => {
                   {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => (
                     <div key={d} className="pb-2 text-center font-body text-xs font-medium text-muted-foreground">{d}</div>
                   ))}
-                  {/* offset for March 2026 starting on Sunday */}
                   {calendarDays.map((d) => (
                     <button
                       key={d.day}
@@ -336,21 +335,27 @@ const PhotographerDashboard = () => {
                     </div>
                   ))}
                 </div>
-                {/* Simple bar chart mock */}
                 <div className="rounded-lg border border-border bg-card p-6">
-                  <h3 className="font-display text-lg font-semibold text-foreground">Profile Views — Last 7 days</h3>
-                  <div className="mt-6 flex items-end gap-3 h-40">
-                    {[65, 40, 80, 55, 90, 70, 100].map((h, i) => (
-                      <div key={i} className="flex-1 flex flex-col items-center gap-1">
-                        <div
-                          className="w-full rounded-t bg-gradient-warm transition-all"
-                          style={{ height: `${h}%` }}
-                        />
-                        <span className="font-body text-xs text-muted-foreground">
-                          {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"][i]}
-                        </span>
+                  <h3 className="font-display text-lg font-semibold text-foreground">Monthly Insights</h3>
+                  <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                    <div className="space-y-3">
+                      <div className="flex justify-between items-center">
+                        <span className="font-body text-sm text-muted-foreground">Booking Rate</span>
+                        <span className="font-body text-sm font-medium text-foreground">72%</span>
                       </div>
-                    ))}
+                      <div className="h-2 rounded-full bg-muted overflow-hidden">
+                        <div className="h-full w-[72%] rounded-full bg-gradient-warm" />
+                      </div>
+                    </div>
+                    <div className="space-y-3">
+                      <div className="flex justify-between items-center">
+                        <span className="font-body text-sm text-muted-foreground">Response Time</span>
+                        <span className="font-body text-sm font-medium text-foreground">2.4 hrs</span>
+                      </div>
+                      <div className="h-2 rounded-full bg-muted overflow-hidden">
+                        <div className="h-full w-[85%] rounded-full bg-gradient-warm" />
+                      </div>
+                    </div>
                   </div>
                 </div>
               </motion.div>

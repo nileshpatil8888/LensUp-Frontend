@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { Search, MapPin, SlidersHorizontal, X } from "lucide-react";
+import { Search, MapPin, SlidersHorizontal, X, Navigation } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -8,17 +8,18 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import PhotographerCard from "@/components/PhotographerCard";
 import { photographers } from "@/data/photographers";
+import { useGeolocation, getDistanceKm } from "@/hooks/useGeolocation";
 
-const specialties = ["All", "Wedding", "Portrait", "Fashion", "Corporate", "Food", "Product", "Lifestyle", "Editorial"];
-const locations = ["All Locations", "New York, NY", "Los Angeles, CA", "San Francisco, CA", "Chicago, IL", "Miami, FL"];
+const specialties = ["All", "Wedding", "Pre-Wedding", "Portrait", "Fashion", "Corporate", "Food", "Product", "Lifestyle", "Sangeet", "Haldi", "Mehendi"];
+const locations = ["All Locations", "Mumbai, Maharashtra", "Delhi NCR", "Bangalore, Karnataka", "Hyderabad, Telangana", "Chennai, Tamil Nadu", "Kolkata, West Bengal", "Jaipur, Rajasthan", "Pune, Maharashtra", "Goa"];
 const budgetRanges = [
   { label: "Any Budget", value: "all" },
-  { label: "Under $300", value: "0-300" },
-  { label: "$300 – $500", value: "300-500" },
-  { label: "$500 – $800", value: "500-800" },
-  { label: "$800+", value: "800-plus" },
+  { label: "Under ₹15,000", value: "0-15000" },
+  { label: "₹15,000 – ₹50,000", value: "15000-50000" },
+  { label: "₹50,000 – ₹1,00,000", value: "50000-100000" },
+  { label: "₹1,00,000+", value: "100000-plus" },
 ];
-const eventTypes = ["Any Event", "Wedding", "Portrait", "Corporate", "Product", "Food", "Fashion", "Editorial", "Lifestyle"];
+const eventTypes = ["Any Event", "Wedding", "Pre-Wedding", "Sangeet", "Haldi", "Mehendi", "Reception", "Engagement", "Portrait", "Corporate", "Food", "Product", "Birthday", "Baby Shower", "Maternity"];
 
 const Browse = () => {
   const [activeFilter, setActiveFilter] = useState("All");
@@ -27,6 +28,14 @@ const Browse = () => {
   const [budgetFilter, setBudgetFilter] = useState("all");
   const [eventFilter, setEventFilter] = useState("Any Event");
   const [showFilters, setShowFilters] = useState(false);
+  const geo = useGeolocation();
+
+  const nearbyPhotographers = geo.lat && geo.lng
+    ? photographers
+        .map((p) => ({ ...p, distance: getDistanceKm(geo.lat!, geo.lng!, p.lat, p.lng) }))
+        .filter((p) => p.distance <= 100)
+        .sort((a, b) => a.distance - b.distance)
+    : [];
 
   const filtered = photographers.filter((p) => {
     const matchesCategory = activeFilter === "All" || p.categories.includes(activeFilter);
@@ -60,7 +69,7 @@ const Browse = () => {
               Find Your <span className="text-gradient">Photographer</span>
             </h1>
             <p className="mt-3 font-body text-muted-foreground">
-              Browse our curated network of professional photographers.
+              Browse India's finest photographers for weddings, portraits, and every celebration.
             </p>
           </motion.div>
 
@@ -69,7 +78,7 @@ const Browse = () => {
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
-                placeholder="Search by name or location…"
+                placeholder="Search by name or city…"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 className="pl-10 font-body bg-card border-border text-foreground placeholder:text-muted-foreground"
@@ -108,7 +117,7 @@ const Browse = () => {
               <div className="grid gap-4 sm:grid-cols-3">
                 <div className="space-y-2">
                   <label className="font-body text-xs text-muted-foreground flex items-center gap-1">
-                    <MapPin className="h-3 w-3" /> Location
+                    <MapPin className="h-3 w-3" /> City
                   </label>
                   <Select value={locationFilter} onValueChange={setLocationFilter}>
                     <SelectTrigger className="bg-background border-border text-foreground">
@@ -171,6 +180,42 @@ const Browse = () => {
           </div>
         </div>
       </section>
+
+      {/* Near You section */}
+      {nearbyPhotographers.length > 0 && !search && activeFilter === "All" && locationFilter === "All Locations" && (
+        <section className="pb-12">
+          <div className="container">
+            <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="mb-4 flex items-center gap-2">
+              <Navigation className="h-5 w-5 text-primary" />
+              <h2 className="font-display text-2xl font-bold text-foreground">Near You</h2>
+              <span className="rounded-full bg-primary/10 px-3 py-0.5 font-body text-xs text-primary">
+                Based on your location
+              </span>
+            </motion.div>
+            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {nearbyPhotographers.map((p) => (
+                <div key={p.id} className="relative">
+                  <PhotographerCard {...p} />
+                  <span className="absolute top-3 right-3 z-10 rounded-full bg-background/90 backdrop-blur-sm px-2.5 py-1 font-body text-xs font-medium text-primary border border-primary/20">
+                    {p.distance < 1 ? "< 1 km" : `~${Math.round(p.distance)} km`}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {geo.loading && !search && activeFilter === "All" && (
+        <section className="pb-8">
+          <div className="container">
+            <div className="flex items-center gap-2 text-muted-foreground">
+              <Navigation className="h-4 w-4 animate-pulse" />
+              <span className="font-body text-sm">Detecting your location…</span>
+            </div>
+          </div>
+        </section>
+      )}
 
       <section className="pb-24">
         <div className="container">

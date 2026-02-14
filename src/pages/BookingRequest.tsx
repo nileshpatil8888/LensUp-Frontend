@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import { ArrowLeft, Calendar, Clock, DollarSign, Send } from "lucide-react";
+import { ArrowLeft, Calendar, Clock, IndianRupee, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -11,7 +11,7 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { photographers } from "@/data/photographers";
 
-const eventTypes = ["Wedding", "Portrait", "Corporate", "Product", "Food", "Fashion", "Editorial", "Lifestyle", "Other"];
+const eventTypes = ["Wedding", "Pre-Wedding", "Sangeet", "Haldi", "Mehendi", "Reception", "Engagement", "Portrait", "Corporate", "Product", "Food", "Fashion", "Birthday", "Baby Shower", "Maternity", "Other"];
 
 const BookingRequest = () => {
   const { id } = useParams();
@@ -40,7 +40,7 @@ const BookingRequest = () => {
               Your request has been sent to {photographer.name}. You'll receive a response within 24 hours.
             </p>
             <div className="mt-8 flex justify-center gap-3">
-              <Link to="/client-dashboard">
+              <Link to="/bookings">
                 <Button className="bg-gradient-warm font-body text-primary-foreground">View My Bookings</Button>
               </Link>
               <Link to="/browse">
@@ -93,9 +93,16 @@ const BookingRequest = () => {
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
+                <Label className="font-body text-foreground">Phone Number</Label>
+                <Input type="tel" placeholder="+91 98765 43210" className="bg-card border-border text-foreground placeholder:text-muted-foreground" />
+              </div>
+              <div className="space-y-2">
                 <Label className="font-body text-foreground flex items-center gap-1"><Calendar className="h-3 w-3" /> Event Date</Label>
                 <Input type="date" className="bg-card border-border text-foreground" />
               </div>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label className="font-body text-foreground flex items-center gap-1"><Clock className="h-3 w-3" /> Duration</Label>
                 <Select>
@@ -105,14 +112,12 @@ const BookingRequest = () => {
                   <SelectContent>
                     <SelectItem value="1-2">1–2 hours</SelectItem>
                     <SelectItem value="3-4">3–4 hours</SelectItem>
-                    <SelectItem value="5-6">5–6 hours</SelectItem>
+                    <SelectItem value="half">Half day (5–6 hours)</SelectItem>
                     <SelectItem value="full">Full day (8+ hours)</SelectItem>
+                    <SelectItem value="multi">Multi-day event</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
-            </div>
-
-            <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label className="font-body text-foreground">Event Type</Label>
                 <Select>
@@ -126,31 +131,47 @@ const BookingRequest = () => {
                   </SelectContent>
                 </Select>
               </div>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
-                <Label className="font-body text-foreground flex items-center gap-1"><DollarSign className="h-3 w-3" /> Budget Range</Label>
+                <Label className="font-body text-foreground flex items-center gap-1"><IndianRupee className="h-3 w-3" /> Budget Range</Label>
                 <Select>
                   <SelectTrigger className="bg-card border-border text-foreground">
                     <SelectValue placeholder="Select budget" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="under-300">Under $300</SelectItem>
-                    <SelectItem value="300-500">$300 – $500</SelectItem>
-                    <SelectItem value="500-800">$500 – $800</SelectItem>
-                    <SelectItem value="800-plus">$800+</SelectItem>
+                    <SelectItem value="under-15k">Under ₹15,000</SelectItem>
+                    <SelectItem value="15k-50k">₹15,000 – ₹50,000</SelectItem>
+                    <SelectItem value="50k-1l">₹50,000 – ₹1,00,000</SelectItem>
+                    <SelectItem value="1l-plus">₹1,00,000+</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label className="font-body text-foreground">City</Label>
+                <Select>
+                  <SelectTrigger className="bg-card border-border text-foreground">
+                    <SelectValue placeholder="Select city" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {["Mumbai", "Delhi NCR", "Bangalore", "Hyderabad", "Chennai", "Kolkata", "Jaipur", "Pune", "Goa", "Udaipur", "Other"].map((c) => (
+                      <SelectItem key={c} value={c.toLowerCase()}>{c}</SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
             </div>
 
             <div className="space-y-2">
-              <Label className="font-body text-foreground">Event Location</Label>
-              <Input placeholder="Venue or address" className="bg-card border-border text-foreground placeholder:text-muted-foreground" />
+              <Label className="font-body text-foreground">Venue / Location</Label>
+              <Input placeholder="Venue name or full address" className="bg-card border-border text-foreground placeholder:text-muted-foreground" />
             </div>
 
             <div className="space-y-2">
               <Label className="font-body text-foreground">Message</Label>
               <Textarea
-                placeholder="Tell the photographer about your event, requirements, or special requests…"
+                placeholder="Tell the photographer about your event — number of guests, special requirements, theme, etc."
                 rows={4}
                 className="bg-card border-border text-foreground placeholder:text-muted-foreground"
               />

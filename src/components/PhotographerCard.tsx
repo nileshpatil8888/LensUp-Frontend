@@ -13,6 +13,16 @@ interface PhotographerCardProps {
   image: string;
 }
 
+const cardReveal = {
+  hidden: { opacity: 0, y: 30, filter: "blur(6px)" },
+  visible: {
+    opacity: 1,
+    y: 0,
+    filter: "blur(0px)",
+    transition: { duration: 0.9, ease: [0.22, 1, 0.36, 1] as [number, number, number, number] },
+  },
+};
+
 const PhotographerCard = ({
   id,
   name,
@@ -24,24 +34,25 @@ const PhotographerCard = ({
   image,
 }: PhotographerCardProps) => (
   <motion.div
-    initial={{ opacity: 0, y: 20 }}
-    whileInView={{ opacity: 1, y: 0 }}
-    viewport={{ once: true }}
-    transition={{ duration: 0.5 }}
+    variants={cardReveal}
+    initial="hidden"
+    whileInView="visible"
+    viewport={{ once: true, margin: "-50px" }}
   >
     <Link
       to={`/photographer/${id}`}
-      className="group block overflow-hidden rounded-lg border border-border bg-card transition-all hover:border-primary/30 hover:shadow-glow"
+      className="group block overflow-hidden rounded-lg border border-border bg-card transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-primary/30 hover:shadow-glow"
     >
+      {/* Lens focus + exposure shift on hover */}
       <div className="aspect-square overflow-hidden">
         <img
           src={image}
           alt={name}
-          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+          className="h-full w-full object-cover transition-all duration-[1.2s] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.06] group-hover:brightness-110"
           loading="lazy"
         />
       </div>
-      <div className="p-4">
+      <div className="p-4 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-y-[-2px]">
         <h3 className="font-display text-lg font-semibold text-foreground">{name}</h3>
         <p className="mt-0.5 font-body text-sm text-primary">{specialty}</p>
         <div className="mt-2 flex items-center gap-1 text-muted-foreground">

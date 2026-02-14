@@ -1,25 +1,44 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
+
 import { Camera, Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { loginUser } from "@/api/authApi";
+
 
 const SignIn = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const [error, setError] = useState("");
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    // Frontend only – no backend logic
-    console.log("Sign in:", { email, password });
+    setError("");
+
+    try {
+      const response = await loginUser(email, password);
+
+      console.log("Login Success:", response.data);
+
+      // Save JWT
+      localStorage.setItem("token", response.data.token);
+
+      // Redirect
+      window.location.href = "/dashboard";
+
+    } catch (err: any) {
+      setError(err.response?.data?.message || "Invalid credentials");
+    }
   };
+
 
   return (
     <div className="flex min-h-screen">
-      {/* Left – branding panel */}
       <div className="hidden lg:flex lg:w-1/2 items-center justify-center bg-gradient-warm relative overflow-hidden">
         <div className="absolute inset-0 bg-primary-foreground/20" />
         <div className="relative z-10 max-w-md px-12 text-center">

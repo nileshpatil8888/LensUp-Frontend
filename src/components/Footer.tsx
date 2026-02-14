@@ -1,17 +1,18 @@
+import React from "react";
 import { Camera } from "lucide-react";
 import { Link } from "react-router-dom";
 
-const Footer = () => (
-  <footer className="border-t border-border bg-card py-16">
+const Footer = React.forwardRef<HTMLElement>((_, ref) => (
+  <footer ref={ref} className="border-t border-border bg-card py-16">
     <div className="container">
       <div className="grid gap-10 md:grid-cols-4">
         <div>
           <Link to="/" className="flex items-center gap-2">
             <Camera className="h-5 w-5 text-primary" />
-            <span className="font-display text-lg font-semibold text-foreground">LensCraft</span>
+            <span className="font-display text-lg font-semibold text-foreground">LensUp</span>
           </Link>
           <p className="mt-3 font-body text-sm text-muted-foreground leading-relaxed">
-            Connecting clients with world-class photographers for every occasion.
+            India's premier platform connecting clients and photographers for every occasion.
           </p>
         </div>
         {[
@@ -34,10 +35,11 @@ const Footer = () => (
         ))}
       </div>
       <div className="mt-12 border-t border-border pt-6 text-center font-body text-xs text-muted-foreground">
-        © 2026 LensCraft. All rights reserved.
+        © 2026 LensUp. All rights reserved.
       </div>
     </div>
   </footer>
-);
+));
+Footer.displayName = "Footer";
 
 export default Footer;
