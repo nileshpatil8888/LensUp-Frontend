@@ -7,9 +7,9 @@ const Footer = React.forwardRef<HTMLElement>((_, ref) => (
     <div className="container">
       <div className="grid gap-10 md:grid-cols-4">
         <div>
-          <Link to="/" className="flex items-center gap-2">
+          <Link to="/Home" className="flex items-center gap-2">
             <Camera className="h-5 w-5 text-primary" />
-            <span className="font-display text-lg font-semibold text-foreground">LensUp</span>
+            <span className="font-display text-lg font-semibold text-foreground">Snapzera</span>
           </Link>
           <p className="mt-3 font-body text-sm text-muted-foreground leading-relaxed">
             India's premier platform connecting clients and photographers for every occasion.
@@ -35,7 +35,7 @@ const Footer = React.forwardRef<HTMLElement>((_, ref) => (
         ))}
       </div>
       <div className="mt-12 border-t border-border pt-6 text-center font-body text-xs text-muted-foreground">
-        © 2026 LensUp. All rights reserved.
+        © 2026 Snapzera. All rights reserved.
       </div>
     </div>
   </footer>

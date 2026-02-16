@@ -161,7 +161,7 @@ const PhotographerDashboard = () => {
                   </div>
                   <div className="space-y-2">
                     <Label className="font-body text-foreground flex items-center gap-1"><Mail className="h-3 w-3" /> Email</Label>
-                    <Input defaultValue="arjun@lensup.in" className="bg-card border-border text-foreground" />
+                    <Input defaultValue="arjun@snapzera.in" className="bg-card border-border text-foreground" />
                   </div>
                   <div className="space-y-2 sm:col-span-2">
                     <Label className="font-body text-foreground flex items-center gap-1"><MapPin className="h-3 w-3" /> Location</Label>

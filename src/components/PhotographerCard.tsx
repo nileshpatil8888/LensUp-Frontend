@@ -41,18 +41,18 @@ const PhotographerCard = ({
   >
     <Link
       to={`/photographer/${id}`}
-      className="group block overflow-hidden rounded-lg border border-border bg-card transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-primary/30 hover:shadow-glow"
+      className="group block overflow-hidden rounded-lg border border-border bg-card transition-all duration-700 ease-cinematic hover:border-primary/30 hover:shadow-glow"
     >
       {/* Lens focus + exposure shift on hover */}
       <div className="aspect-square overflow-hidden">
         <img
           src={image}
           alt={name}
-          className="h-full w-full object-cover transition-all duration-[1.2s] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.06] group-hover:brightness-110"
+          className="h-full w-full object-cover transition-all duration-1200 ease-cinematic group-hover:scale-[1.06] group-hover:brightness-110"
           loading="lazy"
         />
       </div>
-      <div className="p-4 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-y-[-2px]">
+      <div className="p-4 transition-transform duration-500 ease-cinematic group-hover:translate-y-[-2px]">
         <h3 className="font-display text-lg font-semibold text-foreground">{name}</h3>
         <p className="mt-0.5 font-body text-sm text-primary">{specialty}</p>
         <div className="mt-2 flex items-center gap-1 text-muted-foreground">

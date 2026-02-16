@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, forwardRef } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 
@@ -6,38 +6,35 @@ import { Camera, Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { loginUser } from "@/api/authApi";
+import { useToast } from "@/hooks/use-toast";
 
+import RedirectOverlay from "@/components/RedirectOverlay";
 
-const SignIn = () => {
+const SignIn = forwardRef<HTMLDivElement>((_, ref) => {
   const [showPassword, setShowPassword] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [redirecting, setRedirecting] = useState(false);
+  const { toast } = useToast();
 
-  const [error, setError] = useState("");
-
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setError("");
-
-    try {
-      const response = await loginUser(email, password);
-
-      console.log("Login Success:", response.data);
-
-      // Save JWT
-      localStorage.setItem("token", response.data.token);
-
-      // Redirect
-      window.location.href = "/dashboard";
-
-    } catch (err: any) {
-      setError(err.response?.data?.message || "Invalid credentials");
+    if (!email || !password) {
+      toast({ title: "Please fill in all fields", variant: "destructive" });
+      return;
     }
+    setRedirecting(true);
   };
 
-
   return (
+    <>
+    <RedirectOverlay
+      active={redirecting}
+      message="Welcome Back!"
+      subMessage="Taking you to your dashboard…"
+      to="/Home"
+      icon="success"
+    />
     <div className="flex min-h-screen">
       <div className="hidden lg:flex lg:w-1/2 items-center justify-center bg-gradient-warm relative overflow-hidden">
         <div className="absolute inset-0 bg-primary-foreground/20" />
@@ -59,9 +56,9 @@ const SignIn = () => {
           animate={{ opacity: 1, y: 0 }}
           className="w-full max-w-md"
         >
-          <Link to="/" className="mb-8 flex items-center gap-2 lg:hidden">
+          <Link to="/Home" className="mb-8 flex items-center gap-2 lg:hidden">
             <Camera className="h-6 w-6 text-primary" />
-            <span className="font-display text-xl font-semibold text-foreground">LensCraft</span>
+            <span className="font-display text-xl font-semibold text-foreground">Snapzera</span>
           </Link>
 
           <h1 className="font-display text-3xl font-bold text-foreground">Sign In</h1>
@@ -133,7 +130,10 @@ const SignIn = () => {
         </motion.div>
       </div>
     </div>
+    </>
   );
-};
+});
+
+SignIn.displayName = "SignIn";
 
 export default SignIn;

@@ -27,10 +27,11 @@ const Navbar = () => {
   }];
   return <nav className="fixed top-0 left-0 right-0 z-50 border-b border-border/50 bg-background/80 backdrop-blur-xl">
       <div className="container h-16 flex items-center justify-between">
-        <Link to="/" className="flex items-center gap-2">
+        <Link to="/Home" className="flex items-center gap-2">
           <Camera className="h-6 w-6 text-primary" />
-          <span className="font-display tracking-tight text-foreground text-2xl font-extrabold text-justify">​LensUp
-        </span>
+          <span className="font-display tracking-tight text-foreground text-2xl font-extrabold text-justify">
+            Snapzera
+          </span>
         </Link>
 
         {/* Desktop */}
@@ -54,7 +55,12 @@ const Navbar = () => {
         </div>
 
         {/* Mobile toggle */}
-        <button className="text-foreground lg:hidden" onClick={() => setOpen(!open)}>
+        <button
+          className="text-foreground lg:hidden"
+          onClick={() => setOpen(!open)}
+          aria-label="Toggle navigation"
+          aria-expanded={open}
+        >
           {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
         </button>
       </div>
@@ -77,6 +83,5 @@ const Navbar = () => {
             </Link>
           </div>
         </div>}
-    </nav>;
-};
+    </nav>;};
 export default Navbar;

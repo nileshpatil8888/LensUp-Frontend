@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { motion } from "framer-motion";
+import RedirectOverlay from "@/components/RedirectOverlay";
 import { ArrowLeft, Calendar, Clock, Handshake, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -28,29 +29,14 @@ const CollabRequest = () => {
 
   if (submitted) {
     return (
-      <div className="min-h-screen bg-background">
-        <Navbar />
-        <div className="flex min-h-[80vh] items-center justify-center">
-          <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="text-center max-w-md">
-            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-gradient-warm">
-              <Handshake className="h-7 w-7 text-primary-foreground" />
-            </div>
-            <h1 className="mt-6 font-display text-3xl font-bold text-foreground">Collab Request Sent!</h1>
-            <p className="mt-3 font-body text-muted-foreground">
-              Your collaboration request has been sent to {photographer.name}. They'll respond within 24 hours.
-            </p>
-            <div className="mt-8 flex justify-center gap-3">
-              <Link to="/browse">
-                <Button className="bg-gradient-warm font-body text-primary-foreground">Browse More Photographers</Button>
-              </Link>
-              <Link to={`/photographer/${id}`}>
-                <Button variant="outline" className="border-border font-body text-foreground">Back to Profile</Button>
-              </Link>
-            </div>
-          </motion.div>
-        </div>
-        <Footer />
-      </div>
+      <RedirectOverlay
+        active={true}
+        message="Collab Request Sent!"
+        subMessage={`Your collaboration request has been sent to ${photographer.name}. Redirecting…`}
+        to="/browse"
+        delay={2200}
+        icon="success"
+      />
     );
   }
 

@@ -30,6 +30,14 @@ const Browse = () => {
   const [showFilters, setShowFilters] = useState(false);
   const geo = useGeolocation();
 
+  const getBudgetRange = (value: string) => {
+    if (value === "0-15000") return { min: 0, max: 15000 };
+    if (value === "15000-50000") return { min: 15000, max: 50000 };
+    if (value === "50000-100000") return { min: 50000, max: 100000 };
+    if (value === "100000-plus") return { min: 100000, max: null as number | null };
+    return null;
+  };
+
   const nearbyPhotographers = geo.lat && geo.lng
     ? photographers
         .map((p) => ({ ...p, distance: getDistanceKm(geo.lat!, geo.lng!, p.lat, p.lng) }))
@@ -45,7 +53,13 @@ const Browse = () => {
       p.location.toLowerCase().includes(search.toLowerCase());
     const matchesLocation = locationFilter === "All Locations" || p.location === locationFilter;
     const matchesEvent = eventFilter === "Any Event" || p.categories.includes(eventFilter);
-    return matchesCategory && matchesSearch && matchesLocation && matchesEvent;
+    const budget = getBudgetRange(budgetFilter);
+    const matchesBudget = !budget
+      ? true
+      : budget.max === null
+        ? p.priceMax >= budget.min
+        : p.priceMin <= budget.max && p.priceMax >= budget.min;
+    return matchesCategory && matchesSearch && matchesLocation && matchesEvent && matchesBudget;
   });
 
   const activeFilterCount = [locationFilter !== "All Locations", budgetFilter !== "all", eventFilter !== "Any Event"].filter(Boolean).length;
@@ -212,6 +226,17 @@ const Browse = () => {
             <div className="flex items-center gap-2 text-muted-foreground">
               <Navigation className="h-4 w-4 animate-pulse" />
               <span className="font-body text-sm">Detecting your location…</span>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {geo.error && !geo.loading && !search && activeFilter === "All" && (
+        <section className="pb-8">
+          <div className="container">
+            <div className="flex items-center gap-2 text-muted-foreground">
+              <Navigation className="h-4 w-4" />
+              <span className="font-body text-sm">Location unavailable: {geo.error}</span>
             </div>
           </div>
         </section>

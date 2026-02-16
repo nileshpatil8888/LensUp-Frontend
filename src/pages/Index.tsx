@@ -184,13 +184,13 @@ const CategoriesSection = () => (
                 <img
                   src={cat.image}
                   alt={cat.name}
-                  className="h-full w-full object-cover transition-all duration-[1.2s] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-110 group-hover:brightness-110"
+                  className="h-full w-full object-cover transition-all duration-1200 ease-cinematic group-hover:scale-110 group-hover:brightness-110"
                   loading="lazy"
                 />
               </div>
               {/* Exposure shift overlay on hover */}
               <div className="absolute inset-0 bg-gradient-to-t from-background via-background/20 to-transparent transition-opacity duration-700 group-hover:opacity-80" />
-              <div className="absolute bottom-0 left-0 right-0 p-5 transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-y-[-4px]">
+              <div className="absolute bottom-0 left-0 right-0 p-5 transition-transform duration-700 ease-cinematic group-hover:translate-y-[-4px]">
                 <h3 className="font-display text-xl font-semibold text-foreground">{cat.name}</h3>
               </div>
             </Link>
@@ -284,7 +284,7 @@ const CTASection = () => (
           Ready to Capture Your <span className="text-gradient">Moment</span>?
         </h2>
         <p className="mx-auto mt-4 max-w-md font-body text-muted-foreground">
-          Join thousands of photographers and clients across India on LensUp.
+          Join thousands of photographers and clients across India on Snapzera.
         </p>
       </motion.div>
       <motion.div

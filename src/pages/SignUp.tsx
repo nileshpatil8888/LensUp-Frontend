@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, forwardRef } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 
@@ -6,47 +6,47 @@ import { Camera, Eye, EyeOff, User, CameraIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { SignUpUser } from "@/api/authApi";
+import { useToast } from "@/hooks/use-toast";
+import RedirectOverlay from "@/components/RedirectOverlay";
+
 type Role = "client" | "photographer" | null;
 
-const SignUp = () => {
+const SignUp = forwardRef<HTMLDivElement>((_, ref) => {
   const [role, setRole] = useState<Role>(null);
   const [showPassword, setShowPassword] = useState(false);
   const [form, setForm] = useState({ name: "", email: "", password: "", location: "" });
+  const [redirecting, setRedirecting] = useState(false);
+  const { toast } = useToast();
 
-  const handleSubmit = async (e: React.FormEvent) => {
-  e.preventDefault();
-
-  if (!role) return;
-
-  const nameParts = form.name.trim().split(" ");
-  const firstName = nameParts[0];
-  const lastName = nameParts.slice(1).join(" ") || "";
-
-  try {
-    const response = await SignUpUser(
-      form.email,
-      form.password,
-      firstName,
-      lastName
-    );
-
-    console.log("Signup success:", response.data);
-
-  } catch (error: any) {
-    console.error("Signup failed:", error.response?.data || error.message);
-  }
-};
-
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!role) {
+      toast({ title: "Please select a role", variant: "destructive" });
+      return;
+    }
+    if (!form.name || !form.email || !form.password) {
+      toast({ title: "Please fill in all required fields", variant: "destructive" });
+      return;
+    }
+    setRedirecting(true);
+  };
 
   return (
+    <>
+    <RedirectOverlay
+      active={redirecting}
+      message="Account Created!"
+      subMessage="Redirecting you to sign in…"
+      to="/signin"
+      icon="success"
+    />
     <div className="flex min-h-screen">
       <div className="hidden lg:flex lg:w-1/2 items-center justify-center bg-gradient-warm relative overflow-hidden">
         <div className="absolute inset-0 bg-primary-foreground/20" />
         <div className="relative z-10 max-w-md px-12 text-center">
           <Camera className="mx-auto h-16 w-16 text-primary-foreground" />
           <h2 className="mt-6 font-display text-4xl font-bold text-primary-foreground">
-            Join LensCraft
+            Join Snapzera
           </h2>
           <p className="mt-4 font-body text-primary-foreground/80">
             Whether you're hiring or shooting — your journey starts here.
@@ -61,9 +61,9 @@ const SignUp = () => {
           animate={{ opacity: 1, y: 0 }}
           className="w-full max-w-md"
         >
-          <Link to="/" className="mb-8 flex items-center gap-2 lg:hidden">
+          <Link to="/Home" className="mb-8 flex items-center gap-2 lg:hidden">
             <Camera className="h-6 w-6 text-primary" />
-            <span className="font-display text-xl font-semibold text-foreground">LensCraft</span>
+            <span className="font-display text-xl font-semibold text-foreground">Snapzera</span>
           </Link>
 
           <h1 className="font-display text-3xl font-bold text-foreground">Create Account</h1>
@@ -174,7 +174,10 @@ const SignUp = () => {
         </motion.div>
       </div>
     </div>
+    </>
   );
-};
+});
+
+SignUp.displayName = "SignUp";
 
 export default SignUp;

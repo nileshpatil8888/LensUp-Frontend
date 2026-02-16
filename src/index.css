@@ -257,6 +257,14 @@
     transition: color 0.3s ease, background-color 0.3s ease, border-color 0.3s ease;
   }
 
+  .duration-1200 {
+    transition-duration: 1200ms;
+  }
+
+  .ease-cinematic {
+    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
   /* ── Stylish Cursor ── */
   .cursor-styled {
     cursor: none;
