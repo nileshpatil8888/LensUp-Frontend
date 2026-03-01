@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Clear Storage - LensUp</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 600px;
+            margin: 100px auto;
+            padding: 20px;
+            text-align: center;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 40px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            margin-bottom: 20px;
+        }
+        button {
+            background: #f44336;
+            color: white;
+            padding: 15px 30px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px;
+        }
+        button:hover {
+            background: #d32f2f;
+        }
+        button.success {
+            background: #4CAF50;
+        }
+        button.success:hover {
+            background: #45a049;
+        }
+        .info {
+            margin: 20px 0;
+            padding: 15px;
+            background: #e3f2fd;
+            border-radius: 4px;
+            color: #1565c0;
+        }
+        .success-msg {
+            margin: 20px 0;
+            padding: 15px;
+            background: #c8e6c9;
+            border-radius: 4px;
+            color: #2e7d32;
+            display: none;
+        }
+        pre {
+            text-align: left;
+            background: #f5f5f5;
+            padding: 10px;
+            border-radius: 4px;
+            overflow-x: auto;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧹 Clear Browser Storage</h1>
+        
+        <div class="info">
+            <strong>Current Storage Contents:</strong>
+            <pre id="storageContent">Loading...</pre>
+        </div>
+        
+        <button onclick="clearStorage()">Clear All Storage</button>
+        <button onclick="showStorage()" class="success">Refresh</button>
+        
+        <div class="success-msg" id="successMsg">
+            ✅ Storage cleared! You can now close this tab and try signing up again.
+        </div>
+        
+        <div style="margin-top: 30px; color: #666;">
+            <p>This will clear:</p>
+            <ul style="text-align: left; display: inline-block;">
+                <li>auth_token</li>
+                <li>auth_user</li>
+                <li>Any other LensUp data</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        function showStorage() {
+            const storage = {};
+            for (let i = 0; i < localStorage.length; i++) {
+                const key = localStorage.key(i);
+                const value = localStorage.getItem(key);
+                storage[key] = value.length > 100 ? value.substring(0, 100) + '...' : value;
+            }
+            
+            document.getElementById('storageContent').textContent = 
+                Object.keys(storage).length > 0 
+                    ? JSON.stringify(storage, null, 2)
+                    : 'No items in localStorage';
+        }
+        
+        function clearStorage() {
+            const count = localStorage.length;
+            localStorage.clear();
+            sessionStorage.clear();
+            
+            document.getElementById('successMsg').style.display = 'block';
+            showStorage();
+            
+            console.log(`Cleared ${count} items from localStorage`);
+        }
+        
+        // Show storage on load
+        showStorage();
+    </script>
+</body>
+</html>

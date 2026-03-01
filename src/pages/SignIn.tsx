@@ -1,5 +1,5 @@
-import { useState, forwardRef } from "react";
-import { Link } from "react-router-dom";
+import { useState, forwardRef, useEffect } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
 
 import { Camera, Eye, EyeOff } from "lucide-react";
@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/contexts/AuthContext";
 
 import RedirectOverlay from "@/components/RedirectOverlay";
 
@@ -14,27 +15,41 @@ const SignIn = forwardRef<HTMLDivElement>((_, ref) => {
   const [showPassword, setShowPassword] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [redirecting, setRedirecting] = useState(false);
+  const [searchParams] = useSearchParams();
   const { toast } = useToast();
+  const { signIn, isLoading } = useAuth();
 
-  const handleSubmit = (e: React.FormEvent) => {
+  // Check if redirected due to expired token
+  useEffect(() => {
+    const reason = searchParams.get('reason');
+    if (reason === 'expired') {
+      toast({
+        title: "Session Expired",
+        description: "Your session has expired. Please sign in again.",
+        variant: "destructive",
+      });
+    }
+  }, [searchParams, toast]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    
     if (!email || !password) {
       toast({ title: "Please fill in all fields", variant: "destructive" });
       return;
     }
-    setRedirecting(true);
+
+    try {
+      await signIn({ email, password });
+      // Navigation is handled by AuthContext
+    } catch (error) {
+      // Error handling is done in AuthContext
+      console.error('Sign in error:', error);
+    }
   };
 
   return (
     <>
-    <RedirectOverlay
-      active={redirecting}
-      message="Welcome Back!"
-      subMessage="Taking you to your dashboard…"
-      to="/Home"
-      icon="success"
-    />
     <div className="flex min-h-screen">
       <div className="hidden lg:flex lg:w-1/2 items-center justify-center bg-gradient-warm relative overflow-hidden">
         <div className="absolute inset-0 bg-primary-foreground/20" />
@@ -104,8 +119,12 @@ const SignIn = forwardRef<HTMLDivElement>((_, ref) => {
               </div>
             </div>
 
-            <Button type="submit" className="w-full bg-gradient-warm font-body font-medium text-primary-foreground hover:opacity-90">
-              Sign In
+            <Button 
+              type="submit" 
+              disabled={isLoading}
+              className="w-full bg-gradient-warm font-body font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
+            >
+              {isLoading ? "Signing in..." : "Sign In"}
             </Button>
           </form>
 
@@ -119,10 +138,20 @@ const SignIn = forwardRef<HTMLDivElement>((_, ref) => {
               </div>
             </div>
             <div className="mt-4 grid grid-cols-2 gap-3">
-              <Button variant="outline" className="border-border font-body text-foreground hover:bg-secondary">
+              <Button
+                variant="outline"
+                className="border-border font-body text-foreground hover:bg-secondary"
+                disabled
+                title="Google sign-in coming soon"
+              >
                 Google
               </Button>
-              <Button variant="outline" className="border-border font-body text-foreground hover:bg-secondary">
+              <Button
+                variant="outline"
+                className="border-border font-body text-foreground hover:bg-secondary"
+                disabled
+                title="Apple sign-in coming soon"
+              >
                 Apple
               </Button>
             </div>

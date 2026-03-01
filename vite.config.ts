@@ -7,7 +7,7 @@ export default defineConfig(() => ({
   base: "/",
   server: {
     host: "::",
-    port: 8081,
+    port: 5173,
     hmr: {
       overlay: false,
     },

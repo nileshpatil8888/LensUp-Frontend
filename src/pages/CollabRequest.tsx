@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useParams, Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import RedirectOverlay from "@/components/RedirectOverlay";
-import { ArrowLeft, Calendar, Clock, Handshake, Send } from "lucide-react";
+import { ArrowLeft, Calendar, Clock, Handshake, Send, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -10,14 +10,50 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
-import { photographers } from "@/data/photographers";
+import photographerService from "@/services/photographer.service";
+import { PhotographerCardResponse, Category } from "@/types/photographer.types";
+import { useAuth } from "@/contexts/AuthContext";
+import { useToast } from "@/hooks/use-toast";
 
 const collabTypes = ["Second Shooter", "Assistant Photographer", "Co-Shoot Partner", "Drone Operator", "Videographer", "Photo Editor", "Lighting Assistant", "Other"];
 
+const formatCategory = (category: Category) => {
+  return category.replace(/_/g, " ").split(" ").map(word =>
+    word.charAt(0) + word.slice(1).toLowerCase()
+  ).join(" ");
+};
+
 const CollabRequest = () => {
   const { id } = useParams();
-  const photographer = photographers.find((p) => p.id === id);
+  const { user } = useAuth();
+  const { toast } = useToast();
+  const [photographer, setPhotographer] = useState<PhotographerCardResponse | null>(null);
+  const [loading, setLoading] = useState(true);
   const [submitted, setSubmitted] = useState(false);
+
+  useEffect(() => {
+    const fetchPhotographer = async () => {
+      if (!id) return;
+      try {
+        setLoading(true);
+        const data = await photographerService.getPhotographerById(id);
+        setPhotographer(data);
+      } catch (err) {
+        console.error('Failed to fetch photographer:', err);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchPhotographer();
+  }, [id]);
+
+  if (loading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-background">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
 
   if (!photographer) {
     return (
@@ -61,7 +97,7 @@ const CollabRequest = () => {
               </h1>
             </div>
             <p className="mt-2 font-body text-muted-foreground">
-              {photographer.specialty} · {photographer.location}
+              {photographer.categories.length > 0 ? formatCategory(photographer.categories[0]) : "Photography"} · {photographer.city}, {photographer.state}
             </p>
           </motion.div>
 
@@ -71,14 +107,28 @@ const CollabRequest = () => {
             </p>
           </div>
 
+          <div className="mt-3 rounded-lg border border-amber-500/30 bg-amber-500/5 p-3">
+            <p className="font-body text-xs text-amber-600 dark:text-amber-400">
+              ⚡ <strong>Preview feature:</strong> Collaboration requests are in development. Your request will be queued and sent once the service launches.
+            </p>
+          </div>
+
           <form
-            onSubmit={(e) => { e.preventDefault(); setSubmitted(true); }}
+            onSubmit={(e) => {
+              e.preventDefault();
+              toast({ title: "Request queued", description: `Collaboration request for ${photographer.name} will be sent when the service launches.` });
+              setSubmitted(true);
+            }}
             className="mt-6 space-y-5"
           >
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label className="font-body text-foreground">Your Name</Label>
-                <Input placeholder="Full name" className="bg-card border-border text-foreground placeholder:text-muted-foreground" />
+                <Input
+                  placeholder="Full name"
+                  defaultValue={user ? `${user.firstName} ${user.lastName}`.trim() : ''}
+                  className="bg-card border-border text-foreground placeholder:text-muted-foreground"
+                />
               </div>
               <div className="space-y-2">
                 <Label className="font-body text-foreground">Your Specialty</Label>

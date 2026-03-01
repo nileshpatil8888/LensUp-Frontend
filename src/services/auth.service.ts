@@ -1,0 +1,223 @@
+import apiClient from '@/lib/api-client';
+import {
+  SignUpRequest,
+  SignInRequest,
+  AuthResponse,
+  TokenValidationResponse,
+  ChangePasswordRequest,
+  User,
+  UserProfile,
+  UpdateProfileRequest,
+} from '@/types/auth.types';
+import { AxiosResponse } from 'axios';
+
+/**
+ * Auth Service - All authentication related API calls
+ */
+class AuthService {
+  private readonly AUTH_BASE_PATH = '/api/v1/auth';
+
+  /**
+   * Sign up a new user
+   */
+  async signUp(data: SignUpRequest): Promise<AuthResponse> {
+    const response: AxiosResponse<AuthResponse> = await apiClient.post(
+      `${this.AUTH_BASE_PATH}/signup`,
+      data
+    );
+    
+    // Store token and user data in localStorage
+    if (response.data.token) {
+      this.storeAuthData(response.data);
+    }
+    
+    return response.data;
+  }
+
+  /**
+   * Sign in existing user
+   */
+  async signIn(data: SignInRequest): Promise<AuthResponse> {
+    const response: AxiosResponse<AuthResponse> = await apiClient.post(
+      `${this.AUTH_BASE_PATH}/signin`,
+      data
+    );
+    
+    // Store token and user data in localStorage
+    if (response.data.token) {
+      this.storeAuthData(response.data);
+    }
+    
+    return response.data;
+  }
+
+  /**
+   * Validate current JWT token
+   */
+  async validateToken(): Promise<TokenValidationResponse> {
+    const token = this.getToken();
+    if (!token) {
+      throw new Error('No token found');
+    }
+    
+    // apiClient automatically adds Bearer token via request interceptor
+    const response: AxiosResponse<TokenValidationResponse> = await apiClient.get(
+      `${this.AUTH_BASE_PATH}/validate`
+    );
+    
+    return response.data;
+  }
+
+  /**
+   * Get user profile
+   */
+  async getUserProfile(): Promise<UserProfile> {
+    const token = this.getToken();
+    if (!token) {
+      throw new Error('No authentication token found. Please sign in.');
+    }
+
+    // apiClient automatically adds Bearer token via request interceptor
+    const response: AxiosResponse<UserProfile> = await apiClient.get(
+      `${this.AUTH_BASE_PATH}/profile`
+    );
+
+    return response.data;
+  }
+
+  /**
+   * Update user profile
+   */
+  async updateProfile(data: UpdateProfileRequest): Promise<UserProfile> {
+    const token = this.getToken();
+    if (!token) {
+      throw new Error('No authentication token found. Please sign in.');
+    }
+
+    // apiClient automatically adds Bearer token via request interceptor
+    const response: AxiosResponse<UserProfile> = await apiClient.put(
+      `${this.AUTH_BASE_PATH}/profile`,
+      data
+    );
+
+    // Update stored user data with new names
+    const currentUser = this.getUser();
+    if (currentUser) {
+      const updatedUser: User = {
+        ...currentUser,
+        firstName: response.data.firstName,
+        lastName: response.data.lastName,
+      };
+      localStorage.setItem('auth_user', JSON.stringify(updatedUser));
+    }
+
+    return response.data;
+  }
+
+  /**
+   * Logout user - call backend and clear local storage
+   */
+  async logout(): Promise<void> {
+    const token = this.getToken();
+    
+    // Call backend logout endpoint if token exists
+    if (token) {
+      try {
+        // apiClient automatically adds Bearer token via request interceptor
+        await apiClient.post(`${this.AUTH_BASE_PATH}/logout`);
+      } catch (error) {
+        console.error('Logout API call failed:', error);
+        // Continue with local cleanup even if API call fails
+      }
+    }
+
+    // Clear local storage
+    this.signOut();
+  }
+
+  /**
+   * Change user password
+   */
+  async changePassword(data: ChangePasswordRequest): Promise<void> {
+    const token = this.getToken();
+    if (!token) {
+      throw new Error('No authentication token found. Please sign in.');
+    }
+
+    // apiClient automatically adds Bearer token via request interceptor
+    await apiClient.post(`${this.AUTH_BASE_PATH}/change-password`, data);
+  }
+
+  /**
+   * Deactivate user account
+   */
+  async deactivateAccount(): Promise<void> {
+    const token = this.getToken();
+    if (!token) {
+      throw new Error('No authentication token found. Please sign in.');
+    }
+
+    // apiClient automatically adds Bearer token via request interceptor
+    await apiClient.post(`${this.AUTH_BASE_PATH}/deactivate`);
+
+    // Clear local storage after deactivation
+    this.signOut();
+  }
+
+  /**
+   * Sign out user - clear local storage
+   */
+  signOut(): void {
+    localStorage.removeItem('auth_token');
+    localStorage.removeItem('auth_user');
+  }
+
+  /**
+   * Store authentication data in localStorage
+   */
+  private storeAuthData(authResponse: AuthResponse): void {
+    localStorage.setItem('auth_token', authResponse.token);
+    
+    const user: User = {
+      userId: authResponse.userId,
+      email: authResponse.email,
+      firstName: authResponse.firstName,
+      lastName: authResponse.lastName,
+      role: authResponse.role,
+    };
+    
+    localStorage.setItem('auth_user', JSON.stringify(user));
+  }
+
+  /**
+   * Get stored JWT token
+   */
+  getToken(): string | null {
+    return localStorage.getItem('auth_token');
+  }
+
+  /**
+   * Get stored user data
+   */
+  getUser(): User | null {
+    const userStr = localStorage.getItem('auth_user');
+    if (!userStr) return null;
+    
+    try {
+      return JSON.parse(userStr) as User;
+    } catch (error) {
+      console.error('Failed to parse user data:', error);
+      return null;
+    }
+  }
+
+  /**
+   * Check if user is authenticated
+   */
+  isAuthenticated(): boolean {
+    return !!this.getToken() && !!this.getUser();
+  }
+}
+
+// Export singleton instance
+export const authService = new AuthService();

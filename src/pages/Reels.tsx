@@ -1,22 +1,53 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Link } from "react-router-dom";
 import {
   Heart, MessageCircle, Send, Bookmark, UserPlus, Play, Music,
-  ChevronUp, ChevronDown, Calendar, Eye,
+  ChevronUp, ChevronDown, Calendar, Eye, Loader2, XCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useToast } from "@/hooks/use-toast";
 import Navbar from "@/components/Navbar";
-import { reels, type Reel } from "@/data/feed-data";
+import { CreateReelModal } from "@/components/CreateReelModal";
+import reelService from "@/services/reel.service";
+import { ReelWithState } from "@/types/reel.types";
 
-const ReelCard = ({ reel, isActive }: { reel: Reel; isActive: boolean }) => {
-  const [liked, setLiked] = useState(reel.isLiked);
-  const [likes, setLikes] = useState(reel.likes);
-  const [following, setFollowing] = useState(reel.photographer.isFollowing);
+interface ReelCardProps {
+  reel: ReelWithState;
+  isActive: boolean;
+  onLike: (reelId: string, liked: boolean) => void;
+  onSave: (reelId: string, saved: boolean) => void;
+}
+
+const ReelCard = ({ reel, isActive, onLike, onSave }: ReelCardProps) => {
+  const [liked, setLiked] = useState(reel.isLiked || false);
+  const [saved, setSaved] = useState(reel.isSaved || false);
+  const [likes, setLikes] = useState(reel.likeCount);
+
+  useEffect(() => {
+    if (isActive) {
+      // Track view when reel becomes active
+      reelService.viewReel(reel.id).catch(console.error);
+    }
+  }, [isActive, reel.id]);
 
   const handleLike = () => {
-    setLiked(!liked);
-    setLikes((prev) => (liked ? prev - 1 : prev + 1));
+    const newLikedState = !liked;
+    setLiked(newLikedState);
+    setLikes((prev) => (newLikedState ? prev + 1 : prev - 1));
+    onLike(reel.id, newLikedState);
+  };
+
+  const handleSave = () => {
+    const newSavedState = !saved;
+    setSaved(newSavedState);
+    onSave(reel.id, newSavedState);
+  };
+
+  const formatCount = (count: number) => {
+    if (count >= 1000000) return `${(count / 1000000).toFixed(1)}M`;
+    if (count >= 1000) return `${(count / 1000).toFixed(1)}K`;
+    return count.toString();
   };
 
   return (
@@ -26,9 +57,9 @@ const ReelCard = ({ reel, isActive }: { reel: Reel; isActive: boolean }) => {
       exit={{ opacity: 0 }}
       className="relative h-full w-full overflow-hidden rounded-2xl"
     >
-      {/* Thumbnail / video placeholder */}
+      {/* Media */}
       <img
-        src={reel.thumbnail}
+        src={reel.mediaUrl}
         alt={reel.caption}
         className="h-full w-full object-cover"
       />
@@ -51,23 +82,23 @@ const ReelCard = ({ reel, isActive }: { reel: Reel; isActive: boolean }) => {
           <div className={`rounded-full p-2 backdrop-blur-sm ${liked ? "bg-red-500/20" : "bg-background/20"}`}>
             <Heart className={`h-6 w-6 ${liked ? "fill-red-500 text-red-500" : "text-foreground"}`} />
           </div>
-          <span className="font-body text-xs font-medium text-foreground">{(likes / 1000).toFixed(1)}K</span>
+          <span className="font-body text-xs font-medium text-foreground">{formatCount(likes)}</span>
         </button>
         <button className="flex flex-col items-center gap-1">
           <div className="rounded-full bg-background/20 p-2 backdrop-blur-sm">
             <MessageCircle className="h-6 w-6 text-foreground" />
           </div>
-          <span className="font-body text-xs font-medium text-foreground">{reel.comments}</span>
+          <span className="font-body text-xs font-medium text-foreground">{formatCount(reel.commentCount)}</span>
         </button>
-        <button className="flex flex-col items-center gap-1">
+        <button onClick={() => reelService.shareReel(reel.id)} className="flex flex-col items-center gap-1">
           <div className="rounded-full bg-background/20 p-2 backdrop-blur-sm">
             <Send className="h-6 w-6 text-foreground" />
           </div>
-          <span className="font-body text-xs font-medium text-foreground">{reel.shares}</span>
+          <span className="font-body text-xs font-medium text-foreground">{formatCount(reel.shareCount)}</span>
         </button>
-        <button className="flex flex-col items-center gap-1">
-          <div className="rounded-full bg-background/20 p-2 backdrop-blur-sm">
-            <Bookmark className="h-6 w-6 text-foreground" />
+        <button onClick={handleSave} className="flex flex-col items-center gap-1">
+          <div className={`rounded-full p-2 backdrop-blur-sm ${saved ? "bg-primary/20" : "bg-background/20"}`}>
+            <Bookmark className={`h-6 w-6 ${saved ? "fill-primary text-primary" : "text-foreground"}`} />
           </div>
         </button>
       </div>
@@ -76,31 +107,16 @@ const ReelCard = ({ reel, isActive }: { reel: Reel; isActive: boolean }) => {
       <div className="absolute bottom-4 left-4 right-16 space-y-3">
         {/* Photographer info */}
         <div className="flex items-center gap-3">
-          <Link to={`/photographer/${reel.photographer.id}`}>
+          <div>
             <img
-              src={reel.photographer.avatar}
-              alt={reel.photographer.name}
+              src={reel.photographerProfilePic || `https://ui-avatars.com/api/?name=${encodeURIComponent(reel.photographerName)}&background=random`}
+              alt={reel.photographerName}
               className="h-10 w-10 rounded-full object-cover ring-2 ring-foreground/30"
             />
-          </Link>
-          <div className="flex-1">
-            <Link to={`/photographer/${reel.photographer.id}`} className="font-body text-sm font-semibold text-foreground hover:underline">
-              {reel.photographer.name}
-            </Link>
           </div>
-          {!following ? (
-            <Button
-              size="sm"
-              onClick={() => setFollowing(true)}
-              className="h-7 bg-primary font-body text-xs text-primary-foreground"
-            >
-              <UserPlus className="mr-1 h-3 w-3" /> Follow
-            </Button>
-          ) : (
-            <Button size="sm" variant="outline" className="h-7 border-foreground/30 font-body text-xs text-foreground bg-background/20 backdrop-blur-sm">
-              Following
-            </Button>
-          )}
+          <div className="flex-1">
+            <p className="font-body text-sm font-semibold text-foreground">{reel.photographerName}</p>
+          </div>
         </div>
 
         {/* Caption */}
@@ -108,19 +124,16 @@ const ReelCard = ({ reel, isActive }: { reel: Reel; isActive: boolean }) => {
           {reel.caption}
         </p>
 
-        {/* Book CTA */}
-        <Link to={`/book/${reel.photographer.id}`}>
-          <Button size="sm" className="bg-gradient-warm font-body text-xs font-medium text-primary-foreground hover:opacity-90">
-            <Calendar className="mr-1.5 h-3 w-3" /> Book This Photographer
-          </Button>
-        </Link>
-
-        {/* Sound */}
+        {/* Sound & Views */}
         <div className="flex items-center gap-2">
-          <Music className="h-3 w-3 text-foreground/60" />
-          <span className="font-body text-xs text-foreground/60 truncate">{reel.sound}</span>
+          {reel.audioName && (
+            <>
+              <Music className="h-3 w-3 text-foreground/60" />
+              <span className="font-body text-xs text-foreground/60 truncate">{reel.audioName}</span>
+            </>
+          )}
           <span className="ml-auto flex items-center gap-1 font-body text-xs text-foreground/60">
-            <Eye className="h-3 w-3" /> {reel.views}
+            <Eye className="h-3 w-3" /> {formatCount(reel.viewCount)}
           </span>
         </div>
       </div>
@@ -130,9 +143,123 @@ const ReelCard = ({ reel, isActive }: { reel: Reel; isActive: boolean }) => {
 
 const Reels = () => {
   const [activeIndex, setActiveIndex] = useState(0);
+  const [reels, setReels] = useState<ReelWithState[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const { toast } = useToast();
+
+  useEffect(() => {
+    fetchReels();
+  }, []);
+
+  const fetchReels = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const data = await reelService.getReelsFeed();
+      // Defensive: ensure data is an array (API may return paginated object or null)
+      const reelsList = Array.isArray(data)
+        ? data
+        : Array.isArray((data as any)?.content)
+          ? (data as any).content
+          : [];
+      setReels(reelsList);
+    } catch (err: any) {
+      console.error("Error fetching reels:", err);
+      setError(err.response?.data?.message || err.message || "Failed to load reels");
+      toast({
+        title: "Error",
+        description: "Failed to load reels. Please try again.",
+        variant: "destructive"
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleLike = async (reelId: string, liked: boolean) => {
+    try {
+      // Mock userId - in real app, get from auth context
+      const userId = "mock-user-id";
+      if (liked) {
+        await reelService.likeReel(reelId, userId);
+      } else {
+        await reelService.unlikeReel(reelId, userId);
+      }
+    } catch (err: any) {
+      console.error("Error toggling like:", err);
+      toast({
+        title: "Error",
+        description: "Failed to update like status",
+        variant: "destructive"
+      });
+    }
+  };
+
+  const handleSave = async (reelId: string, saved: boolean) => {
+    try {
+      const userId = "mock-user-id";
+      if (saved) {
+        await reelService.saveReel(reelId, userId);
+        toast({
+          title: "Saved",
+          description: "Reel saved to your collection"
+        });
+      } else {
+        await reelService.unsaveReel(reelId, userId);
+      }
+    } catch (err: any) {
+      console.error("Error toggling save:", err);
+      toast({
+        title: "Error",
+        description: "Failed to save reel",
+        variant: "destructive"
+      });
+    }
+  };
 
   const goNext = () => setActiveIndex((prev) => Math.min(prev + 1, reels.length - 1));
   const goPrev = () => setActiveIndex((prev) => Math.max(prev - 1, 0));
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Navbar />
+        <div className="flex items-center justify-center h-[calc(100vh-4rem)]">
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        </div>
+      </div>
+    );
+  }
+
+  if (error || reels.length === 0) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Navbar />
+        <div className="flex items-center justify-center h-[calc(100vh-4rem)]">
+          <div className="text-center">
+            {error ? (
+              <>
+                <XCircle className="mx-auto h-10 w-10 text-red-500 mb-3" />
+                <p className="font-body text-muted-foreground">{error}</p>
+                <Button 
+                  onClick={fetchReels}
+                  className="mt-4 bg-gradient-warm font-body text-sm text-primary-foreground"
+                >
+                  Try Again
+                </Button>
+              </>
+            ) : (
+              <>
+                <p className="font-body text-muted-foreground">No reels available</p>
+                <p className="font-body text-xs text-muted-foreground mt-2">Check back later!</p>
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background">
@@ -159,7 +286,13 @@ const Reels = () => {
 
             {/* Reel */}
             <AnimatePresence mode="wait">
-              <ReelCard key={reels[activeIndex].id} reel={reels[activeIndex]} isActive={true} />
+              <ReelCard 
+                key={reels[activeIndex].id} 
+                reel={reels[activeIndex]} 
+                isActive={true}
+                onLike={handleLike}
+                onSave={handleSave}
+              />
             </AnimatePresence>
 
             {/* Dot indicators */}
@@ -186,16 +319,21 @@ const Reels = () => {
                   i === activeIndex ? "border-primary" : "border-border opacity-60 hover:opacity-100"
                 }`}
               >
-                <img src={reel.thumbnail} alt="" className="h-full w-full object-cover" />
+                <img src={reel.mediaUrl} alt="" className="h-full w-full object-cover" />
                 <div className="absolute bottom-1 left-1 right-1 flex items-center gap-0.5">
                   <Eye className="h-2.5 w-2.5 text-foreground" />
-                  <span className="font-body text-[9px] text-foreground font-medium">{reel.views}</span>
+                  <span className="font-body text-[9px] text-foreground font-medium">
+                    {reel.viewCount >= 1000 ? `${(reel.viewCount / 1000).toFixed(1)}K` : reel.viewCount}
+                  </span>
                 </div>
               </button>
             ))}
           </div>
         </div>
       </section>
+
+      {/* Floating create-reel button — only visible to photographers */}
+      <CreateReelModal onReelCreated={fetchReels} />
     </div>
   );
 };

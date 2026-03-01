@@ -1,8 +1,11 @@
-import { useState } from "react";
-import { motion } from "framer-motion";
+import { useState, useEffect, useMemo } from "react";
+import { useSearchParams } from "react-router-dom";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   Camera, Eye, Users, TrendingUp, Calendar, CheckCircle, XCircle,
-  Clock, Upload, Plus, Image, Video, IndianRupee, MapPin, Phone, Mail,
+  Clock, Upload, Plus, Image, Film, IndianRupee, MapPin, Phone, Mail, Star,
+  LayoutDashboard, Wallet, Settings, ChevronRight, FileText,
+  ArrowUpRight, ArrowDownRight, Filter,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,59 +14,221 @@ import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import AvailabilityCalendar from "@/components/AvailabilityCalendar";
+import { PortfolioGrid } from "@/components/profile/PortfolioGrid";
+import { ReelsGrid } from "@/components/profile/ReelsGrid";
+import { CreatePostModal } from "@/components/CreatePostModal";
+import { CreateReelModal } from "@/components/CreateReelModal";
+import bookingService from "@/services/booking.service";
+import { reviewService } from "@/services/review.service";
+import { userProfileService } from "@/services/user-profile.service";
+import feedService from "@/services/feed.service";
+import reelService from "@/services/reel.service";
+import { useAuth } from "@/contexts/AuthContext";
+import { useToast } from "@/hooks/use-toast";
+import type { BookingResponse, BookingStatus } from "@/types/booking.types";
+import type { Review, ReviewStats } from "@/types/review.types";
+import type { UserProfile, UpdateProfileRequest } from "@/types/user-profile.types";
+import type { FeedResponse } from "@/types/feed.types";
+import type { ReelResponse } from "@/types/reel.types";
 
-import photographer1 from "@/assets/photographer-1.jpg";
-import categoryWedding from "@/assets/category-wedding.jpg";
-import categoryFashion from "@/assets/category-fashion.jpg";
-import categoryCorporate from "@/assets/category-corporate.jpg";
-import categoryFood from "@/assets/category-food.jpg";
+/* ════════════════════════════════════════════════════════════════════════════
+   Types & Constants
+   ════════════════════════════════════════════════════════════════════════ */
 
-type Tab = "overview" | "profile" | "portfolio" | "bookings" | "calendar" | "analytics";
+type Tab = "overview" | "portfolio" | "reels" | "bookings" | "earnings" | "availability";
 
-const stats = [
-  { icon: Eye, label: "Profile Views", value: "3,847", change: "+22%" },
-  { icon: Users, label: "Leads", value: "68", change: "+15%" },
-  { icon: TrendingUp, label: "Bookings", value: "24", change: "+8" },
-  { icon: IndianRupee, label: "Revenue", value: "₹4,20,000", change: "+28%" },
+interface NavItem { id: Tab; label: string; icon: React.ElementType }
+
+const NAV_ITEMS: NavItem[] = [
+  { id: "overview",     label: "Overview",     icon: LayoutDashboard },
+  { id: "portfolio",    label: "Portfolio",    icon: Image },
+  { id: "reels",        label: "Reels",        icon: Film },
+  { id: "bookings",     label: "Bookings",     icon: FileText },
+  { id: "earnings",     label: "Earnings",     icon: Wallet },
+  { id: "availability", label: "Availability", icon: Calendar },
 ];
 
-const mockBookingRequests = [
-  { id: "1", client: "Rahul Kapoor", event: "Wedding", date: "Mar 15, 2026", budget: "₹80,000–₹1,20,000", status: "pending" as const, message: "Looking for candid wedding photography for 500+ guests at a Jaipur palace." },
-  { id: "2", client: "Sneha Patel", event: "Corporate Event", date: "Apr 2, 2026", budget: "₹30,000–₹50,000", status: "pending" as const, message: "Need headshots for 30 team members at our Gurgaon office." },
-  { id: "3", client: "Aditya Verma", event: "Pre-Wedding Shoot", date: "Feb 20, 2026", budget: "₹60,000–₹90,000", status: "accepted" as const, message: "Destination pre-wedding in Udaipur with drone shots." },
+const BOOKING_FILTERS: { label: string; value: BookingStatus | "ALL" }[] = [
+  { label: "All",       value: "ALL" },
+  { label: "Pending",   value: "PENDING" as BookingStatus },
+  { label: "Confirmed", value: "CONFIRMED" as BookingStatus },
+  { label: "Completed", value: "COMPLETED" as BookingStatus },
+  { label: "Cancelled", value: "CANCELLED" as BookingStatus },
 ];
 
-const portfolioItems = [
-  { src: categoryWedding, type: "image" as const, title: "Rajasthani Wedding" },
-  { src: categoryFashion, type: "image" as const, title: "Pre-Wedding Udaipur" },
-  { src: categoryCorporate, type: "image" as const, title: "Corporate Headshots" },
-  { src: categoryFood, type: "image" as const, title: "Restaurant Campaign" },
-];
-
-const services = [
-  { name: "Wedding Photography", price: "₹50,000–₹1,50,000", duration: "Full day" },
-  { name: "Pre-Wedding Shoot", price: "₹25,000–₹75,000", duration: "Half day" },
-  { name: "Corporate Events", price: "₹20,000–₹60,000", duration: "3-5 hours" },
-  { name: "Portrait Session", price: "₹10,000–₹30,000", duration: "1-2 hours" },
-];
-
-const calendarDays = Array.from({ length: 28 }, (_, i) => ({
-  day: i + 1,
-  available: ![3, 7, 12, 15, 22].includes(i + 1),
-  booked: [5, 10, 18, 25].includes(i + 1),
-}));
+/* ════════════════════════════════════════════════════════════════════════════
+   Main Dashboard Component
+   ════════════════════════════════════════════════════════════════════════ */
 
 const PhotographerDashboard = () => {
-  const [activeTab, setActiveTab] = useState<Tab>("overview");
+  const [searchParams] = useSearchParams();
+  const initialTab = (searchParams.get("tab") as Tab) || "overview";
+  const [activeTab, setActiveTab] = useState<Tab>(
+    NAV_ITEMS.some(n => n.id === initialTab) ? initialTab : "overview"
+  );
+  const { user } = useAuth();
+  const { toast } = useToast();
 
-  const tabs: { id: Tab; label: string }[] = [
-    { id: "overview", label: "Overview" },
-    { id: "profile", label: "Profile" },
-    { id: "portfolio", label: "Portfolio" },
-    { id: "bookings", label: "Bookings" },
-    { id: "calendar", label: "Calendar" },
-    { id: "analytics", label: "Analytics" },
-  ];
+  // Data state
+  const [bookings, setBookings] = useState<BookingResponse[]>([]);
+  const [reviews, setReviews] = useState<Review[]>([]);
+  const [reviewStats, setReviewStats] = useState<ReviewStats | null>(null);
+  const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [posts, setPosts] = useState<FeedResponse[]>([]);
+  const [reels, setReels] = useState<ReelResponse[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [postsLoading, setPostsLoading] = useState(true);
+  const [reelsLoading, setReelsLoading] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
+  const [bookingFilter, setBookingFilter] = useState<BookingStatus | "ALL">("ALL");
+
+  // Profile form
+  const [profileForm, setProfileForm] = useState({ firstName: "", lastName: "", phone: "", bio: "" });
+
+  // Sync tab from URL query param when it changes
+  useEffect(() => {
+    const tabParam = searchParams.get("tab") as Tab;
+    if (tabParam && NAV_ITEMS.some(n => n.id === tabParam)) {
+      setActiveTab(tabParam);
+    }
+  }, [searchParams]);
+
+  // Dynamically resolve photographer ID from user profile
+  const [photographerId, setPhotographerId] = useState<string>('');
+
+  /* ── Data fetching ─────────────────────────────────────────────── */
+
+  useEffect(() => { fetchDashboardData(); }, []);
+
+  const fetchDashboardData = async () => {
+    try {
+      setIsLoading(true);
+      // Fetch profile first to resolve photographer ID
+      const profileData = await userProfileService.getMyProfile().catch(() => null);
+      setProfile(profileData);
+      if (profileData) {
+        setProfileForm({
+          firstName: profileData.firstName || "",
+          lastName: profileData.lastName || "",
+          phone: profileData.phone || "",
+          bio: profileData.bio || "",
+        });
+      }
+
+      const resolvedPhotographerId = profileData?.id || '';
+      setPhotographerId(resolvedPhotographerId);
+
+      const [bookingsData, reviewsData, statsData] = await Promise.all([
+        bookingService.getMyBookings().catch(() => []),
+        resolvedPhotographerId
+          ? reviewService.getPhotographerReviews(resolvedPhotographerId).catch(() => [])
+          : Promise.resolve([]),
+        resolvedPhotographerId
+          ? reviewService.getPhotographerStats(resolvedPhotographerId).catch(() => null)
+          : Promise.resolve(null),
+      ]);
+      setBookings(bookingsData);
+      setReviews(reviewsData);
+      setReviewStats(statsData);
+    } catch (error) {
+      console.error("Error fetching dashboard data:", error);
+      toast({ title: "Error", description: "Failed to load dashboard data", variant: "destructive" });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // Lazy-load portfolio posts
+  useEffect(() => {
+    if ((activeTab === "portfolio" || activeTab === "overview") && user?.userId) fetchPosts();
+  }, [activeTab, user?.userId]);
+
+  const fetchPosts = async () => {
+    if (!user?.userId) return;
+    try { setPostsLoading(true); setPosts(await feedService.getUserPosts(user.userId)); }
+    catch { setPosts([]); }
+    finally { setPostsLoading(false); }
+  };
+
+  // Lazy-load reels
+  useEffect(() => {
+    if ((activeTab === "reels" || activeTab === "overview") && photographerId) fetchReels();
+  }, [activeTab, photographerId]);
+
+  const fetchReels = async () => {
+    if (!photographerId) return;
+    try { setReelsLoading(true); setReels(await reelService.getPhotographerReels(photographerId)); }
+    catch { setReels([]); }
+    finally { setReelsLoading(false); }
+  };
+
+  /* ── Booking actions ───────────────────────────────────────────── */
+
+  const handleAcceptBooking = async (bookingId: string) => {
+    try {
+      await bookingService.confirmBooking(bookingId);
+      toast({ title: "Booking Confirmed", description: "The booking has been accepted." });
+      fetchDashboardData();
+    } catch { toast({ title: "Error", description: "Failed to accept booking", variant: "destructive" }); }
+  };
+
+  const handleDeclineBooking = async (bookingId: string, notes?: string) => {
+    try {
+      await bookingService.rejectBooking(bookingId, notes);
+      toast({ title: "Booking Declined", description: "The booking has been rejected." });
+      fetchDashboardData();
+    } catch { toast({ title: "Error", description: "Failed to decline booking", variant: "destructive" }); }
+  };
+
+  const handleCompleteBooking = async (bookingId: string) => {
+    try {
+      await bookingService.completeBooking(bookingId);
+      toast({ title: "Booking Completed" });
+      fetchDashboardData();
+    } catch { toast({ title: "Error", description: "Failed to complete booking", variant: "destructive" }); }
+  };
+
+  /* ── Profile save ──────────────────────────────────────────────── */
+
+  const handleSaveProfile = async () => {
+    try {
+      setIsSaving(true);
+      await userProfileService.updateMyProfile({
+        firstName: profileForm.firstName,
+        lastName: profileForm.lastName,
+        phone: profileForm.phone,
+        bio: profileForm.bio,
+      });
+      toast({ title: "Success", description: "Profile updated successfully" });
+      fetchDashboardData();
+    } catch { toast({ title: "Error", description: "Failed to update profile", variant: "destructive" }); }
+    finally { setIsSaving(false); }
+  };
+
+  /* ── Derived data ──────────────────────────────────────────────── */
+
+  const pendingBookings   = useMemo(() => bookings.filter(b => b.status === "PENDING"),   [bookings]);
+  const confirmedBookings = useMemo(() => bookings.filter(b => b.status === "CONFIRMED"), [bookings]);
+  const completedBookings = useMemo(() => bookings.filter(b => b.status === "COMPLETED"), [bookings]);
+
+  const filteredBookings = useMemo(
+    () => (bookingFilter === "ALL" ? bookings : bookings.filter(b => b.status === bookingFilter)),
+    [bookings, bookingFilter],
+  );
+
+  const totalRevenue   = useMemo(() => completedBookings.reduce((s, b) => s + (b.price || 0), 0), [completedBookings]);
+  const pendingRevenue = useMemo(() => [...pendingBookings, ...confirmedBookings].reduce((s, b) => s + (b.price || 0), 0), [pendingBookings, confirmedBookings]);
+
+  const formatDate     = (d: string) => new Date(d).toLocaleDateString("en-IN", { year: "numeric", month: "short", day: "numeric" });
+  const formatCurrency = (n: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(n);
+
+  const initials    = (profile?.firstName?.charAt(0) || user?.firstName?.charAt(0) || "A") + (profile?.lastName?.charAt(0) || user?.lastName?.charAt(0) || "");
+  const displayName = profile ? `${profile.firstName} ${profile.lastName}` : user ? `${user.firstName} ${user.lastName}` : "Photographer";
+
+  /* ══════════════════════════════════════════════════════════════════
+     Render
+     ══════════════════════════════════════════════════════════════ */
 
   return (
     <div className="min-h-screen bg-background">
@@ -71,298 +236,287 @@ const PhotographerDashboard = () => {
 
       <section className="pt-24 pb-16">
         <div className="container">
-          {/* Header */}
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="flex items-center gap-4">
-            <img src={photographer1} alt="Profile" className="h-14 w-14 rounded-full object-cover border-2 border-primary" />
-            <div>
-              <h1 className="font-display text-2xl font-bold text-foreground">Arjun Mehta</h1>
-              <p className="font-body text-sm text-muted-foreground">Wedding & Pre-Wedding Photographer</p>
+          {/* ── Header ── */}
+          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="flex items-center justify-between">
+            <div className="flex items-center gap-4">
+              <div className="h-14 w-14 rounded-full bg-gradient-warm flex items-center justify-center text-white font-display text-xl border-2 border-primary/30 shadow-lg shadow-primary/10">
+                {initials}
+              </div>
+              <div>
+                <h1 className="font-display text-2xl font-bold text-foreground">{displayName}</h1>
+                <p className="font-body text-sm text-muted-foreground">Photographer Dashboard</p>
+              </div>
             </div>
+            <Badge variant="outline" className="hidden sm:inline-flex border-green-500/30 text-green-500 bg-green-500/10 font-body text-xs">
+              <div className="mr-1.5 h-1.5 w-1.5 rounded-full bg-green-500 animate-pulse" />Active
+            </Badge>
           </motion.div>
 
-          {/* Tabs */}
-          <div className="mt-8 flex gap-1 overflow-x-auto border-b border-border">
-            {tabs.map((t) => (
-              <button
-                key={t.id}
-                onClick={() => setActiveTab(t.id)}
-                className={`whitespace-nowrap px-4 pb-3 font-body text-sm font-medium transition-colors ${
-                  activeTab === t.id
-                    ? "border-b-2 border-primary text-primary"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                {t.label}
-              </button>
-            ))}
-          </div>
+          {/* ── Layout: sidebar + content ── */}
+          <div className="mt-8 flex flex-col lg:flex-row gap-8">
+            {/* Desktop sidebar */}
+            <motion.nav initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.05 }} className="hidden lg:flex flex-col w-56 shrink-0 space-y-1">
+              {NAV_ITEMS.map(item => {
+                const active = activeTab === item.id;
+                return (
+                  <button key={item.id} onClick={() => setActiveTab(item.id)}
+                    className={`group flex items-center gap-3 rounded-lg px-4 py-2.5 font-body text-sm transition-all ${active ? "bg-primary/10 text-primary font-medium shadow-sm" : "text-muted-foreground hover:bg-secondary hover:text-foreground"}`}>
+                    <item.icon className={`h-4 w-4 shrink-0 ${active ? "text-primary" : "text-muted-foreground group-hover:text-foreground"}`} />
+                    {item.label}
+                    {item.id === "bookings" && pendingBookings.length > 0 && (
+                      <span className="ml-auto flex h-5 w-5 items-center justify-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground">{pendingBookings.length}</span>
+                    )}
+                  </button>
+                );
+              })}
+            </motion.nav>
 
-          <div className="mt-8">
-            {/* OVERVIEW */}
-            {activeTab === "overview" && (
-              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-8">
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                  {stats.map((s) => (
-                    <div key={s.label} className="rounded-lg border border-border bg-card p-5">
-                      <div className="flex items-center justify-between">
-                        <s.icon className="h-5 w-5 text-primary" />
-                        <span className="font-body text-xs text-green-400">{s.change}</span>
+            {/* Mobile pill tabs */}
+            <div className="lg:hidden flex gap-1.5 overflow-x-auto pb-1 scrollbar-none -mx-4 px-4">
+              {NAV_ITEMS.map(item => {
+                const active = activeTab === item.id;
+                return (
+                  <button key={item.id} onClick={() => setActiveTab(item.id)}
+                    className={`flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 font-body text-xs font-medium transition-all ${active ? "bg-primary text-primary-foreground shadow-sm" : "bg-secondary text-muted-foreground hover:text-foreground"}`}>
+                    <item.icon className="h-3.5 w-3.5" />{item.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Main content */}
+            <div className="flex-1 min-w-0">
+              {isLoading ? (
+                <div className="flex items-center justify-center py-24"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" /></div>
+              ) : (
+                <AnimatePresence mode="wait">
+                  <motion.div key={activeTab} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} transition={{ duration: 0.2 }}>
+
+                    {/* ═══ OVERVIEW ═══ */}
+                    {activeTab === "overview" && (
+                      <div className="space-y-8">
+                        {/* KPI cards */}
+                        <div className="grid gap-3 grid-cols-2 sm:grid-cols-3 lg:grid-cols-6">
+                          {[
+                            { icon: Image,       label: "Portfolio",   value: posts.length.toString(),                        accent: "text-blue-500",    bg: "bg-blue-500/10" },
+                            { icon: Film,        label: "Reels",       value: reels.length.toString(),                        accent: "text-purple-500",  bg: "bg-purple-500/10" },
+                            { icon: Star,        label: "Avg Rating",  value: reviewStats?.averageRating?.toFixed(1) || "—",  accent: "text-yellow-500",  bg: "bg-yellow-500/10" },
+                            { icon: FileText,    label: "Bookings",    value: bookings.length.toString(),                     accent: "text-green-500",   bg: "bg-green-500/10" },
+                            { icon: Clock,       label: "Pending",     value: pendingBookings.length.toString(),              accent: "text-orange-500",  bg: "bg-orange-500/10" },
+                            { icon: IndianRupee, label: "Revenue",     value: formatCurrency(totalRevenue),                   accent: "text-emerald-500", bg: "bg-emerald-500/10" },
+                          ].map(s => (
+                            <div key={s.label} className="rounded-xl border border-border bg-card p-4 hover:shadow-md transition-shadow">
+                              <div className={`inline-flex items-center justify-center rounded-lg p-2 ${s.bg}`}><s.icon className={`h-4 w-4 ${s.accent}`} /></div>
+                              <p className="mt-3 font-display text-xl font-bold text-foreground leading-none">{s.value}</p>
+                              <p className="mt-1 font-body text-[11px] text-muted-foreground">{s.label}</p>
+                            </div>
+                          ))}
+                        </div>
+
+                        {/* Pending requests */}
+                        <SectionHeader title="Pending Requests" count={pendingBookings.length} actionLabel="View All" onAction={() => setActiveTab("bookings")} />
+                        {pendingBookings.length === 0 ? <EmptyBlock message="No pending booking requests" /> : (
+                          <div className="space-y-3">
+                            {pendingBookings.slice(0, 3).map(b => (
+                              <BookingCard key={b.id} booking={b} formatDate={formatDate} formatCurrency={formatCurrency} onAccept={handleAcceptBooking} onDecline={handleDeclineBooking} />
+                            ))}
+                          </div>
+                        )}
+
+                        {/* Upcoming shoots */}
+                        <SectionHeader title="Upcoming Shoots" count={confirmedBookings.length} actionLabel="View All" onAction={() => setActiveTab("bookings")} />
+                        {confirmedBookings.length === 0 ? <EmptyBlock message="No upcoming shoots" /> : (
+                          <div className="space-y-3">
+                            {confirmedBookings.slice(0, 3).map(b => (
+                              <div key={b.id} className="flex items-center gap-4 rounded-xl border border-border bg-card p-4">
+                                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-primary/10"><Calendar className="h-5 w-5 text-primary" /></div>
+                                <div className="flex-1 min-w-0">
+                                  <p className="font-body text-sm font-medium text-foreground truncate">{b.serviceType || "Photography Session"}</p>
+                                  <p className="font-body text-xs text-muted-foreground">{formatDate(b.eventDate)} · {b.startTime} – {b.endTime}</p>
+                                  <p className="font-body text-xs text-muted-foreground">{b.location}</p>
+                                </div>
+                                <span className="font-display text-sm font-semibold text-primary shrink-0">{formatCurrency(b.price)}</span>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+
+                        {/* Recent reviews */}
+                        <SectionHeader title="Recent Reviews" count={reviews.length} />
+                        {reviews.length === 0 ? <EmptyBlock message="No reviews yet" /> : (
+                          <div className="space-y-3">
+                            {reviews.slice(0, 3).map(r => (
+                              <div key={r.id} className="rounded-xl border border-border bg-card p-4">
+                                <div className="flex items-start gap-3">
+                                  <div className="h-9 w-9 shrink-0 rounded-full bg-gradient-warm flex items-center justify-center text-white font-semibold text-xs">{r.clientName?.charAt(0) || "U"}</div>
+                                  <div className="flex-1 min-w-0">
+                                    <div className="flex items-center gap-2">
+                                      <p className="font-body text-sm font-medium text-foreground">{r.clientName || "Anonymous"}</p>
+                                      <div className="flex">{Array.from({ length: 5 }).map((_, i) => (
+                                        <Star key={i} className={`h-3 w-3 ${i < r.rating ? "fill-yellow-400 text-yellow-400" : "text-muted-foreground/30"}`} />
+                                      ))}</div>
+                                    </div>
+                                    {r.comment && <p className="mt-1 font-body text-xs text-muted-foreground line-clamp-2">{r.comment}</p>}
+                                  </div>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        )}
                       </div>
-                      <p className="mt-3 font-display text-2xl font-bold text-foreground">{s.value}</p>
-                      <p className="font-body text-xs text-muted-foreground">{s.label}</p>
-                    </div>
-                  ))}
-                </div>
-                <div>
-                  <h2 className="font-display text-lg font-semibold text-foreground">Recent Booking Requests</h2>
-                  <div className="mt-4 space-y-3">
-                    {mockBookingRequests.slice(0, 2).map((b) => (
-                      <div key={b.id} className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
+                    )}
+
+                    {/* ═══ PORTFOLIO ═══ */}
+                    {activeTab === "portfolio" && (
+                      <div className="space-y-6">
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <h2 className="font-display text-xl font-semibold text-foreground">Portfolio Management</h2>
+                            <p className="font-body text-sm text-muted-foreground mt-1">{posts.length} {posts.length === 1 ? "post" : "posts"} published</p>
+                          </div>
+                        </div>
+                        <PortfolioGrid posts={posts} isLoading={postsLoading} emptyMessage="No Portfolio Posts Yet" />
+                        {!postsLoading && posts.length === 0 && (
+                          <div className="rounded-xl border border-dashed border-primary/30 bg-primary/5 p-6 text-center">
+                            <Camera className="mx-auto h-8 w-8 text-primary mb-3" />
+                            <p className="font-body text-sm font-medium text-foreground">Start Building Your Portfolio</p>
+                            <p className="font-body text-xs text-muted-foreground mt-1 max-w-md mx-auto">Tap the <Plus className="inline h-3 w-3" /> button to upload your best shots and attract more clients.</p>
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {/* ═══ REELS ═══ */}
+                    {activeTab === "reels" && (
+                      <div className="space-y-6">
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <h2 className="font-display text-xl font-semibold text-foreground">Reels Management</h2>
+                            <p className="font-body text-sm text-muted-foreground mt-1">{reels.length} {reels.length === 1 ? "reel" : "reels"} published</p>
+                          </div>
+                        </div>
+                        {reels.length > 0 && (
+                          <div className="flex gap-4">
+                            <div className="flex items-center gap-2 rounded-lg border border-border bg-card px-4 py-2.5">
+                              <Eye className="h-4 w-4 text-muted-foreground" />
+                              <span className="font-body text-sm font-medium text-foreground">{reels.reduce((s, r) => s + (r.viewCount || 0), 0).toLocaleString()}</span>
+                              <span className="font-body text-xs text-muted-foreground">views</span>
+                            </div>
+                            <div className="flex items-center gap-2 rounded-lg border border-border bg-card px-4 py-2.5">
+                              <Star className="h-4 w-4 text-muted-foreground" />
+                              <span className="font-body text-sm font-medium text-foreground">{reels.reduce((s, r) => s + (r.likeCount || 0), 0).toLocaleString()}</span>
+                              <span className="font-body text-xs text-muted-foreground">likes</span>
+                            </div>
+                          </div>
+                        )}
+                        <ReelsGrid reels={reels} isLoading={reelsLoading} emptyMessage="No Reels Yet" />
+                        {!reelsLoading && reels.length === 0 && (
+                          <div className="rounded-xl border border-dashed border-purple-500/30 bg-purple-500/5 p-6 text-center">
+                            <Film className="mx-auto h-8 w-8 text-purple-500 mb-3" />
+                            <p className="font-body text-sm font-medium text-foreground">Create Your First Reel</p>
+                            <p className="font-body text-xs text-muted-foreground mt-1 max-w-md mx-auto">Short cinematic reels help clients see your style. Tap <Plus className="inline h-3 w-3" /> to get started.</p>
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {/* ═══ BOOKINGS ═══ */}
+                    {activeTab === "bookings" && (
+                      <div className="space-y-6">
                         <div>
-                          <p className="font-body text-sm font-medium text-foreground">{b.client} — {b.event}</p>
-                          <p className="font-body text-xs text-muted-foreground">{b.date} · {b.budget}</p>
+                          <h2 className="font-display text-xl font-semibold text-foreground">Bookings</h2>
+                          <p className="font-body text-sm text-muted-foreground mt-1">Manage all your booking requests</p>
                         </div>
-                        <div className="flex gap-2">
-                          <Button size="sm" className="bg-gradient-warm font-body text-xs text-primary-foreground">
-                            <CheckCircle className="mr-1 h-3 w-3" /> Accept
-                          </Button>
-                          <Button size="sm" variant="outline" className="border-border font-body text-xs text-foreground">
-                            <XCircle className="mr-1 h-3 w-3" /> Decline
-                          </Button>
+                        {/* Filter pills */}
+                        <div className="flex gap-2 overflow-x-auto scrollbar-none -mx-1 px-1">
+                          {BOOKING_FILTERS.map(f => {
+                            const active = bookingFilter === f.value;
+                            return (
+                              <button key={f.value} onClick={() => setBookingFilter(f.value)}
+                                className={`flex shrink-0 items-center gap-1.5 rounded-full px-4 py-1.5 font-body text-xs font-medium transition-all ${active ? "bg-primary text-primary-foreground shadow-sm" : "bg-secondary text-muted-foreground hover:text-foreground"}`}>
+                                {f.label}
+                                {f.value === "PENDING" && pendingBookings.length > 0 && (
+                                  <span className={`flex h-4 w-4 items-center justify-center rounded-full text-[10px] font-bold ${active ? "bg-primary-foreground/20 text-primary-foreground" : "bg-primary text-primary-foreground"}`}>{pendingBookings.length}</span>
+                                )}
+                              </button>
+                            );
+                          })}
                         </div>
+                        {filteredBookings.length === 0 ? (
+                          <EmptyBlock message={`No ${bookingFilter === "ALL" ? "" : bookingFilter.toLowerCase() + " "}bookings found`} />
+                        ) : (
+                          <div className="space-y-3">
+                            {filteredBookings.map(b => (
+                              <BookingCard key={b.id} booking={b} formatDate={formatDate} formatCurrency={formatCurrency}
+                                onAccept={handleAcceptBooking} onDecline={handleDeclineBooking} onComplete={handleCompleteBooking} showStatus />
+                            ))}
+                          </div>
+                        )}
                       </div>
-                    ))}
-                  </div>
-                </div>
-              </motion.div>
-            )}
+                    )}
 
-            {/* PROFILE */}
-            {activeTab === "profile" && (
-              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="max-w-2xl space-y-6">
-                <div className="flex items-center gap-5">
-                  <img src={photographer1} alt="Avatar" className="h-20 w-20 rounded-full object-cover border-2 border-border" />
-                  <Button variant="outline" size="sm" className="border-border font-body text-xs text-foreground">
-                    <Upload className="mr-1 h-3 w-3" /> Change Photo
-                  </Button>
-                </div>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div className="space-y-2">
-                    <Label className="font-body text-foreground">Full Name</Label>
-                    <Input defaultValue="Arjun Mehta" className="bg-card border-border text-foreground" />
-                  </div>
-                  <div className="space-y-2">
-                    <Label className="font-body text-foreground">Specialty</Label>
-                    <Input defaultValue="Wedding & Pre-Wedding" className="bg-card border-border text-foreground" />
-                  </div>
-                  <div className="space-y-2">
-                    <Label className="font-body text-foreground flex items-center gap-1"><Phone className="h-3 w-3" /> Phone</Label>
-                    <Input defaultValue="+91 98765 43210" className="bg-card border-border text-foreground" />
-                  </div>
-                  <div className="space-y-2">
-                    <Label className="font-body text-foreground flex items-center gap-1"><Mail className="h-3 w-3" /> Email</Label>
-                    <Input defaultValue="arjun@snapzera.in" className="bg-card border-border text-foreground" />
-                  </div>
-                  <div className="space-y-2 sm:col-span-2">
-                    <Label className="font-body text-foreground flex items-center gap-1"><MapPin className="h-3 w-3" /> Location</Label>
-                    <Input defaultValue="Mumbai, Maharashtra" className="bg-card border-border text-foreground" />
-                  </div>
-                </div>
-                <div className="space-y-2">
-                  <Label className="font-body text-foreground">Bio</Label>
-                  <Textarea
-                    defaultValue="Award-winning wedding photographer specializing in candid moments, Sangeet, and destination weddings across India."
-                    rows={4}
-                    className="bg-card border-border text-foreground"
-                  />
-                </div>
-
-                {/* Services & Pricing */}
-                <div>
-                  <div className="flex items-center justify-between">
-                    <h3 className="font-display text-lg font-semibold text-foreground">Services & Pricing</h3>
-                    <Button size="sm" variant="outline" className="border-border font-body text-xs text-foreground">
-                      <Plus className="mr-1 h-3 w-3" /> Add Service
-                    </Button>
-                  </div>
-                  <div className="mt-4 space-y-2">
-                    {services.map((s) => (
-                      <div key={s.name} className="flex items-center justify-between rounded-lg border border-border bg-card p-4">
+                    {/* ═══ EARNINGS ═══ */}
+                    {activeTab === "earnings" && (
+                      <div className="space-y-8">
                         <div>
-                          <p className="font-body text-sm font-medium text-foreground">{s.name}</p>
-                          <p className="font-body text-xs text-muted-foreground">{s.duration}</p>
+                          <h2 className="font-display text-xl font-semibold text-foreground">Earnings</h2>
+                          <p className="font-body text-sm text-muted-foreground mt-1">Revenue overview from your bookings</p>
                         </div>
-                        <span className="font-display text-sm font-semibold text-primary">{s.price}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                <Button className="bg-gradient-warm font-body font-medium text-primary-foreground hover:opacity-90">
-                  Save Changes
-                </Button>
-              </motion.div>
-            )}
-
-            {/* PORTFOLIO */}
-            {activeTab === "portfolio" && (
-              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-                <div className="flex items-center justify-between">
-                  <h2 className="font-display text-lg font-semibold text-foreground">My Portfolio</h2>
-                  <div className="flex gap-2">
-                    <Button size="sm" className="bg-gradient-warm font-body text-xs text-primary-foreground">
-                      <Image className="mr-1 h-3 w-3" /> Upload Photos
-                    </Button>
-                    <Button size="sm" variant="outline" className="border-border font-body text-xs text-foreground">
-                      <Video className="mr-1 h-3 w-3" /> Upload Video
-                    </Button>
-                  </div>
-                </div>
-                <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                  {portfolioItems.map((item) => (
-                    <div key={item.title} className="group relative aspect-[4/3] overflow-hidden rounded-lg border border-border">
-                      <img src={item.src} alt={item.title} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
-                      <div className="absolute inset-0 bg-gradient-to-t from-background/80 to-transparent opacity-0 transition-opacity group-hover:opacity-100" />
-                      <div className="absolute bottom-0 left-0 right-0 p-3 opacity-0 transition-opacity group-hover:opacity-100">
-                        <p className="font-body text-sm font-medium text-foreground">{item.title}</p>
-                      </div>
-                    </div>
-                  ))}
-                  <div className="flex aspect-[4/3] items-center justify-center rounded-lg border-2 border-dashed border-border bg-card/50 text-muted-foreground hover:border-primary/30 hover:text-primary transition-colors cursor-pointer">
-                    <div className="text-center">
-                      <Plus className="mx-auto h-8 w-8" />
-                      <p className="mt-2 font-body text-sm">Add More</p>
-                    </div>
-                  </div>
-                </div>
-              </motion.div>
-            )}
-
-            {/* BOOKINGS */}
-            {activeTab === "bookings" && (
-              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-4">
-                {mockBookingRequests.map((b) => (
-                  <div key={b.id} className="rounded-lg border border-border bg-card p-5">
-                    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-2">
-                          <h3 className="font-body text-sm font-medium text-foreground">{b.client}</h3>
-                          <Badge
-                            variant="outline"
-                            className={`font-body text-xs capitalize ${
-                              b.status === "accepted"
-                                ? "bg-green-500/10 text-green-400 border-green-500/20"
-                                : "bg-yellow-500/10 text-yellow-400 border-yellow-500/20"
-                            }`}
-                          >
-                            {b.status}
-                          </Badge>
+                        {/* Revenue cards */}
+                        <div className="grid gap-4 sm:grid-cols-3">
+                          <RevenueCard label="Total Earned" amount={formatCurrency(totalRevenue)} subtitle={`${completedBookings.length} completed`} icon={IndianRupee} accent="emerald" trend={totalRevenue > 0 ? "up" : undefined} />
+                          <RevenueCard label="Pending Revenue" amount={formatCurrency(pendingRevenue)} subtitle={`${confirmedBookings.length} confirmed + pending`} icon={Clock} accent="orange" />
+                          <RevenueCard label="Avg. per Booking" amount={formatCurrency(completedBookings.length > 0 ? totalRevenue / completedBookings.length : 0)} subtitle="Across completed" icon={TrendingUp} accent="blue" />
                         </div>
-                        <p className="font-body text-xs text-muted-foreground">{b.event} · {b.date}</p>
-                        <p className="font-body text-xs text-muted-foreground">Budget: {b.budget}</p>
-                        <p className="mt-2 font-body text-sm text-muted-foreground">"{b.message}"</p>
+                        {/* Earnings table */}
+                        <SectionHeader title="Completed Bookings" count={completedBookings.length} />
+                        {completedBookings.length === 0 ? <EmptyBlock message="No completed bookings yet. Revenue will appear here." /> : (
+                          <div className="rounded-xl border border-border overflow-hidden">
+                            <div className="hidden sm:grid grid-cols-12 gap-4 bg-secondary/50 px-5 py-3 font-body text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                              <div className="col-span-4">Service</div><div className="col-span-3">Date</div><div className="col-span-3">Location</div><div className="col-span-2 text-right">Amount</div>
+                            </div>
+                            {completedBookings.map((b, i) => (
+                              <div key={b.id} className={`grid grid-cols-1 sm:grid-cols-12 gap-2 sm:gap-4 px-5 py-4 items-center ${i < completedBookings.length - 1 ? "border-b border-border" : ""}`}>
+                                <div className="sm:col-span-4">
+                                  <p className="font-body text-sm font-medium text-foreground">{b.serviceType || "Photography Session"}</p>
+                                  <p className="sm:hidden font-body text-xs text-muted-foreground">{formatDate(b.eventDate)} · {b.location}</p>
+                                </div>
+                                <div className="hidden sm:block sm:col-span-3 font-body text-sm text-muted-foreground">{formatDate(b.eventDate)}</div>
+                                <div className="hidden sm:block sm:col-span-3 font-body text-sm text-muted-foreground truncate">{b.location}</div>
+                                <div className="sm:col-span-2 sm:text-right font-display text-sm font-semibold text-emerald-500">{formatCurrency(b.price)}</div>
+                              </div>
+                            ))}
+                            <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 bg-secondary/30 px-5 py-3 items-center border-t border-border">
+                              <div className="sm:col-span-10 font-body text-sm font-medium text-foreground">Total Earned</div>
+                              <div className="sm:col-span-2 sm:text-right font-display text-base font-bold text-emerald-500">{formatCurrency(totalRevenue)}</div>
+                            </div>
+                          </div>
+                        )}
                       </div>
-                      {b.status === "pending" && (
-                        <div className="flex gap-2">
-                          <Button size="sm" className="bg-gradient-warm font-body text-xs text-primary-foreground">
-                            <CheckCircle className="mr-1 h-3 w-3" /> Accept
-                          </Button>
-                          <Button size="sm" variant="outline" className="border-border font-body text-xs text-foreground">
-                            <XCircle className="mr-1 h-3 w-3" /> Decline
-                          </Button>
+                    )}
+
+                    {/* ═══ AVAILABILITY ═══ */}
+                    {activeTab === "availability" && (
+                      <div className="space-y-2">
+                        <div>
+                          <h2 className="font-display text-xl font-semibold text-foreground">Availability Settings</h2>
+                          <p className="font-body text-sm text-muted-foreground mt-1">Manage your available dates and time slots</p>
                         </div>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </motion.div>
-            )}
+                        <AvailabilityCalendar photographerId={photographerId} editable />
+                      </div>
+                    )}
 
-            {/* CALENDAR */}
-            {activeTab === "calendar" && (
-              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-                <div className="flex items-center justify-between">
-                  <h2 className="font-display text-lg font-semibold text-foreground">March 2026</h2>
-                  <div className="flex items-center gap-3">
-                    <div className="flex items-center gap-1.5">
-                      <div className="h-3 w-3 rounded-full bg-green-500" />
-                      <span className="font-body text-xs text-muted-foreground">Available</span>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      <div className="h-3 w-3 rounded-full bg-primary" />
-                      <span className="font-body text-xs text-muted-foreground">Booked</span>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      <div className="h-3 w-3 rounded-full bg-muted" />
-                      <span className="font-body text-xs text-muted-foreground">Unavailable</span>
-                    </div>
-                  </div>
-                </div>
-                <div className="mt-6 grid grid-cols-7 gap-2">
-                  {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => (
-                    <div key={d} className="pb-2 text-center font-body text-xs font-medium text-muted-foreground">{d}</div>
-                  ))}
-                  {calendarDays.map((d) => (
-                    <button
-                      key={d.day}
-                      className={`aspect-square rounded-lg border text-center font-body text-sm transition-colors ${
-                        d.booked
-                          ? "border-primary/30 bg-primary/10 text-primary"
-                          : d.available
-                          ? "border-border bg-card text-foreground hover:border-green-500/50 hover:bg-green-500/10"
-                          : "border-border bg-muted/30 text-muted-foreground"
-                      }`}
-                    >
-                      {d.day}
-                    </button>
-                  ))}
-                </div>
-              </motion.div>
-            )}
-
-            {/* ANALYTICS */}
-            {activeTab === "analytics" && (
-              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-8">
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                  {stats.map((s) => (
-                    <div key={s.label} className="rounded-lg border border-border bg-card p-5">
-                      <div className="flex items-center justify-between">
-                        <s.icon className="h-5 w-5 text-primary" />
-                        <span className="font-body text-xs text-green-400">{s.change}</span>
-                      </div>
-                      <p className="mt-3 font-display text-2xl font-bold text-foreground">{s.value}</p>
-                      <p className="font-body text-xs text-muted-foreground">{s.label}</p>
-                    </div>
-                  ))}
-                </div>
-                <div className="rounded-lg border border-border bg-card p-6">
-                  <h3 className="font-display text-lg font-semibold text-foreground">Monthly Insights</h3>
-                  <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                    <div className="space-y-3">
-                      <div className="flex justify-between items-center">
-                        <span className="font-body text-sm text-muted-foreground">Booking Rate</span>
-                        <span className="font-body text-sm font-medium text-foreground">72%</span>
-                      </div>
-                      <div className="h-2 rounded-full bg-muted overflow-hidden">
-                        <div className="h-full w-[72%] rounded-full bg-gradient-warm" />
-                      </div>
-                    </div>
-                    <div className="space-y-3">
-                      <div className="flex justify-between items-center">
-                        <span className="font-body text-sm text-muted-foreground">Response Time</span>
-                        <span className="font-body text-sm font-medium text-foreground">2.4 hrs</span>
-                      </div>
-                      <div className="h-2 rounded-full bg-muted overflow-hidden">
-                        <div className="h-full w-[85%] rounded-full bg-gradient-warm" />
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </motion.div>
-            )}
+                  </motion.div>
+                </AnimatePresence>
+              )}
+            </div>
           </div>
         </div>
       </section>
+
+      {/* Contextual FAB */}
+      {activeTab === "portfolio" && <CreatePostModal onPostCreated={fetchPosts} />}
+      {activeTab === "reels" && <CreateReelModal onReelCreated={fetchReels} />}
 
       <Footer />
     </div>
@@ -370,3 +524,133 @@ const PhotographerDashboard = () => {
 };
 
 export default PhotographerDashboard;
+
+/* ════════════════════════════════════════════════════════════════════════════
+   Shared Sub-Components
+   ════════════════════════════════════════════════════════════════════════ */
+
+/* ── Booking Card ── */
+
+function BookingCard({ booking: b, formatDate, formatCurrency, onAccept, onDecline, onComplete, showStatus = false }: {
+  booking: BookingResponse; formatDate: (d: string) => string; formatCurrency: (n: number) => string;
+  onAccept?: (id: string) => void; onDecline?: (id: string, notes?: string) => void; onComplete?: (id: string) => void; showStatus?: boolean;
+}) {
+  const [showReject, setShowReject] = useState(false);
+  const [rejectNotes, setRejectNotes] = useState("");
+
+  const statusStyles: Record<string, string> = {
+    PENDING: "bg-yellow-500/10 text-yellow-500 border-yellow-500/20",
+    CONFIRMED: "bg-green-500/10 text-green-500 border-green-500/20",
+    COMPLETED: "bg-blue-500/10 text-blue-500 border-blue-500/20",
+    CANCELLED: "bg-red-500/10 text-red-400 border-red-500/20",
+  };
+
+  const fmt12h = (t: string) => {
+    const [h, m] = t.substring(0, 5).split(":");
+    const hr = parseInt(h);
+    return `${hr % 12 || 12}:${m} ${hr >= 12 ? "PM" : "AM"}`;
+  };
+
+  return (
+    <div className="rounded-xl border border-border bg-card p-5 transition-shadow hover:shadow-sm space-y-3">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div className="flex gap-4">
+          <div className="hidden sm:flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-primary/10"><FileText className="h-5 w-5 text-primary" /></div>
+          <div className="space-y-1.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="font-body text-sm font-medium text-foreground">{b.serviceType || `Booking #${b.id.slice(0, 8)}`}</h3>
+              {showStatus && <Badge variant="outline" className={`font-body text-[10px] capitalize px-2 py-0 ${statusStyles[b.status] || ""}`}>{b.status}</Badge>}
+            </div>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-body text-xs text-muted-foreground">
+              <span className="flex items-center gap-1"><Calendar className="h-3 w-3" />{formatDate(b.eventDate)}</span>
+              <span className="flex items-center gap-1"><Clock className="h-3 w-3" />{fmt12h(b.startTime)} – {fmt12h(b.endTime)}</span>
+              <span className="flex items-center gap-1"><MapPin className="h-3 w-3" />{b.location}</span>
+            </div>
+            {b.clientName && (
+              <p className="font-body text-xs text-muted-foreground">
+                Client: <span className="text-foreground font-medium">{b.clientName}</span>
+                {b.clientEmail && <span className="ml-1">({b.clientEmail})</span>}
+              </p>
+            )}
+            {b.message && <p className="font-body text-xs text-muted-foreground italic">"{b.message}"</p>}
+            {b.photographerNotes && b.status === "CANCELLED" && (
+              <p className="font-body text-xs text-red-400">Rejection note: {b.photographerNotes}</p>
+            )}
+          </div>
+        </div>
+        <div className="flex items-center gap-3">
+          <span className="font-display text-sm font-semibold text-primary whitespace-nowrap">{formatCurrency(b.price)}</span>
+          {b.status === "PENDING" && !showReject && (
+            <div className="flex gap-2">
+              <Button size="sm" className="bg-gradient-warm font-body text-xs text-primary-foreground h-8" onClick={() => onAccept?.(b.id)}><CheckCircle className="mr-1 h-3 w-3" /> Accept</Button>
+              <Button size="sm" variant="outline" className="border-red-500/30 text-red-400 hover:bg-red-500/10 font-body text-xs h-8" onClick={() => setShowReject(true)}><XCircle className="mr-1 h-3 w-3" /> Decline</Button>
+            </div>
+          )}
+          {b.status === "CONFIRMED" && onComplete && (
+            <Button size="sm" variant="outline" className="border-green-500/30 text-green-500 hover:bg-green-500/10 font-body text-xs h-8" onClick={() => onComplete(b.id)}>
+              <CheckCircle className="mr-1 h-3 w-3" /> Complete
+            </Button>
+          )}
+        </div>
+      </div>
+
+      {/* Reject with notes */}
+      {showReject && (
+        <div className="border-t border-border pt-3 space-y-2">
+          <Label className="font-body text-xs text-muted-foreground">Reason for declining (optional)</Label>
+          <Textarea
+            placeholder="Let the client know why you're declining…"
+            rows={2}
+            value={rejectNotes}
+            onChange={(e) => setRejectNotes(e.target.value)}
+            className="bg-background border-border text-foreground text-sm placeholder:text-muted-foreground"
+          />
+          <div className="flex gap-2">
+            <Button size="sm" variant="destructive" className="font-body text-xs h-8" onClick={() => { onDecline?.(b.id, rejectNotes || undefined); setShowReject(false); }}>
+              <XCircle className="mr-1 h-3 w-3" /> Confirm Decline
+            </Button>
+            <Button size="sm" variant="ghost" className="font-body text-xs h-8" onClick={() => { setShowReject(false); setRejectNotes(""); }}>Cancel</Button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ── Revenue Card ── */
+
+function RevenueCard({ label, amount, subtitle, icon: Icon, accent, trend }: {
+  label: string; amount: string; subtitle: string; icon: React.ElementType; accent: "emerald" | "orange" | "blue"; trend?: "up" | "down";
+}) {
+  const a = { emerald: { bg: "bg-emerald-500/10", text: "text-emerald-500", border: "border-emerald-500/20" }, orange: { bg: "bg-orange-500/10", text: "text-orange-500", border: "border-orange-500/20" }, blue: { bg: "bg-blue-500/10", text: "text-blue-500", border: "border-blue-500/20" } }[accent];
+  return (
+    <div className={`rounded-xl border ${a.border} bg-card p-5`}>
+      <div className="flex items-center justify-between">
+        <div className={`inline-flex items-center justify-center rounded-lg p-2 ${a.bg}`}><Icon className={`h-4 w-4 ${a.text}`} /></div>
+        {trend && <div className={`flex items-center gap-0.5 font-body text-xs ${trend === "up" ? "text-emerald-500" : "text-red-400"}`}>{trend === "up" ? <ArrowUpRight className="h-3 w-3" /> : <ArrowDownRight className="h-3 w-3" />}</div>}
+      </div>
+      <p className="mt-3 font-display text-2xl font-bold text-foreground">{amount}</p>
+      <p className="mt-0.5 font-body text-xs text-muted-foreground">{subtitle}</p>
+    </div>
+  );
+}
+
+/* ── Section Header ── */
+
+function SectionHeader({ title, count, actionLabel, onAction }: { title: string; count?: number; actionLabel?: string; onAction?: () => void }) {
+  return (
+    <div className="flex items-center justify-between">
+      <div className="flex items-center gap-2">
+        <h3 className="font-display text-lg font-semibold text-foreground">{title}</h3>
+        {count !== undefined && <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-secondary px-1.5 font-body text-[10px] font-semibold text-muted-foreground">{count}</span>}
+      </div>
+      {actionLabel && onAction && <button onClick={onAction} className="flex items-center gap-1 font-body text-xs font-medium text-primary hover:underline">{actionLabel} <ChevronRight className="h-3 w-3" /></button>}
+    </div>
+  );
+}
+
+/* ── Empty Block ── */
+
+function EmptyBlock({ message }: { message: string }) {
+  return <div className="rounded-xl border border-dashed border-border bg-card/50 py-12 text-center"><p className="font-body text-sm text-muted-foreground">{message}</p></div>;
+}

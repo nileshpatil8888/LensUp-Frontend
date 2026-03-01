@@ -1,74 +1,132 @@
-import { useState } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { motion } from "framer-motion";
-import { Search, MapPin, SlidersHorizontal, X, Navigation } from "lucide-react";
+import { Search, MapPin, SlidersHorizontal, X, Loader2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import PhotographerCard from "@/components/PhotographerCard";
-import { photographers } from "@/data/photographers";
-import { useGeolocation, getDistanceKm } from "@/hooks/useGeolocation";
+import photographerService from "@/services/photographer.service";
+import { PhotographerCardResponse, Category } from "@/types/photographer.types";
 
-const specialties = ["All", "Wedding", "Pre-Wedding", "Portrait", "Fashion", "Corporate", "Food", "Product", "Lifestyle", "Sangeet", "Haldi", "Mehendi"];
-const locations = ["All Locations", "Mumbai, Maharashtra", "Delhi NCR", "Bangalore, Karnataka", "Hyderabad, Telangana", "Chennai, Tamil Nadu", "Kolkata, West Bengal", "Jaipur, Rajasthan", "Pune, Maharashtra", "Goa"];
-const budgetRanges = [
-  { label: "Any Budget", value: "all" },
-  { label: "Under ₹15,000", value: "0-15000" },
-  { label: "₹15,000 – ₹50,000", value: "15000-50000" },
-  { label: "₹50,000 – ₹1,00,000", value: "50000-100000" },
-  { label: "₹1,00,000+", value: "100000-plus" },
+const specialties = [
+  { label: "All", value: null },
+  { label: "Wedding", value: Category.WEDDING },
+  { label: "Pre-Wedding", value: Category.PRE_WEDDING },
+  { label: "Portrait", value: Category.PORTRAIT },
+  { label: "Fashion", value: Category.FASHION },
+  { label: "Corporate", value: Category.CORPORATE },
+  { label: "Food", value: Category.FOOD },
+  { label: "Product", value: Category.PRODUCT },
+  { label: "Lifestyle", value: Category.LIFESTYLE },
+  { label: "Sangeet", value: Category.SANGEET },
+  { label: "Haldi", value: Category.HALDI },
+  { label: "Mehendi", value: Category.MEHENDI },
 ];
-const eventTypes = ["Any Event", "Wedding", "Pre-Wedding", "Sangeet", "Haldi", "Mehendi", "Reception", "Engagement", "Portrait", "Corporate", "Food", "Product", "Birthday", "Baby Shower", "Maternity"];
+
+const cities = [
+  "All Cities",
+  "Mumbai",
+  "Delhi",
+  "Bangalore",
+  "Hyderabad",
+  "Chennai",
+  "Kolkata",
+  "Jaipur",
+  "Pune",
+  "Goa",
+  "Ahmedabad",
+  "Lucknow",
+];
+
+const budgetRanges = [
+  { label: "Any Budget", min: undefined, max: undefined },
+  { label: "Under ₹15,000", min: 0, max: 15000 },
+  { label: "₹15,000 – ₹50,000", min: 15000, max: 50000 },
+  { label: "₹50,000 – ₹1,00,000", min: 50000, max: 100000 },
+  { label: "₹1,00,000+", min: 100000, max: undefined },
+];
 
 const Browse = () => {
-  const [activeFilter, setActiveFilter] = useState("All");
+  const [activeFilter, setActiveFilter] = useState<Category | null>(null);
   const [search, setSearch] = useState("");
-  const [locationFilter, setLocationFilter] = useState("All Locations");
-  const [budgetFilter, setBudgetFilter] = useState("all");
-  const [eventFilter, setEventFilter] = useState("Any Event");
+  const [cityFilter, setCityFilter] = useState("All Cities");
+  const [budgetIndex, setBudgetIndex] = useState(0);
   const [showFilters, setShowFilters] = useState(false);
-  const geo = useGeolocation();
+  const [loading, setLoading] = useState(false);
+  const [page, setPage] = useState(0);
+  const [photographers, setPhotographers] = useState<PhotographerCardResponse[]>([]);
+  const [totalElements, setTotalElements] = useState(0);
+  const [hasMore, setHasMore] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  
+  const PAGE_SIZE = 12;
 
-  const getBudgetRange = (value: string) => {
-    if (value === "0-15000") return { min: 0, max: 15000 };
-    if (value === "15000-50000") return { min: 15000, max: 50000 };
-    if (value === "50000-100000") return { min: 50000, max: 100000 };
-    if (value === "100000-plus") return { min: 100000, max: null as number | null };
-    return null;
+  const fetchPhotographers = useCallback(async (reset: boolean = false, pageNum?: number) => {
+    try {
+      setLoading(true);
+      setError(null);
+      
+      const currentPage = reset ? 0 : (pageNum !== undefined ? pageNum : page);
+      const budgetRange = budgetRanges[budgetIndex];
+      
+      const params: any = {
+        page: currentPage,
+        size: PAGE_SIZE,
+      };
+
+      if (search) params.search = search;
+      if (cityFilter !== "All Cities") params.city = cityFilter;
+      if (activeFilter) params.category = activeFilter;
+      if (budgetRange.min !== undefined) params.minPrice = budgetRange.min;
+      if (budgetRange.max !== undefined) params.maxPrice = budgetRange.max;
+
+      console.log('Fetching photographers with params:', params);
+      
+      const response = await photographerService.searchPhotographers(params);
+      
+      console.log('Fetched photographers:', response);
+      
+      if (reset) {
+        setPhotographers(response.content);
+        setPage(0);
+      } else {
+        setPhotographers(prev => [...prev, ...response.content]);
+        setPage(currentPage);
+      }
+      
+      setTotalElements(response.totalElements);
+      setHasMore(response.content.length === PAGE_SIZE && (currentPage + 1) < response.totalPages);
+      
+    } catch (err: any) {
+      console.error('Error fetching photographers:', err);
+      setError(err.response?.data?.message || 'Failed to load photographers');
+    } finally {
+      setLoading(false);
+    }
+  }, [search, cityFilter, activeFilter, budgetIndex, page]);
+
+  // Fetch photographers when filters change
+  useEffect(() => {
+    fetchPhotographers(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeFilter, search, cityFilter, budgetIndex]);
+
+  const loadMore = () => {
+    const nextPage = page + 1;
+    fetchPhotographers(false, nextPage);
   };
 
-  const nearbyPhotographers = geo.lat && geo.lng
-    ? photographers
-        .map((p) => ({ ...p, distance: getDistanceKm(geo.lat!, geo.lng!, p.lat, p.lng) }))
-        .filter((p) => p.distance <= 100)
-        .sort((a, b) => a.distance - b.distance)
-    : [];
-
-  const filtered = photographers.filter((p) => {
-    const matchesCategory = activeFilter === "All" || p.categories.includes(activeFilter);
-    const matchesSearch =
-      !search ||
-      p.name.toLowerCase().includes(search.toLowerCase()) ||
-      p.location.toLowerCase().includes(search.toLowerCase());
-    const matchesLocation = locationFilter === "All Locations" || p.location === locationFilter;
-    const matchesEvent = eventFilter === "Any Event" || p.categories.includes(eventFilter);
-    const budget = getBudgetRange(budgetFilter);
-    const matchesBudget = !budget
-      ? true
-      : budget.max === null
-        ? p.priceMax >= budget.min
-        : p.priceMin <= budget.max && p.priceMax >= budget.min;
-    return matchesCategory && matchesSearch && matchesLocation && matchesEvent && matchesBudget;
-  });
-
-  const activeFilterCount = [locationFilter !== "All Locations", budgetFilter !== "all", eventFilter !== "Any Event"].filter(Boolean).length;
+  const activeFilterCount = [
+    cityFilter !== "All Cities",
+    budgetIndex !== 0,
+  ].filter(Boolean).length;
 
   const clearFilters = () => {
-    setLocationFilter("All Locations");
-    setBudgetFilter("all");
-    setEventFilter("Any Event");
-    setActiveFilter("All");
+    setCityFilter("All Cities");
+    setBudgetIndex(0);
+    setActiveFilter(null);
     setSearch("");
   };
 
@@ -128,44 +186,31 @@ const Browse = () => {
                   </button>
                 )}
               </div>
-              <div className="grid gap-4 sm:grid-cols-3">
+              <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
                   <label className="font-body text-xs text-muted-foreground flex items-center gap-1">
                     <MapPin className="h-3 w-3" /> City
                   </label>
-                  <Select value={locationFilter} onValueChange={setLocationFilter}>
+                  <Select value={cityFilter} onValueChange={setCityFilter}>
                     <SelectTrigger className="bg-background border-border text-foreground">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      {locations.map((l) => (
-                        <SelectItem key={l} value={l}>{l}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="space-y-2">
-                  <label className="font-body text-xs text-muted-foreground">Event Type</label>
-                  <Select value={eventFilter} onValueChange={setEventFilter}>
-                    <SelectTrigger className="bg-background border-border text-foreground">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {eventTypes.map((t) => (
-                        <SelectItem key={t} value={t}>{t}</SelectItem>
+                      {cities.map((c) => (
+                        <SelectItem key={c} value={c}>{c}</SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
                 </div>
                 <div className="space-y-2">
                   <label className="font-body text-xs text-muted-foreground">Budget Range</label>
-                  <Select value={budgetFilter} onValueChange={setBudgetFilter}>
+                  <Select value={budgetIndex.toString()} onValueChange={(v) => setBudgetIndex(parseInt(v))}>
                     <SelectTrigger className="bg-background border-border text-foreground">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      {budgetRanges.map((b) => (
-                        <SelectItem key={b.value} value={b.value}>{b.label}</SelectItem>
+                      {budgetRanges.map((b, idx) => (
+                        <SelectItem key={idx} value={idx.toString()}>{b.label}</SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
@@ -178,80 +223,67 @@ const Browse = () => {
           <div className="mt-6 flex flex-wrap gap-2">
             {specialties.map((s) => (
               <Button
-                key={s}
+                key={s.label}
                 size="sm"
-                variant={activeFilter === s ? "default" : "outline"}
-                onClick={() => setActiveFilter(s)}
+                variant={activeFilter === s.value ? "default" : "outline"}
+                onClick={() => setActiveFilter(s.value)}
                 className={
-                  activeFilter === s
+                  activeFilter === s.value
                     ? "bg-gradient-warm font-body text-xs text-primary-foreground"
                     : "border-border font-body text-xs text-muted-foreground hover:bg-secondary hover:text-foreground"
                 }
               >
-                {s}
+                {s.label}
               </Button>
             ))}
           </div>
         </div>
       </section>
 
-      {/* Near You section */}
-      {nearbyPhotographers.length > 0 && !search && activeFilter === "All" && locationFilter === "All Locations" && (
-        <section className="pb-12">
-          <div className="container">
-            <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="mb-4 flex items-center gap-2">
-              <Navigation className="h-5 w-5 text-primary" />
-              <h2 className="font-display text-2xl font-bold text-foreground">Near You</h2>
-              <span className="rounded-full bg-primary/10 px-3 py-0.5 font-body text-xs text-primary">
-                Based on your location
-              </span>
-            </motion.div>
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {nearbyPhotographers.map((p) => (
-                <div key={p.id} className="relative">
-                  <PhotographerCard {...p} />
-                  <span className="absolute top-3 right-3 z-10 rounded-full bg-background/90 backdrop-blur-sm px-2.5 py-1 font-body text-xs font-medium text-primary border border-primary/20">
-                    {p.distance < 1 ? "< 1 km" : `~${Math.round(p.distance)} km`}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
-
-      {geo.loading && !search && activeFilter === "All" && (
-        <section className="pb-8">
-          <div className="container">
-            <div className="flex items-center gap-2 text-muted-foreground">
-              <Navigation className="h-4 w-4 animate-pulse" />
-              <span className="font-body text-sm">Detecting your location…</span>
-            </div>
-          </div>
-        </section>
-      )}
-
-      {geo.error && !geo.loading && !search && activeFilter === "All" && (
-        <section className="pb-8">
-          <div className="container">
-            <div className="flex items-center gap-2 text-muted-foreground">
-              <Navigation className="h-4 w-4" />
-              <span className="font-body text-sm">Location unavailable: {geo.error}</span>
-            </div>
-          </div>
-        </section>
-      )}
-
       <section className="pb-24">
         <div className="container">
-          <p className="mb-4 font-body text-sm text-muted-foreground">{filtered.length} photographer{filtered.length !== 1 ? "s" : ""} found</p>
-          {filtered.length > 0 ? (
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {filtered.map((p) => (
-                <PhotographerCard key={p.id} {...p} />
-              ))}
+          <p className="mb-4 font-body text-sm text-muted-foreground">
+            {loading && page === 0 ? 'Loading...' : `${totalElements} photographer${totalElements !== 1 ? "s" : ""} found`}
+          </p>
+
+          {error && (
+            <div className="py-20 text-center">
+              <p className="font-body text-red-500 mb-4">{error}</p>
+              <Button onClick={() => fetchPhotographers(true)} variant="outline" className="border-border font-body text-foreground">
+                Try Again
+              </Button>
             </div>
-          ) : (
+          )}
+
+          {!error && photographers.length > 0 && (
+            <>
+              <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                {photographers.map((p) => (
+                  <PhotographerCard key={p.id} {...p} />
+                ))}
+              </div>
+
+              {hasMore && !loading && (
+                <div className="mt-12 text-center">
+                  <Button 
+                    onClick={loadMore}
+                    variant="outline"
+                    className="border-border font-body text-foreground hover:bg-secondary"
+                  >
+                    Load More
+                  </Button>
+                </div>
+              )}
+
+              {loading && page > 0 && (
+                <div className="mt-12 text-center">
+                  <Loader2 className="h-8 w-8 animate-spin mx-auto text-primary" />
+                </div>
+              )}
+            </>
+          )}
+
+          {!loading && !error && photographers.length === 0 && (
             <div className="py-20 text-center">
               <p className="font-body text-muted-foreground">No photographers found. Try adjusting your filters.</p>
               <Button onClick={clearFilters} variant="outline" className="mt-4 border-border font-body text-foreground">

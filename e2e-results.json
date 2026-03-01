@@ -1,0 +1,5198 @@
+﻿{
+  "config": {
+    "configFile": "C:\\MyGitRepos\\LensUp-Frontend\\playwright.config.ts",
+    "rootDir": "C:/MyGitRepos/LensUp-Frontend/e2e/tests",
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 4
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "C:/MyGitRepos/LensUp-Frontend/e2e/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 4
+        },
+        "id": "chromium",
+        "name": "chromium",
+        "testDir": "C:/MyGitRepos/LensUp-Frontend/e2e/tests",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 60000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "json"
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "runAgents": "none",
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.58.2",
+    "workers": 4,
+    "webServer": {
+      "command": "npm run dev",
+      "url": "http://localhost:5173",
+      "reuseExistingServer": true,
+      "timeout": 30000
+    }
+  },
+  "suites": [
+    {
+      "title": "01-auth.spec.ts",
+      "file": "01-auth.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "Authentication ΓÇö Sign In Page",
+          "file": "01-auth.spec.ts",
+          "line": 17,
+          "column": 6,
+          "specs": [
+            {
+              "title": "AUTH-001: Sign In page renders all required elements",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 4909,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:12:23.636Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "791b3c4e0869e77b2651-f4e9405e73ee8c5faa31",
+              "file": "01-auth.spec.ts",
+              "line": 23,
+              "column": 3
+            },
+            {
+              "title": "AUTH-002: Empty form submission shows validation toast",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 2380,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:12:28.790Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "791b3c4e0869e77b2651-172b61569b8a7b91e961",
+              "file": "01-auth.spec.ts",
+              "line": 49,
+              "column": 3
+            },
+            {
+              "title": "AUTH-003: Invalid credentials shows error toast",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 2704,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:12:31.195Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "791b3c4e0869e77b2651-1d9b985aebada05aaa70",
+              "file": "01-auth.spec.ts",
+              "line": 58,
+              "column": 3
+            },
+            {
+              "title": "AUTH-004: Successful CLIENT sign-in redirects to /bookings",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 2850,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:12:33.909Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "791b3c4e0869e77b2651-50d83a6518662a8a7c76",
+              "file": "01-auth.spec.ts",
+              "line": 68,
+              "column": 3
+            },
+            {
+              "title": "AUTH-005: Successful PHOTOGRAPHER sign-in redirects to /photographer-dashboard",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 2651,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:12:36.770Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "791b3c4e0869e77b2651-e2b318070f042b4a06d6",
+              "file": "01-auth.spec.ts",
+              "line": 90,
+              "column": 3
+            },
+            {
+              "title": "AUTH-006: Password toggle reveals and hides password",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 2608,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:12:39.435Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "791b3c4e0869e77b2651-d14b8a1b6914e2543fb5",
+              "file": "01-auth.spec.ts",
+              "line": 107,
+              "column": 3
+            },
+            {
+              "title": "AUTH-007: Sign Up link navigates to /signup",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 2479,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:12:42.056Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "791b3c4e0869e77b2651-c433a8be379402cf14d2",
+              "file": "01-auth.spec.ts",
+              "line": 126,
+              "column": 3
+            },
+            {
+              "title": "AUTH-008: Social login buttons (Google/Apple) are disabled with coming-soon tooltip",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 1104,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:12:44.547Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "791b3c4e0869e77b2651-3d42937b13b3a97de40a",
+              "file": "01-auth.spec.ts",
+              "line": 132,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Authentication ΓÇö Sign Up Page",
+          "file": "01-auth.spec.ts",
+          "line": 150,
+          "column": 6,
+          "specs": [
+            {
+              "title": "AUTH-009: Sign Up page renders all required elements",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 1186,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:12:45.661Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "791b3c4e0869e77b2651-181591947ed8f068721d",
+              "file": "01-auth.spec.ts",
+              "line": 156,
+              "column": 3
+            },
+            {
+              "title": "AUTH-010: Submit button disabled when no role selected",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 1060,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:12:46.858Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "791b3c4e0869e77b2651-133f5634110928f105e2",
+              "file": "01-auth.spec.ts",
+              "line": 176,
+              "column": 3
+            },
+            {
+              "title": "AUTH-011: Role selection highlights the selected role",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 2508,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:12:47.927Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "791b3c4e0869e77b2651-dd4e9cab533f38cae953",
+              "file": "01-auth.spec.ts",
+              "line": 186,
+              "column": 3
+            },
+            {
+              "title": "AUTH-012: Password less than 8 characters shows validation error",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 2569,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:12:50.445Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "791b3c4e0869e77b2651-424227b3a21ca7bd59ef",
+              "file": "01-auth.spec.ts",
+              "line": 201,
+              "column": 3
+            },
+            {
+              "title": "AUTH-013: Successful CLIENT sign-up redirects to /bookings",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 2768,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:12:53.025Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "791b3c4e0869e77b2651-c4afc0d33f7ba3f3864e",
+              "file": "01-auth.spec.ts",
+              "line": 217,
+              "column": 3
+            },
+            {
+              "title": "AUTH-014: Successful PHOTOGRAPHER sign-up redirects to /photographer-dashboard",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "failed",
+                      "duration": 17916,
+                      "error": {
+                        "message": "TimeoutError: page.waitForURL: Timeout 15000ms exceeded.\n=========================== logs ===========================\nwaiting for navigation to \"**/photographer-dashboard\" until \"load\"\n  navigated to \"http://localhost:5173/bookings\"\n============================================================",
+                        "stack": "TimeoutError: page.waitForURL: Timeout 15000ms exceeded.\n=========================== logs ===========================\nwaiting for navigation to \"**/photographer-dashboard\" until \"load\"\n  navigated to \"http://localhost:5173/bookings\"\n============================================================\n    at C:\\MyGitRepos\\LensUp-Frontend\\e2e\\tests\\01-auth.spec.ts:249:16",
+                        "location": {
+                          "file": "C:\\MyGitRepos\\LensUp-Frontend\\e2e\\tests\\01-auth.spec.ts",
+                          "column": 16,
+                          "line": 249
+                        },
+                        "snippet": "\u001b[0m \u001b[90m 247 |\u001b[39m\n \u001b[90m 248 |\u001b[39m     \u001b[90m// Should redirect to /photographer-dashboard\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 249 |\u001b[39m     \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mwaitForURL(\u001b[32m'**/photographer-dashboard'\u001b[39m\u001b[33m,\u001b[39m { timeout\u001b[33m:\u001b[39m \u001b[35m15\u001b[39m_000 })\u001b[33m;\u001b[39m\n \u001b[90m     |\u001b[39m                \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 250 |\u001b[39m     expect(page\u001b[33m.\u001b[39murl())\u001b[33m.\u001b[39mtoContain(\u001b[32m'/photographer-dashboard'\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m 251 |\u001b[39m   })\u001b[33m;\u001b[39m\n \u001b[90m 252 |\u001b[39m\u001b[0m"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "C:\\MyGitRepos\\LensUp-Frontend\\e2e\\tests\\01-auth.spec.ts",
+                            "column": 16,
+                            "line": 249
+                          },
+                          "message": "TimeoutError: page.waitForURL: Timeout 15000ms exceeded.\n=========================== logs ===========================\nwaiting for navigation to \"**/photographer-dashboard\" until \"load\"\n  navigated to \"http://localhost:5173/bookings\"\n============================================================\n\n  247 |\n  248 |     // Should redirect to /photographer-dashboard\n> 249 |     await page.waitForURL('**/photographer-dashboard', { timeout: 15_000 });\n      |                ^\n  250 |     expect(page.url()).toContain('/photographer-dashboard');\n  251 |   });\n  252 |\n    at C:\\MyGitRepos\\LensUp-Frontend\\e2e\\tests\\01-auth.spec.ts:249:16"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:12:55.802Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "C:\\MyGitRepos\\LensUp-Frontend\\e2e\\test-results\\01-auth-Authentication-ΓÇö-S-53fa1-s-to-photographer-dashboard-chromium\\test-failed-1.png"
+                        },
+                        {
+                          "name": "video",
+                          "contentType": "video/webm",
+                          "path": "C:\\MyGitRepos\\LensUp-Frontend\\e2e\\test-results\\01-auth-Authentication-ΓÇö-S-53fa1-s-to-photographer-dashboard-chromium\\video.webm"
+                        },
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "C:\\MyGitRepos\\LensUp-Frontend\\e2e\\test-results\\01-auth-Authentication-ΓÇö-S-53fa1-s-to-photographer-dashboard-chromium\\error-context.md"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "C:\\MyGitRepos\\LensUp-Frontend\\e2e\\tests\\01-auth.spec.ts",
+                        "column": 16,
+                        "line": 249
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "791b3c4e0869e77b2651-f4419319f1156062fb00",
+              "file": "01-auth.spec.ts",
+              "line": 235,
+              "column": 3
+            },
+            {
+              "title": "AUTH-015: Duplicate email registration shows error",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 4,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 2891,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:13:15.886Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "791b3c4e0869e77b2651-f01320ccf1a96c76b737",
+              "file": "01-auth.spec.ts",
+              "line": 253,
+              "column": 3
+            },
+            {
+              "title": "AUTH-016: Empty required fields show validation error",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 4,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 2654,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:13:18.911Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "791b3c4e0869e77b2651-aee1eb1b42742af176a0",
+              "file": "01-auth.spec.ts",
+              "line": 268,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Authentication ΓÇö Session Persistence",
+          "file": "01-auth.spec.ts",
+          "line": 278,
+          "column": 6,
+          "specs": [
+            {
+              "title": "AUTH-017: Auth state persists after page reload",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 4,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 3480,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:13:21.583Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "791b3c4e0869e77b2651-a5e80aacf93a5a071cd1",
+              "file": "01-auth.spec.ts",
+              "line": 279,
+              "column": 3
+            },
+            {
+              "title": "AUTH-018: Token stored in localStorage after sign-in",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 4,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 2775,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:13:25.078Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "791b3c4e0869e77b2651-6334ec12a67bac9a5288",
+              "file": "01-auth.spec.ts",
+              "line": 301,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Authentication ΓÇö Logout",
+          "file": "01-auth.spec.ts",
+          "line": 310,
+          "column": 6,
+          "specs": [
+            {
+              "title": "AUTH-019: Logout clears session and redirects to /signin",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 4,
+                      "parallelIndex": 0,
+                      "status": "failed",
+                      "duration": 15940,
+                      "error": {
+                        "message": "TimeoutError: locator.click: Timeout 10000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByText('Logout')\u001b[22m\n",
+                        "stack": "TimeoutError: locator.click: Timeout 10000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByText('Logout')\u001b[22m\n\n    at C:\\MyGitRepos\\LensUp-Frontend\\e2e\\tests\\01-auth.spec.ts:324:36",
+                        "location": {
+                          "file": "C:\\MyGitRepos\\LensUp-Frontend\\e2e\\tests\\01-auth.spec.ts",
+                          "column": 36,
+                          "line": 324
+                        },
+                        "snippet": "\u001b[0m \u001b[90m 322 |\u001b[39m\n \u001b[90m 323 |\u001b[39m     \u001b[90m// Click Logout\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 324 |\u001b[39m     \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mgetByText(\u001b[32m'Logout'\u001b[39m)\u001b[33m.\u001b[39mclick()\u001b[33m;\u001b[39m\n \u001b[90m     |\u001b[39m                                    \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 325 |\u001b[39m\n \u001b[90m 326 |\u001b[39m     \u001b[90m// Should redirect to /signin\u001b[39m\n \u001b[90m 327 |\u001b[39m     \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mwaitForURL(\u001b[32m'**/signin'\u001b[39m\u001b[33m,\u001b[39m { timeout\u001b[33m:\u001b[39m \u001b[35m10\u001b[39m_000 })\u001b[33m;\u001b[39m\u001b[0m"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "C:\\MyGitRepos\\LensUp-Frontend\\e2e\\tests\\01-auth.spec.ts",
+                            "column": 36,
+                            "line": 324
+                          },
+                          "message": "TimeoutError: locator.click: Timeout 10000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByText('Logout')\u001b[22m\n\n\n  322 |\n  323 |     // Click Logout\n> 324 |     await page.getByText('Logout').click();\n      |                                    ^\n  325 |\n  326 |     // Should redirect to /signin\n  327 |     await page.waitForURL('**/signin', { timeout: 10_000 });\n    at C:\\MyGitRepos\\LensUp-Frontend\\e2e\\tests\\01-auth.spec.ts:324:36"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:13:27.866Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "C:\\MyGitRepos\\LensUp-Frontend\\e2e\\test-results\\01-auth-Authentication-ΓÇö-L-36690-ion-and-redirects-to-signin-chromium\\test-failed-1.png"
+                        },
+                        {
+                          "name": "video",
+                          "contentType": "video/webm",
+                          "path": "C:\\MyGitRepos\\LensUp-Frontend\\e2e\\test-results\\01-auth-Authentication-ΓÇö-L-36690-ion-and-redirects-to-signin-chromium\\video.webm"
+                        },
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "C:\\MyGitRepos\\LensUp-Frontend\\e2e\\test-results\\01-auth-Authentication-ΓÇö-L-36690-ion-and-redirects-to-signin-chromium\\error-context.md"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "C:\\MyGitRepos\\LensUp-Frontend\\e2e\\tests\\01-auth.spec.ts",
+                        "column": 36,
+                        "line": 324
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "791b3c4e0869e77b2651-f14fbaa14df4f815013d",
+              "file": "01-auth.spec.ts",
+              "line": 311,
+              "column": 3
+            },
+            {
+              "title": "AUTH-020: After logout, accessing protected route redirects to /signin",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 5,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 3675,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:13:45.586Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "791b3c4e0869e77b2651-a5f6895011a8f234c4ea",
+              "file": "01-auth.spec.ts",
+              "line": 338,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Authentication ΓÇö Navbar Auth State",
+          "file": "01-auth.spec.ts",
+          "line": 355,
+          "column": 6,
+          "specs": [
+            {
+              "title": "AUTH-021: Unauthenticated user sees Sign In and Sign Up buttons",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 5,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 1976,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:13:49.464Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "791b3c4e0869e77b2651-655baee80db0b1a52a46",
+              "file": "01-auth.spec.ts",
+              "line": 356,
+              "column": 3
+            },
+            {
+              "title": "AUTH-022: Authenticated user sees avatar in navbar, not sign-in buttons",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 5,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 4179,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:13:51.456Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "791b3c4e0869e77b2651-83273ac93564b890905c",
+              "file": "01-auth.spec.ts",
+              "line": 365,
+              "column": 3
+            },
+            {
+              "title": "AUTH-023: Avatar dropdown shows user name, email, and role",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 5,
+                      "parallelIndex": 0,
+                      "status": "failed",
+                      "duration": 10238,
+                      "error": {
+                        "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByText('testclient@snapzera.com')\nExpected: visible\nTimeout: 5000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for getByText('testclient@snapzera.com')\u001b[22m\n",
+                        "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByText('testclient@snapzera.com')\nExpected: visible\nTimeout: 5000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for getByText('testclient@snapzera.com')\u001b[22m\n\n    at C:\\MyGitRepos\\LensUp-Frontend\\e2e\\tests\\01-auth.spec.ts:391:59",
+                        "location": {
+                          "file": "C:\\MyGitRepos\\LensUp-Frontend\\e2e\\tests\\01-auth.spec.ts",
+                          "column": 59,
+                          "line": 391
+                        },
+                        "snippet": "\u001b[0m \u001b[90m 389 |\u001b[39m\n \u001b[90m 390 |\u001b[39m     \u001b[90m// Check user info\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 391 |\u001b[39m     \u001b[36mawait\u001b[39m expect(page\u001b[33m.\u001b[39mgetByText(\u001b[33mTEST_USERS\u001b[39m\u001b[33m.\u001b[39mclient\u001b[33m.\u001b[39memail))\u001b[33m.\u001b[39mtoBeVisible({ timeout\u001b[33m:\u001b[39m \u001b[35m5\u001b[39m_000 })\u001b[33m;\u001b[39m\n \u001b[90m     |\u001b[39m                                                           \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 392 |\u001b[39m     \u001b[36mawait\u001b[39m expect(page\u001b[33m.\u001b[39mgetByText(\u001b[35m/role:/i\u001b[39m))\u001b[33m.\u001b[39mtoBeVisible()\u001b[33m;\u001b[39m\n \u001b[90m 393 |\u001b[39m   })\u001b[33m;\u001b[39m\n \u001b[90m 394 |\u001b[39m\u001b[0m"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "C:\\MyGitRepos\\LensUp-Frontend\\e2e\\tests\\01-auth.spec.ts",
+                            "column": 59,
+                            "line": 391
+                          },
+                          "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByText('testclient@snapzera.com')\nExpected: visible\nTimeout: 5000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for getByText('testclient@snapzera.com')\u001b[22m\n\n\n  389 |\n  390 |     // Check user info\n> 391 |     await expect(page.getByText(TEST_USERS.client.email)).toBeVisible({ timeout: 5_000 });\n      |                                                           ^\n  392 |     await expect(page.getByText(/role:/i)).toBeVisible();\n  393 |   });\n  394 |\n    at C:\\MyGitRepos\\LensUp-Frontend\\e2e\\tests\\01-auth.spec.ts:391:59"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:13:55.653Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "C:\\MyGitRepos\\LensUp-Frontend\\e2e\\test-results\\01-auth-Authentication-ΓÇö-N-6a0e1-ws-user-name-email-and-role-chromium\\test-failed-1.png"
+                        },
+                        {
+                          "name": "video",
+                          "contentType": "video/webm",
+                          "path": "C:\\MyGitRepos\\LensUp-Frontend\\e2e\\test-results\\01-auth-Authentication-ΓÇö-N-6a0e1-ws-user-name-email-and-role-chromium\\video.webm"
+                        },
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "C:\\MyGitRepos\\LensUp-Frontend\\e2e\\test-results\\01-auth-Authentication-ΓÇö-N-6a0e1-ws-user-name-email-and-role-chromium\\error-context.md"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "C:\\MyGitRepos\\LensUp-Frontend\\e2e\\tests\\01-auth.spec.ts",
+                        "column": 59,
+                        "line": 391
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "791b3c4e0869e77b2651-03c39b5be60cee730345",
+              "file": "01-auth.spec.ts",
+              "line": 379,
+              "column": 3
+            },
+            {
+              "title": "AUTH-024: Client navbar shows \"Bookings\" link",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 6,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 4265,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:14:08.414Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "791b3c4e0869e77b2651-7565613b6cc03dd969a1",
+              "file": "01-auth.spec.ts",
+              "line": 395,
+              "column": 3
+            },
+            {
+              "title": "AUTH-025: Photographer navbar shows \"Dashboard\" link",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 6,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 4478,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:14:12.838Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "791b3c4e0869e77b2651-675f8aa3303bb0716649",
+              "file": "01-auth.spec.ts",
+              "line": 404,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "02-photographer-dashboard.spec.ts",
+      "file": "02-photographer-dashboard.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "Photographer Dashboard ΓÇö Access & Layout",
+          "file": "02-photographer-dashboard.spec.ts",
+          "line": 10,
+          "column": 6,
+          "specs": [
+            {
+              "title": "PD-001: Dashboard page loads with header and photographer name",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 1,
+                      "status": "passed",
+                      "duration": 6006,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:12:23.604Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "f7f0866b9ab77db3253b-77d6351e130829b9ee01",
+              "file": "02-photographer-dashboard.spec.ts",
+              "line": 17,
+              "column": 3
+            },
+            {
+              "title": "PD-002: Dashboard has all 7 navigation tabs",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 1,
+                      "status": "passed",
+                      "duration": 3691,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:12:29.889Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "f7f0866b9ab77db3253b-9b63847d9fd3cbe44520",
+              "file": "02-photographer-dashboard.spec.ts",
+              "line": 26,
+              "column": 3
+            },
+            {
+              "title": "PD-003: Default tab is Overview",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 1,
+                      "status": "passed",
+                      "duration": 3389,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:12:33.595Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "f7f0866b9ab77db3253b-6c356627134994408059",
+              "file": "02-photographer-dashboard.spec.ts",
+              "line": 36,
+              "column": 3
+            },
+            {
+              "title": "PD-004: Click on each tab switches content",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 1,
+                      "status": "passed",
+                      "duration": 8230,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:12:36.995Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "f7f0866b9ab77db3253b-a9fbfc1c28daaf7b8eb1",
+              "file": "02-photographer-dashboard.spec.ts",
+              "line": 43,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Photographer Dashboard ΓÇö Overview Tab",
+          "file": "02-photographer-dashboard.spec.ts",
+          "line": 73,
+          "column": 6,
+          "specs": [
+            {
+              "title": "PD-005: Overview shows KPI stat cards",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 1,
+                      "status": "passed",
+                      "duration": 3172,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:12:45.239Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "f7f0866b9ab77db3253b-cbbc11d1257b4f566799",
+              "file": "02-photographer-dashboard.spec.ts",
+              "line": 80,
+              "column": 3
+            },
+            {
+              "title": "PD-006: Overview shows recent bookings summary",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 1,
+                      "status": "passed",
+                      "duration": 3495,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:12:48.426Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "f7f0866b9ab77db3253b-dac5a9495dd0567e40af",
+              "file": "02-photographer-dashboard.spec.ts",
+              "line": 89,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Photographer Dashboard ΓÇö Bookings Tab",
+          "file": "02-photographer-dashboard.spec.ts",
+          "line": 98,
+          "column": 6,
+          "specs": [
+            {
+              "title": "PD-007: Bookings tab shows booking filter buttons",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 1,
+                      "status": "passed",
+                      "duration": 5924,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:12:51.934Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "f7f0866b9ab77db3253b-c23404909d4dfb0d5a2e",
+              "file": "02-photographer-dashboard.spec.ts",
+              "line": 109,
+              "column": 3
+            },
+            {
+              "title": "PD-008: Booking filter changes displayed bookings",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 1,
+                      "status": "passed",
+                      "duration": 7006,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:12:57.869Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "f7f0866b9ab77db3253b-6bf5c7a7be341b7906f1",
+              "file": "02-photographer-dashboard.spec.ts",
+              "line": 118,
+              "column": 3
+            },
+            {
+              "title": "PD-009: Pending bookings show Accept and Reject buttons",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 1,
+                      "status": "passed",
+                      "duration": 6719,
+                      "errors": [],
+                      "stdout": [
+                        {
+                          "text": "INFO: No pending bookings found in test data\n"
+                        }
+                      ],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:13:04.885Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "f7f0866b9ab77db3253b-573b0102571861340c5d",
+              "file": "02-photographer-dashboard.spec.ts",
+              "line": 131,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Photographer Dashboard ΓÇö Portfolio Tab",
+          "file": "02-photographer-dashboard.spec.ts",
+          "line": 151,
+          "column": 6,
+          "specs": [
+            {
+              "title": "PD-010: Portfolio tab loads without error",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 1,
+                      "status": "passed",
+                      "duration": 6001,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:13:11.616Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "f7f0866b9ab77db3253b-2ffce47d29ca73f43be7",
+              "file": "02-photographer-dashboard.spec.ts",
+              "line": 161,
+              "column": 3
+            },
+            {
+              "title": "PD-011: Create Post button is visible on portfolio tab",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 1,
+                      "status": "passed",
+                      "duration": 6006,
+                      "errors": [],
+                      "stdout": [
+                        {
+                          "text": "DEFECT: Create Post button not visible on Portfolio tab\n"
+                        }
+                      ],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:13:17.639Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "f7f0866b9ab77db3253b-6fdf1f80209d5208a75b",
+              "file": "02-photographer-dashboard.spec.ts",
+              "line": 167,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Photographer Dashboard ΓÇö Reels Tab",
+          "file": "02-photographer-dashboard.spec.ts",
+          "line": 183,
+          "column": 6,
+          "specs": [
+            {
+              "title": "PD-012: Reels tab loads without error",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 1,
+                      "status": "passed",
+                      "duration": 5980,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:13:23.666Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "f7f0866b9ab77db3253b-f7bf3631f71293def673",
+              "file": "02-photographer-dashboard.spec.ts",
+              "line": 193,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Photographer Dashboard ΓÇö Profile Tab",
+          "file": "02-photographer-dashboard.spec.ts",
+          "line": 199,
+          "column": 6,
+          "specs": [
+            {
+              "title": "PD-013: Profile tab shows editable fields",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 1,
+                      "status": "passed",
+                      "duration": 5834,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:13:29.657Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "f7f0866b9ab77db3253b-fbd3e3aaeb31f9a40dc5",
+              "file": "02-photographer-dashboard.spec.ts",
+              "line": 209,
+              "column": 3
+            },
+            {
+              "title": "PD-014: Email field is disabled on profile tab",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 1,
+                      "status": "passed",
+                      "duration": 5970,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:13:35.502Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "f7f0866b9ab77db3253b-a81745373a0982d9e37f",
+              "file": "02-photographer-dashboard.spec.ts",
+              "line": 216,
+              "column": 3
+            },
+            {
+              "title": "PD-015: Save Profile button exists",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 1,
+                      "status": "passed",
+                      "duration": 6120,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:13:41.483Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "f7f0866b9ab77db3253b-a813a2fec870f1d0c960",
+              "file": "02-photographer-dashboard.spec.ts",
+              "line": 222,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Photographer Dashboard ΓÇö Availability Tab",
+          "file": "02-photographer-dashboard.spec.ts",
+          "line": 228,
+          "column": 6,
+          "specs": [
+            {
+              "title": "PD-016: Availability tab shows calendar component",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 1,
+                      "status": "passed",
+                      "duration": 5831,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:13:47.615Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "f7f0866b9ab77db3253b-ddbf64b95a7801185e09",
+              "file": "02-photographer-dashboard.spec.ts",
+              "line": 238,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Photographer Dashboard ΓÇö Earnings Tab",
+          "file": "02-photographer-dashboard.spec.ts",
+          "line": 245,
+          "column": 6,
+          "specs": [
+            {
+              "title": "PD-017: Earnings tab shows revenue information",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 1,
+                      "status": "passed",
+                      "duration": 5508,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:13:53.460Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "f7f0866b9ab77db3253b-22a1983e6c492e49c801",
+              "file": "02-photographer-dashboard.spec.ts",
+              "line": 255,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Photographer Dashboard ΓÇö URL Tab Parameter",
+          "file": "02-photographer-dashboard.spec.ts",
+          "line": 261,
+          "column": 6,
+          "specs": [
+            {
+              "title": "PD-018: Dashboard supports tab query parameter",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 1,
+                      "status": "passed",
+                      "duration": 3264,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:13:58.984Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "f7f0866b9ab77db3253b-ce49b4c0c1c378dea563",
+              "file": "02-photographer-dashboard.spec.ts",
+              "line": 262,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "03-homepage-feed.spec.ts",
+      "file": "03-homepage-feed.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "Homepage ΓÇö Layout & Content",
+          "file": "03-homepage-feed.spec.ts",
+          "line": 9,
+          "column": 6,
+          "specs": [
+            {
+              "title": "HOME-001: Homepage renders with Navbar",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 2,
+                      "parallelIndex": 2,
+                      "status": "passed",
+                      "duration": 5036,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:12:23.604Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "c4804e614d754f1b2a5e-feda37bcbd2acaae358b",
+              "file": "03-homepage-feed.spec.ts",
+              "line": 15,
+              "column": 3
+            },
+            {
+              "title": "HOME-002: Hero section renders with headline",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 2,
+                      "parallelIndex": 2,
+                      "status": "passed",
+                      "duration": 2139,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:12:28.917Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "c4804e614d754f1b2a5e-d893fe02c59a0eec0efc",
+              "file": "03-homepage-feed.spec.ts",
+              "line": 23,
+              "column": 3
+            },
+            {
+              "title": "HOME-003: Hero section shows platform stats",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 2,
+                      "parallelIndex": 2,
+                      "status": "passed",
+                      "duration": 1756,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:12:31.074Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "c4804e614d754f1b2a5e-84b73b7f8fadb4168788",
+              "file": "03-homepage-feed.spec.ts",
+              "line": 29,
+              "column": 3
+            },
+            {
+              "title": "HOME-004: Homepage has call-to-action buttons",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 2,
+                      "parallelIndex": 2,
+                      "status": "passed",
+                      "duration": 1710,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:12:32.843Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "c4804e614d754f1b2a5e-796da4e2c5b56b7e2e0d",
+              "file": "03-homepage-feed.spec.ts",
+              "line": 35,
+              "column": 3
+            },
+            {
+              "title": "HOME-005: Discovery Feed section loads on homepage",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 2,
+                      "parallelIndex": 2,
+                      "status": "passed",
+                      "duration": 3114,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:12:34.568Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "c4804e614d754f1b2a5e-a4653b85b0b8863250ad",
+              "file": "03-homepage-feed.spec.ts",
+              "line": 41,
+              "column": 3
+            },
+            {
+              "title": "HOME-006: Navigation links in Navbar work correctly",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 2,
+                      "parallelIndex": 2,
+                      "status": "passed",
+                      "duration": 5021,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:12:37.693Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "c4804e614d754f1b2a5e-c07c8e2fba410a9e4edc",
+              "file": "03-homepage-feed.spec.ts",
+              "line": 51,
+              "column": 3
+            },
+            {
+              "title": "HOME-007: Homepage root \"/\" redirects to \"/Home\"",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 2,
+                      "parallelIndex": 2,
+                      "status": "passed",
+                      "duration": 2267,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:12:42.724Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "c4804e614d754f1b2a5e-be9dd1ce7efa45bb5351",
+              "file": "03-homepage-feed.spec.ts",
+              "line": 70,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Feed Page ΓÇö Posts & Interactions",
+          "file": "03-homepage-feed.spec.ts",
+          "line": 79,
+          "column": 6,
+          "specs": [
+            {
+              "title": "FEED-001: Feed page renders with Navbar",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 2,
+                      "parallelIndex": 2,
+                      "status": "passed",
+                      "duration": 2531,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:12:45.000Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "c4804e614d754f1b2a5e-f1165bbe40ae7c71c283",
+              "file": "03-homepage-feed.spec.ts",
+              "line": 85,
+              "column": 3
+            },
+            {
+              "title": "FEED-002: Feed shows loading spinner initially",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 2,
+                      "parallelIndex": 2,
+                      "status": "passed",
+                      "duration": 3022,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:12:47.539Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "c4804e614d754f1b2a5e-49903911b2892983caa0",
+              "file": "03-homepage-feed.spec.ts",
+              "line": 90,
+              "column": 3
+            },
+            {
+              "title": "FEED-003: Feed displays posts or empty state",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 2,
+                      "parallelIndex": 2,
+                      "status": "passed",
+                      "duration": 5603,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:12:50.576Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "c4804e614d754f1b2a5e-806b0504dba8d4c8afa2",
+              "file": "03-homepage-feed.spec.ts",
+              "line": 107,
+              "column": 3
+            },
+            {
+              "title": "FEED-004: Feed post cards have required elements",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 2,
+                      "parallelIndex": 2,
+                      "status": "passed",
+                      "duration": 5740,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:12:56.191Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "c4804e614d754f1b2a5e-cabaaaf7bdae4ec60264",
+              "file": "03-homepage-feed.spec.ts",
+              "line": 123,
+              "column": 3
+            },
+            {
+              "title": "FEED-005: Feed shows Reels shortcut link",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 2,
+                      "parallelIndex": 2,
+                      "status": "passed",
+                      "duration": 2520,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:13:01.941Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "c4804e614d754f1b2a5e-1b0201e1a8b876832e68",
+              "file": "03-homepage-feed.spec.ts",
+              "line": 150,
+              "column": 3
+            },
+            {
+              "title": "FEED-006: Feed shows trending section",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 2,
+                      "parallelIndex": 2,
+                      "status": "passed",
+                      "duration": 2409,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:13:04.475Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "c4804e614d754f1b2a5e-c1570989bd556b25ce06",
+              "file": "03-homepage-feed.spec.ts",
+              "line": 156,
+              "column": 3
+            },
+            {
+              "title": "FEED-007: Feed error state shows retry button",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 2,
+                      "parallelIndex": 2,
+                      "status": "passed",
+                      "duration": 10502,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:13:06.905Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "c4804e614d754f1b2a5e-b16cf6c3503631f2ecbd",
+              "file": "03-homepage-feed.spec.ts",
+              "line": 161,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Feed ΓÇö Like Interaction",
+          "file": "03-homepage-feed.spec.ts",
+          "line": 178,
+          "column": 6,
+          "specs": [
+            {
+              "title": "FEED-008: Like button toggles visual state on click",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 2,
+                      "parallelIndex": 2,
+                      "status": "passed",
+                      "duration": 6877,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:13:17.427Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "c4804e614d754f1b2a5e-5662da385825ece0b7bd",
+              "file": "03-homepage-feed.spec.ts",
+              "line": 179,
+              "column": 3
+            },
+            {
+              "title": "FEED-009: Bookmark button toggles state",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 2,
+                      "parallelIndex": 2,
+                      "status": "passed",
+                      "duration": 6257,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:13:24.319Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "c4804e614d754f1b2a5e-82792facbef50b90bbdd",
+              "file": "03-homepage-feed.spec.ts",
+              "line": 207,
+              "column": 3
+            },
+            {
+              "title": "FEED-010: Double-click on image triggers like",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 2,
+                      "parallelIndex": 2,
+                      "status": "passed",
+                      "duration": 6610,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:13:30.593Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "c4804e614d754f1b2a5e-cb109a78c85ce0e3008a",
+              "file": "03-homepage-feed.spec.ts",
+              "line": 227,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Browse Photographers Page",
+          "file": "03-homepage-feed.spec.ts",
+          "line": 243,
+          "column": 6,
+          "specs": [
+            {
+              "title": "BROWSE-001: Browse page loads and shows photographers",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 2,
+                      "parallelIndex": 2,
+                      "status": "passed",
+                      "duration": 4391,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:13:37.216Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "c4804e614d754f1b2a5e-1be4c35804862cb5164f",
+              "file": "03-homepage-feed.spec.ts",
+              "line": 244,
+              "column": 3
+            },
+            {
+              "title": "BROWSE-002: Photographer cards link to profile page",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 2,
+                      "parallelIndex": 2,
+                      "status": "passed",
+                      "duration": 4461,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:13:41.621Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "c4804e614d754f1b2a5e-74b65c8f7a8ebc8193f7",
+              "file": "03-homepage-feed.spec.ts",
+              "line": 259,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Reels Page",
+          "file": "03-homepage-feed.spec.ts",
+          "line": 275,
+          "column": 6,
+          "specs": [
+            {
+              "title": "REELS-001: Reels page loads",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 2,
+                      "parallelIndex": 2,
+                      "status": "passed",
+                      "duration": 4524,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:13:46.094Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "c4804e614d754f1b2a5e-3b690a914541ec122cb3",
+              "file": "03-homepage-feed.spec.ts",
+              "line": 276,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "04-user-interactions.spec.ts",
+      "file": "04-user-interactions.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "User Interactions ΓÇö Feed Post Actions (Authenticated)",
+          "file": "04-user-interactions.spec.ts",
+          "line": 10,
+          "column": 6,
+          "specs": [
+            {
+              "title": "UI-001: Like count updates on click",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 3,
+                      "parallelIndex": 3,
+                      "status": "passed",
+                      "duration": 31924,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:12:23.603Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "1b62270f510282f51cae-b45a5173a95cf6957f81",
+              "file": "04-user-interactions.spec.ts",
+              "line": 18,
+              "column": 3
+            },
+            {
+              "title": "UI-002: Bookmark toggle does not cause errors",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 3,
+                      "parallelIndex": 3,
+                      "status": "passed",
+                      "duration": 8478,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:12:55.799Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "1b62270f510282f51cae-4901ef4ec6cf60a7a898",
+              "file": "04-user-interactions.spec.ts",
+              "line": 45,
+              "column": 3
+            },
+            {
+              "title": "UI-003: \"View all comments\" link is visible when comments > 0",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 3,
+                      "parallelIndex": 3,
+                      "status": "passed",
+                      "duration": 9508,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:13:04.290Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "1b62270f510282f51cae-1b3e10100e56d99117e0",
+              "file": "04-user-interactions.spec.ts",
+              "line": 71,
+              "column": 3
+            },
+            {
+              "title": "UI-004: Quick Book button navigates to booking page for CLIENT",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 3,
+                      "parallelIndex": 3,
+                      "status": "passed",
+                      "duration": 7857,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:13:13.808Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "1b62270f510282f51cae-8c3d306b3854dc7a6e40",
+              "file": "04-user-interactions.spec.ts",
+              "line": 85,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "User Interactions ΓÇö Feed Actions (Unauthenticated)",
+          "file": "04-user-interactions.spec.ts",
+          "line": 102,
+          "column": 6,
+          "specs": [
+            {
+              "title": "UI-005: Like action on feed post works without login (local state)",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 3,
+                      "parallelIndex": 3,
+                      "status": "passed",
+                      "duration": 6614,
+                      "errors": [],
+                      "stdout": [
+                        {
+                          "text": "NOTE: Like action allowed without authentication ΓÇö potential defect if likes should require login\n"
+                        }
+                      ],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:13:21.678Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "1b62270f510282f51cae-168454e6068b240fe7ab",
+              "file": "04-user-interactions.spec.ts",
+              "line": 103,
+              "column": 3
+            },
+            {
+              "title": "UI-006: Quick Book redirects to sign-in if not authenticated",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 3,
+                      "parallelIndex": 3,
+                      "status": "passed",
+                      "duration": 7621,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:13:28.304Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "1b62270f510282f51cae-d5aee5ee1414bcea4ae1",
+              "file": "04-user-interactions.spec.ts",
+              "line": 128,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "User Interactions ΓÇö Photographer Profile Actions",
+          "file": "04-user-interactions.spec.ts",
+          "line": 149,
+          "column": 6,
+          "specs": [
+            {
+              "title": "UI-007: Photographer profile page renders correctly",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 3,
+                      "parallelIndex": 3,
+                      "status": "passed",
+                      "duration": 6263,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:13:35.941Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "1b62270f510282f51cae-2bf1510346c938386c1c",
+              "file": "04-user-interactions.spec.ts",
+              "line": 157,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "User Interactions ΓÇö Send Button (Share)",
+          "file": "04-user-interactions.spec.ts",
+          "line": 183,
+          "column": 6,
+          "specs": [
+            {
+              "title": "UI-008: Share/Send button exists on feed posts",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 3,
+                      "parallelIndex": 3,
+                      "status": "passed",
+                      "duration": 6264,
+                      "errors": [],
+                      "stdout": [
+                        {
+                          "text": "NOTE: Send/Share button clicked ΓÇö verify if any action occurs\n"
+                        }
+                      ],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:13:42.217Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "1b62270f510282f51cae-508efc793d996e715767",
+              "file": "04-user-interactions.spec.ts",
+              "line": 184,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "05-availability-calendar.spec.ts",
+      "file": "05-availability-calendar.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "Availability Calendar ΓÇö Photographer Dashboard",
+          "file": "05-availability-calendar.spec.ts",
+          "line": 11,
+          "column": 6,
+          "specs": [
+            {
+              "title": "AVAIL-001: Availability tab renders calendar component",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 3,
+                      "parallelIndex": 3,
+                      "status": "passed",
+                      "duration": 5772,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:13:48.532Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "967c6576226a65455e06-3914bcc23f7f8c3718cd",
+              "file": "05-availability-calendar.spec.ts",
+              "line": 19,
+              "column": 3
+            },
+            {
+              "title": "AVAIL-002: Calendar shows day-of-week headers",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 3,
+                      "parallelIndex": 3,
+                      "status": "passed",
+                      "duration": 5545,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:13:54.320Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "967c6576226a65455e06-57ad940d0401048efb94",
+              "file": "05-availability-calendar.spec.ts",
+              "line": 25,
+              "column": 3
+            },
+            {
+              "title": "AVAIL-003: Calendar navigation buttons work (prev/next month)",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 3,
+                      "parallelIndex": 3,
+                      "status": "passed",
+                      "duration": 7794,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:13:59.892Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "967c6576226a65455e06-af748a93d2d9835ecc60",
+              "file": "05-availability-calendar.spec.ts",
+              "line": 42,
+              "column": 3
+            },
+            {
+              "title": "AVAIL-004: Clicking a date shows available time slots",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 3,
+                      "parallelIndex": 3,
+                      "status": "passed",
+                      "duration": 6731,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:14:07.706Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "967c6576226a65455e06-1d8a443099442509af94",
+              "file": "05-availability-calendar.spec.ts",
+              "line": 70,
+              "column": 3
+            },
+            {
+              "title": "AVAIL-005: Set Availability form displays for selected date",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 3,
+                      "parallelIndex": 3,
+                      "status": "passed",
+                      "duration": 6671,
+                      "errors": [],
+                      "stdout": [
+                        {
+                          "text": "NOTE: Availability set form not shown after clicking date\n"
+                        }
+                      ],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:14:14.466Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "967c6576226a65455e06-81f2fc3a6b4c99fe7187",
+              "file": "05-availability-calendar.spec.ts",
+              "line": 93,
+              "column": 3
+            },
+            {
+              "title": "AVAIL-006: Calendar shows color-coded availability status",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 3,
+                      "parallelIndex": 3,
+                      "status": "passed",
+                      "duration": 5661,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:14:21.156Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "967c6576226a65455e06-2f3037cf214fc5f312e1",
+              "file": "05-availability-calendar.spec.ts",
+              "line": 113,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Availability Calendar ΓÇö Booking Flow (Client View)",
+          "file": "05-availability-calendar.spec.ts",
+          "line": 128,
+          "column": 6,
+          "specs": [
+            {
+              "title": "AVAIL-007: Client booking page shows availability calendar",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 3,
+                      "parallelIndex": 3,
+                      "status": "passed",
+                      "duration": 6390,
+                      "errors": [],
+                      "stdout": [
+                        {
+                          "text": "NOTE: Booking page calendar not visible ΓÇö photographer may not exist in test data\n"
+                        }
+                      ],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:14:26.832Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "967c6576226a65455e06-26996cf80bc5e097e1f2",
+              "file": "05-availability-calendar.spec.ts",
+              "line": 133,
+              "column": 3
+            },
+            {
+              "title": "AVAIL-008: Calendar month navigation works on booking page",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 3,
+                      "parallelIndex": 3,
+                      "status": "passed",
+                      "duration": 6484,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:14:33.234Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "967c6576226a65455e06-4af01d1c1a4c50fb89cb",
+              "file": "05-availability-calendar.spec.ts",
+              "line": 154,
+              "column": 3
+            },
+            {
+              "title": "AVAIL-009: Selecting available date shows time slots",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 3,
+                      "parallelIndex": 3,
+                      "status": "passed",
+                      "duration": 6645,
+                      "errors": [],
+                      "stdout": [
+                        {
+                          "text": "NOTE: No available dates found on booking calendar\n"
+                        }
+                      ],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:14:39.730Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "967c6576226a65455e06-fc8ebbada85e04580b58",
+              "file": "05-availability-calendar.spec.ts",
+              "line": 169,
+              "column": 3
+            },
+            {
+              "title": "AVAIL-010: Past dates are not selectable",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 3,
+                      "parallelIndex": 3,
+                      "status": "passed",
+                      "duration": 6186,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:14:46.391Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "967c6576226a65455e06-3e6913faa1e2b63e9ebf",
+              "file": "05-availability-calendar.spec.ts",
+              "line": 190,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "06-booking-flow.spec.ts",
+      "file": "06-booking-flow.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "Booking Flow ΓÇö 4-Step Wizard (Client)",
+          "file": "06-booking-flow.spec.ts",
+          "line": 14,
+          "column": 6,
+          "specs": [
+            {
+              "title": "BOOK-001: Booking page loads with step indicator",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 2,
+                      "parallelIndex": 2,
+                      "status": "passed",
+                      "duration": 6534,
+                      "errors": [],
+                      "stdout": [
+                        {
+                          "text": "NOTE: Step \"Check Availability\" not visible on booking page\n"
+                        },
+                        {
+                          "text": "NOTE: Step \"Event Details\" not visible on booking page\n"
+                        },
+                        {
+                          "text": "NOTE: Step \"Your Info\" not visible on booking page\n"
+                        },
+                        {
+                          "text": "NOTE: Step \"Review & Send\" not visible on booking page\n"
+                        }
+                      ],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:13:50.689Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "2befbb9ffdaaf14c6415-bec2f759832ad01863cc",
+              "file": "06-booking-flow.spec.ts",
+              "line": 19,
+              "column": 3
+            },
+            {
+              "title": "BOOK-002: Step 1 ΓÇö Check Availability shows calendar",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 2,
+                      "parallelIndex": 2,
+                      "status": "passed",
+                      "duration": 6432,
+                      "errors": [],
+                      "stdout": [
+                        {
+                          "text": "DEFECT: Calendar not rendered on booking step 1\n"
+                        }
+                      ],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:13:57.244Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "2befbb9ffdaaf14c6415-b28ad2f0bfcacd2b33b2",
+              "file": "06-booking-flow.spec.ts",
+              "line": 36,
+              "column": 3
+            },
+            {
+              "title": "BOOK-003: Step 1 ΓÇö \"Next\" button disabled until date+slot selected",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 2,
+                      "parallelIndex": 2,
+                      "status": "passed",
+                      "duration": 6518,
+                      "errors": [],
+                      "stdout": [
+                        {
+                          "text": "NOTE: Next button not found on step 1\n"
+                        }
+                      ],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:14:03.692Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "2befbb9ffdaaf14c6415-64d8749277600446ddc6",
+              "file": "06-booking-flow.spec.ts",
+              "line": 56,
+              "column": 3
+            },
+            {
+              "title": "BOOK-004: Step 1 ΓÇö Previous button disabled on first step",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 2,
+                      "parallelIndex": 2,
+                      "status": "passed",
+                      "duration": 6722,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:14:10.222Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "2befbb9ffdaaf14c6415-dc020111a3c4ec19b43f",
+              "file": "06-booking-flow.spec.ts",
+              "line": 72,
+              "column": 3
+            },
+            {
+              "title": "BOOK-005: Full wizard flow ΓÇö navigate through all steps",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 2,
+                      "parallelIndex": 2,
+                      "status": "passed",
+                      "duration": 6659,
+                      "errors": [],
+                      "stdout": [
+                        {
+                          "text": "SKIP: No available dates ΓÇö cannot complete full wizard flow\n"
+                        }
+                      ],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:14:16.960Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "2befbb9ffdaaf14c6415-382fe2922161f9bbdcff",
+              "file": "06-booking-flow.spec.ts",
+              "line": 85,
+              "column": 3
+            },
+            {
+              "title": "BOOK-006: Photographer info displayed on booking page",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 2,
+                      "parallelIndex": 2,
+                      "status": "passed",
+                      "duration": 6121,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:14:23.631Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "2befbb9ffdaaf14c6415-da1e9494fcdce5aefc2b",
+              "file": "06-booking-flow.spec.ts",
+              "line": 192,
+              "column": 3
+            },
+            {
+              "title": "BOOK-007: Invalid photographer ID shows error",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 2,
+                      "parallelIndex": 2,
+                      "status": "passed",
+                      "duration": 8019,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:14:29.767Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "2befbb9ffdaaf14c6415-ef0617964d9fdea134ab",
+              "file": "06-booking-flow.spec.ts",
+              "line": 202,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Booking Flow ΓÇö Client Dashboard (My Bookings)",
+          "file": "06-booking-flow.spec.ts",
+          "line": 217,
+          "column": 6,
+          "specs": [
+            {
+              "title": "BOOK-008: Client bookings page loads",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 2,
+                      "parallelIndex": 2,
+                      "status": "passed",
+                      "duration": 5489,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:14:37.797Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "2befbb9ffdaaf14c6415-da5bae15d87ef91f3307",
+              "file": "06-booking-flow.spec.ts",
+              "line": 225,
+              "column": 3
+            },
+            {
+              "title": "BOOK-009: Client bookings page has tab filters",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 2,
+                      "parallelIndex": 2,
+                      "status": "passed",
+                      "duration": 5564,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:14:43.300Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "2befbb9ffdaaf14c6415-da2806466366515d9b51",
+              "file": "06-booking-flow.spec.ts",
+              "line": 231,
+              "column": 3
+            },
+            {
+              "title": "BOOK-010: Tab switching loads different booking sets",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 2,
+                      "parallelIndex": 2,
+                      "status": "passed",
+                      "duration": 8428,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:14:48.882Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "2befbb9ffdaaf14c6415-4e9b0bd207ae4d86b333",
+              "file": "06-booking-flow.spec.ts",
+              "line": 242,
+              "column": 3
+            },
+            {
+              "title": "BOOK-011: Booking card shows required information",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 2,
+                      "parallelIndex": 2,
+                      "status": "passed",
+                      "duration": 7151,
+                      "errors": [],
+                      "stdout": [
+                        {
+                          "text": "INFO: No bookings found for test client\n"
+                        }
+                      ],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:14:57.320Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "2befbb9ffdaaf14c6415-e8eedcd65a6568f6e2d7",
+              "file": "06-booking-flow.spec.ts",
+              "line": 259,
+              "column": 3
+            },
+            {
+              "title": "BOOK-012: Pending booking shows cancel button",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 2,
+                      "parallelIndex": 2,
+                      "status": "passed",
+                      "duration": 7197,
+                      "errors": [],
+                      "stdout": [
+                        {
+                          "text": "INFO: No pending bookings to test cancel button\n"
+                        }
+                      ],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:15:04.480Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "2befbb9ffdaaf14c6415-18e462b0cd352bb02f3f",
+              "file": "06-booking-flow.spec.ts",
+              "line": 278,
+              "column": 3
+            },
+            {
+              "title": "BOOK-013: Rejected booking shows rejection notes",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 2,
+                      "parallelIndex": 2,
+                      "status": "passed",
+                      "duration": 8200,
+                      "errors": [],
+                      "stdout": [
+                        {
+                          "text": "INFO: No cancelled/rejected bookings found\n"
+                        }
+                      ],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:15:11.685Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "2befbb9ffdaaf14c6415-630c620c5ee1bfa13bb0",
+              "file": "06-booking-flow.spec.ts",
+              "line": 292,
+              "column": 3
+            },
+            {
+              "title": "BOOK-014: Booking loading state shows spinner",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 2,
+                      "parallelIndex": 2,
+                      "status": "passed",
+                      "duration": 5161,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:15:19.894Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "2befbb9ffdaaf14c6415-5c23df522b188b32d396",
+              "file": "06-booking-flow.spec.ts",
+              "line": 315,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Booking Flow ΓÇö Photographer Booking Management",
+          "file": "06-booking-flow.spec.ts",
+          "line": 327,
+          "column": 6,
+          "specs": [
+            {
+              "title": "BOOK-015: Photographer can view booking list",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 2,
+                      "parallelIndex": 2,
+                      "status": "passed",
+                      "duration": 5166,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:15:25.064Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "2befbb9ffdaaf14c6415-b33c4bf10c0cafb9ed01",
+              "file": "06-booking-flow.spec.ts",
+              "line": 335,
+              "column": 3
+            },
+            {
+              "title": "BOOK-016: Accept booking shows confirmation toast",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 2,
+                      "parallelIndex": 2,
+                      "status": "passed",
+                      "duration": 8238,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:15:30.238Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "2befbb9ffdaaf14c6415-306c0b2443afa2a50b29",
+              "file": "06-booking-flow.spec.ts",
+              "line": 340,
+              "column": 3
+            },
+            {
+              "title": "BOOK-017: Reject booking with notes",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 2,
+                      "parallelIndex": 2,
+                      "status": "passed",
+                      "duration": 6228,
+                      "errors": [],
+                      "stdout": [
+                        {
+                          "text": "INFO: No pending bookings to reject\n"
+                        }
+                      ],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:15:38.483Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "2befbb9ffdaaf14c6415-16c1cebeed8b8f86fb97",
+              "file": "06-booking-flow.spec.ts",
+              "line": 364,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "07-payment-flow.spec.ts",
+      "file": "07-payment-flow.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "Payment Flow ΓÇö Pricing Display",
+          "file": "07-payment-flow.spec.ts",
+          "line": 14,
+          "column": 6,
+          "specs": [
+            {
+              "title": "PAY-001: Photographer profile shows starting price",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 1,
+                      "status": "passed",
+                      "duration": 4070,
+                      "errors": [],
+                      "stdout": [
+                        {
+                          "text": "NOTE: No pricing information displayed on photographer profile\n"
+                        }
+                      ],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:14:02.279Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "5646d3145c8838e9349e-6757295b048259338a54",
+              "file": "07-payment-flow.spec.ts",
+              "line": 15,
+              "column": 3
+            },
+            {
+              "title": "PAY-002: Feed posts show price overlay with Quick Book",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 1,
+                      "status": "passed",
+                      "duration": 6076,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:14:06.359Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "5646d3145c8838e9349e-8c32c50ef666e8725d08",
+              "file": "07-payment-flow.spec.ts",
+              "line": 29,
+              "column": 3
+            },
+            {
+              "title": "PAY-003: Booking wizard has budget selection",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 1,
+                      "status": "passed",
+                      "duration": 8238,
+                      "errors": [],
+                      "stdout": [
+                        {
+                          "text": "NOTE: Budget selection not visible ΓÇö may require completing step 1 first\n"
+                        }
+                      ],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:14:12.448Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "5646d3145c8838e9349e-6e1154b01f578475bdcf",
+              "file": "07-payment-flow.spec.ts",
+              "line": 46,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Payment Flow ΓÇö Booking Price Confirmation",
+          "file": "07-payment-flow.spec.ts",
+          "line": 63,
+          "column": 6,
+          "specs": [
+            {
+              "title": "PAY-004: Booking review step shows price summary",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 1,
+                      "status": "passed",
+                      "duration": 6570,
+                      "errors": [],
+                      "stdout": [
+                        {
+                          "text": "INFO: Price confirmation tested as part of full booking wizard flow (BOOK-005)\n"
+                        }
+                      ],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:14:20.707Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "5646d3145c8838e9349e-c8d062735391d705b8a4",
+              "file": "07-payment-flow.spec.ts",
+              "line": 64,
+              "column": 3
+            },
+            {
+              "title": "PAY-005: Booking price stored correctly in booking response",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 1,
+                      "status": "passed",
+                      "duration": 6513,
+                      "errors": [],
+                      "stdout": [
+                        {
+                          "text": "NOTE: No bookings with visible price found\n"
+                        }
+                      ],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:14:27.291Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "5646d3145c8838e9349e-c08a760437b5ba201c07",
+              "file": "07-payment-flow.spec.ts",
+              "line": 76,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Payment Flow ΓÇö Payment Gateway (Future Feature)",
+          "file": "07-payment-flow.spec.ts",
+          "line": 95,
+          "column": 6,
+          "specs": [
+            {
+              "title": "PAY-006: Document ΓÇö No payment gateway integration exists",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 1,
+                      "status": "passed",
+                      "duration": 1055,
+                      "errors": [],
+                      "stdout": [
+                        {
+                          "text": "DOCUMENTED: No /payment route exists. Payment processing is not yet implemented.\n"
+                        },
+                        {
+                          "text": "RECOMMENDATION: Integrate Razorpay/Stripe for payment processing before production launch.\n"
+                        }
+                      ],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:14:33.820Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "5646d3145c8838e9349e-7c9bd2032079ab9c6e57",
+              "file": "07-payment-flow.spec.ts",
+              "line": 96,
+              "column": 3
+            },
+            {
+              "title": "PAY-007: Earnings tab shows revenue data without payment gateway",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 1,
+                      "status": "passed",
+                      "duration": 6506,
+                      "errors": [],
+                      "stdout": [
+                        {
+                          "text": "INFO: Earnings calculated from completed booking prices, not from actual payment transactions\n"
+                        }
+                      ],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:14:34.886Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "5646d3145c8838e9349e-98d67a3c4e46b084412d",
+              "file": "07-payment-flow.spec.ts",
+              "line": 115,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Payment Flow ΓÇö Currency Display",
+          "file": "07-payment-flow.spec.ts",
+          "line": 129,
+          "column": 6,
+          "specs": [
+            {
+              "title": "PAY-008: Currency displayed in INR format",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 1,
+                      "status": "passed",
+                      "duration": 6667,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:14:41.403Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "5646d3145c8838e9349e-eda6d7858d723aac92d7",
+              "file": "07-payment-flow.spec.ts",
+              "line": 130,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "08-security-permissions.spec.ts",
+      "file": "08-security-permissions.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "Security ΓÇö Protected Route Guards (Unauthenticated)",
+          "file": "08-security-permissions.spec.ts",
+          "line": 17,
+          "column": 6,
+          "specs": [
+            {
+              "title": "SEC-001: /profile redirects unauthenticated user",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 6,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 3805,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:14:17.408Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "200f4d9da14b9c6b5297-039871e3a84c0d376503",
+              "file": "08-security-permissions.spec.ts",
+              "line": 25,
+              "column": 3
+            },
+            {
+              "title": "SEC-002: /profile/edit redirects unauthenticated user",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 6,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 3908,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:14:21.229Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "200f4d9da14b9c6b5297-89ff9c3c7b0b66a0aef8",
+              "file": "08-security-permissions.spec.ts",
+              "line": 34,
+              "column": 3
+            },
+            {
+              "title": "SEC-003: /settings redirects unauthenticated user",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 6,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 3397,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:14:25.159Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "200f4d9da14b9c6b5297-29967c3673ef2e48b17e",
+              "file": "08-security-permissions.spec.ts",
+              "line": 43,
+              "column": 3
+            },
+            {
+              "title": "SEC-004: /bookings redirects unauthenticated user",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 6,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 3368,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:14:28.577Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "200f4d9da14b9c6b5297-b03664d68738bf68da1e",
+              "file": "08-security-permissions.spec.ts",
+              "line": 52,
+              "column": 3
+            },
+            {
+              "title": "SEC-005: /photographer-dashboard redirects unauthenticated user",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 6,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 3557,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:14:31.959Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "200f4d9da14b9c6b5297-0efd9aa073a88ae7ffeb",
+              "file": "08-security-permissions.spec.ts",
+              "line": 61,
+              "column": 3
+            },
+            {
+              "title": "SEC-006: /book/:id redirects unauthenticated user",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 6,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 3335,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:14:35.531Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "200f4d9da14b9c6b5297-1703eb9f8445b097a615",
+              "file": "08-security-permissions.spec.ts",
+              "line": 70,
+              "column": 3
+            },
+            {
+              "title": "SEC-007: /messages redirects unauthenticated user",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 6,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 3273,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:14:38.878Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "200f4d9da14b9c6b5297-90fd52d2fb6a26940bf7",
+              "file": "08-security-permissions.spec.ts",
+              "line": 79,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Security ΓÇö Public Routes (Accessible Without Auth)",
+          "file": "08-security-permissions.spec.ts",
+          "line": 89,
+          "column": 6,
+          "specs": [
+            {
+              "title": "SEC-008: /Home is accessible without authentication",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 6,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 2248,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:14:42.179Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "200f4d9da14b9c6b5297-825c9f57ba74fbefe8a5",
+              "file": "08-security-permissions.spec.ts",
+              "line": 96,
+              "column": 3
+            },
+            {
+              "title": "SEC-009: /feed is accessible without authentication",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 6,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 3418,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:14:44.437Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "200f4d9da14b9c6b5297-e33c48d924995205fd51",
+              "file": "08-security-permissions.spec.ts",
+              "line": 104,
+              "column": 3
+            },
+            {
+              "title": "SEC-010: /reels is accessible without authentication",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 6,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 1792,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:14:47.868Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "200f4d9da14b9c6b5297-cd64f40056bd5f9235fd",
+              "file": "08-security-permissions.spec.ts",
+              "line": 111,
+              "column": 3
+            },
+            {
+              "title": "SEC-011: /browse is accessible without authentication",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 6,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 1830,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:14:49.673Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "200f4d9da14b9c6b5297-736486478a18e1e7ef51",
+              "file": "08-security-permissions.spec.ts",
+              "line": 118,
+              "column": 3
+            },
+            {
+              "title": "SEC-012: /photographer/:id is accessible without authentication",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 6,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 1507,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:14:51.515Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "200f4d9da14b9c6b5297-538cc762cc996501fa82",
+              "file": "08-security-permissions.spec.ts",
+              "line": 125,
+              "column": 3
+            },
+            {
+              "title": "SEC-013: /signin is accessible without authentication",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 6,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 1370,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:14:53.031Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "200f4d9da14b9c6b5297-72de23501824915fd3ef",
+              "file": "08-security-permissions.spec.ts",
+              "line": 132,
+              "column": 3
+            },
+            {
+              "title": "SEC-014: /signup is accessible without authentication",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 6,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 1224,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:14:54.412Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "200f4d9da14b9c6b5297-c7cb9e2601242182d3f7",
+              "file": "08-security-permissions.spec.ts",
+              "line": 139,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Security ΓÇö Role-Based Access Control (RBAC)",
+          "file": "08-security-permissions.spec.ts",
+          "line": 147,
+          "column": 6,
+          "specs": [
+            {
+              "title": "SEC-015: CLIENT cannot access /photographer-dashboard",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 6,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 4744,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:14:55.644Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "200f4d9da14b9c6b5297-6ca8825c9e8060892791",
+              "file": "08-security-permissions.spec.ts",
+              "line": 148,
+              "column": 3
+            },
+            {
+              "title": "SEC-016: PHOTOGRAPHER cannot access /bookings (client bookings)",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 6,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 5650,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:15:00.395Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "200f4d9da14b9c6b5297-14ac52ef2b53e189663d",
+              "file": "08-security-permissions.spec.ts",
+              "line": 167,
+              "column": 3
+            },
+            {
+              "title": "SEC-017: PHOTOGRAPHER cannot access /book/:id",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 6,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 6034,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:15:06.053Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "200f4d9da14b9c6b5297-96ad784fcd25e93f1352",
+              "file": "08-security-permissions.spec.ts",
+              "line": 184,
+              "column": 3
+            },
+            {
+              "title": "SEC-018: CLIENT cannot access /collab/:id",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 6,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 5586,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:15:12.095Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "200f4d9da14b9c6b5297-ce524ff41946124b1609",
+              "file": "08-security-permissions.spec.ts",
+              "line": 201,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Security ΓÇö Token & Session Handling",
+          "file": "08-security-permissions.spec.ts",
+          "line": 219,
+          "column": 6,
+          "specs": [
+            {
+              "title": "SEC-019: API calls include Authorization header",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 6,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 6148,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:15:17.689Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "200f4d9da14b9c6b5297-769ad6313d904313fae8",
+              "file": "08-security-permissions.spec.ts",
+              "line": 220,
+              "column": 3
+            },
+            {
+              "title": "SEC-020: Expired/invalid token triggers redirect to /signin",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 6,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 8197,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:15:23.844Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "200f4d9da14b9c6b5297-fe08f86a37bc17de8459",
+              "file": "08-security-permissions.spec.ts",
+              "line": 247,
+              "column": 3
+            },
+            {
+              "title": "SEC-021: Token not sent on auth endpoints (signin/signup)",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 6,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 5651,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:15:32.049Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "200f4d9da14b9c6b5297-530f614f70b6ce340ab5",
+              "file": "08-security-permissions.spec.ts",
+              "line": 269,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Security ΓÇö 404 & Unknown Routes",
+          "file": "08-security-permissions.spec.ts",
+          "line": 303,
+          "column": 6,
+          "specs": [
+            {
+              "title": "SEC-022: Unknown route shows 404 / NotFound page",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 6,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 2943,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:15:37.706Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "200f4d9da14b9c6b5297-e3b004224b3eee609903",
+              "file": "08-security-permissions.spec.ts",
+              "line": 304,
+              "column": 3
+            },
+            {
+              "title": "SEC-023: NotFound page has link to go back home",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 6,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 2979,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:15:40.657Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "200f4d9da14b9c6b5297-04acf6956eec8a61159b",
+              "file": "08-security-permissions.spec.ts",
+              "line": 320,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Security ΓÇö CORS & API Security",
+          "file": "08-security-permissions.spec.ts",
+          "line": 336,
+          "column": 6,
+          "specs": [
+            {
+              "title": "SEC-024: API responds with proper CORS headers",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 6,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 156,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:15:43.643Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "200f4d9da14b9c6b5297-91d1dcf86a695a02fc83",
+              "file": "08-security-permissions.spec.ts",
+              "line": 337,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Security ΓÇö localStorage Security",
+          "file": "08-security-permissions.spec.ts",
+          "line": 356,
+          "column": 6,
+          "specs": [
+            {
+              "title": "SEC-025: Auth data properly cleared on explicit sign-out",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 6,
+                      "parallelIndex": 0,
+                      "status": "failed",
+                      "duration": 14996,
+                      "error": {
+                        "message": "TimeoutError: locator.click: Timeout 10000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByText('Logout')\u001b[22m\n",
+                        "stack": "TimeoutError: locator.click: Timeout 10000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByText('Logout')\u001b[22m\n\n    at C:\\MyGitRepos\\LensUp-Frontend\\e2e\\tests\\08-security-permissions.spec.ts:371:36",
+                        "location": {
+                          "file": "C:\\MyGitRepos\\LensUp-Frontend\\e2e\\tests\\08-security-permissions.spec.ts",
+                          "column": 36,
+                          "line": 371
+                        },
+                        "snippet": "\u001b[0m \u001b[90m 369 |\u001b[39m     \u001b[36mconst\u001b[39m avatar \u001b[33m=\u001b[39m page\u001b[33m.\u001b[39mlocator(\u001b[32m'nav button:has(.rounded-full)'\u001b[39m)\u001b[33m.\u001b[39mfirst()\u001b[33m;\u001b[39m\n \u001b[90m 370 |\u001b[39m     \u001b[36mawait\u001b[39m avatar\u001b[33m.\u001b[39mclick()\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 371 |\u001b[39m     \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mgetByText(\u001b[32m'Logout'\u001b[39m)\u001b[33m.\u001b[39mclick()\u001b[33m;\u001b[39m\n \u001b[90m     |\u001b[39m                                    \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 372 |\u001b[39m     \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mwaitForTimeout(\u001b[35m3\u001b[39m_000)\u001b[33m;\u001b[39m\n \u001b[90m 373 |\u001b[39m\n \u001b[90m 374 |\u001b[39m     \u001b[90m// Verify data cleared\u001b[39m\u001b[0m"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "C:\\MyGitRepos\\LensUp-Frontend\\e2e\\tests\\08-security-permissions.spec.ts",
+                            "column": 36,
+                            "line": 371
+                          },
+                          "message": "TimeoutError: locator.click: Timeout 10000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByText('Logout')\u001b[22m\n\n\n  369 |     const avatar = page.locator('nav button:has(.rounded-full)').first();\n  370 |     await avatar.click();\n> 371 |     await page.getByText('Logout').click();\n      |                                    ^\n  372 |     await page.waitForTimeout(3_000);\n  373 |\n  374 |     // Verify data cleared\n    at C:\\MyGitRepos\\LensUp-Frontend\\e2e\\tests\\08-security-permissions.spec.ts:371:36"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:15:43.806Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "C:\\MyGitRepos\\LensUp-Frontend\\e2e\\test-results\\08-security-permissions-Se-b9f89-leared-on-explicit-sign-out-chromium\\test-failed-1.png"
+                        },
+                        {
+                          "name": "video",
+                          "contentType": "video/webm",
+                          "path": "C:\\MyGitRepos\\LensUp-Frontend\\e2e\\test-results\\08-security-permissions-Se-b9f89-leared-on-explicit-sign-out-chromium\\video.webm"
+                        },
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "C:\\MyGitRepos\\LensUp-Frontend\\e2e\\test-results\\08-security-permissions-Se-b9f89-leared-on-explicit-sign-out-chromium\\error-context.md"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "C:\\MyGitRepos\\LensUp-Frontend\\e2e\\tests\\08-security-permissions.spec.ts",
+                        "column": 36,
+                        "line": 371
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "200f4d9da14b9c6b5297-094bf2eb278e69a15821",
+              "file": "08-security-permissions.spec.ts",
+              "line": 357,
+              "column": 3
+            },
+            {
+              "title": "SEC-026: No sensitive data in sessionStorage",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 7,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 2630,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-02-28T12:15:59.904Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "200f4d9da14b9c6b5297-40366f6a4a25a234382c",
+              "file": "08-security-permissions.spec.ts",
+              "line": 382,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-02-28T12:12:21.795Z",
+    "duration": 220893.726,
+    "expected": 128,
+    "skipped": 0,
+    "unexpected": 4,
+    "flaky": 0
+  }
+}

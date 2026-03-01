@@ -1,95 +1,127 @@
-import { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import {
   Heart, MessageCircle, Bookmark, Send, MapPin, MoreHorizontal,
-  Calendar, UserPlus, TrendingUp, Film, Sparkles,
+  Calendar, UserPlus, TrendingUp, Film, Sparkles, Loader2, XCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/contexts/AuthContext";
 import Navbar from "@/components/Navbar";
-import { feedPosts, suggestedUsers, type FeedPost, type SuggestedUser } from "@/data/feed-data";
+import { CreatePostModal } from "@/components/CreatePostModal";
+import feedService from "@/services/feed.service";
+import { FeedResponse } from "@/types/feed.types";
 
-const FeedPostCard = ({ post }: { post: FeedPost }) => {
-  const [liked, setLiked] = useState(post.isLiked);
-  const [saved, setSaved] = useState(post.isBookmarked);
+interface FeedPostCardProps {
+  post: FeedResponse;
+  onLikeToggle: (postId: string, currentlyLiked: boolean) => void;
+  isAuthenticated: boolean;
+}
+
+const FeedPostCard = React.forwardRef<HTMLDivElement, FeedPostCardProps>(
+  ({ post, onLikeToggle, isAuthenticated }, ref) => {
+  const [liked, setLiked] = useState(false);
+  const [saved, setSaved] = useState(false);
   const [likes, setLikes] = useState(post.likes);
-  const [following, setFollowing] = useState(post.photographer.isFollowing);
+  const navigate = useNavigate();
+  const { toast } = useToast();
 
-  const handleLike = () => {
-    setLiked(!liked);
-    setLikes((prev) => (liked ? prev - 1 : prev + 1));
+  const photographerName = post.user.name || 'Unknown Photographer';
+
+  const handleLike = async () => {
+    if (!isAuthenticated) {
+      toast({ title: 'Please sign in to like posts', variant: 'destructive' });
+      navigate('/signin');
+      return;
+    }
+    const newLikedState = !liked;
+    setLiked(newLikedState);
+    setLikes((prev) => (newLikedState ? prev + 1 : prev - 1));
+    onLikeToggle(post.postId, !newLikedState);
+  };
+
+  const handleSave = () => {
+    if (!isAuthenticated) {
+      toast({ title: 'Please sign in to bookmark posts', variant: 'destructive' });
+      navigate('/signin');
+      return;
+    }
+    setSaved(!saved);
+  };
+
+  const formatTimeAgo = (dateString: string) => {
+    const date = new Date(dateString);
+    const now = new Date();
+    const diffInMs = now.getTime() - date.getTime();
+    const diffInHours = Math.floor(diffInMs / (1000 * 60 * 60));
+    const diffInDays = Math.floor(diffInHours / 24);
+    
+    if (diffInHours < 1) return "Just now";
+    if (diffInHours < 24) return `${diffInHours}h ago`;
+    if (diffInDays < 7) return `${diffInDays}d ago`;
+    return date.toLocaleDateString('en-IN', { month: 'short', day: 'numeric' });
   };
 
   return (
     <motion.div
+      ref={ref}
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       className="rounded-xl border border-border bg-card overflow-hidden"
     >
       {/* Header */}
       <div className="flex items-center justify-between p-4">
-        <Link to={`/photographer/${post.photographer.id}`} className="flex items-center gap-3">
+        <div className="flex items-center gap-3">
           <div className="relative">
             <img
-              src={post.photographer.avatar}
-              alt={post.photographer.name}
+              src={post.user.profileImage || `https://ui-avatars.com/api/?name=${encodeURIComponent(photographerName)}&background=random`}
+              alt={photographerName}
               className="h-10 w-10 rounded-full object-cover ring-2 ring-primary/30"
             />
             <div className="absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full border-2 border-card bg-green-500" />
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <span className="font-body text-sm font-semibold text-foreground">{post.photographer.name}</span>
-              <Badge variant="secondary" className="font-body text-[10px] px-1.5 py-0">{post.category}</Badge>
+              <span className="font-body text-sm font-semibold text-foreground">{photographerName}</span>
+              <Badge variant="secondary" className="font-body text-[10px] px-1.5 py-0">Photography</Badge>
             </div>
             <div className="flex items-center gap-1 text-muted-foreground">
-              <MapPin className="h-3 w-3" />
-              <span className="font-body text-xs">{post.photographer.location}</span>
-              <span className="font-body text-xs">· {post.timeAgo}</span>
+              <span className="font-body text-xs">{formatTimeAgo(post.createdAt)}</span>
             </div>
           </div>
-        </Link>
-        <div className="flex items-center gap-2">
-          {!following && (
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => setFollowing(true)}
-              className="h-7 border-primary/30 font-body text-xs text-primary hover:bg-primary/10"
-            >
-              <UserPlus className="mr-1 h-3 w-3" /> Follow
-            </Button>
-          )}
-          <button className="text-muted-foreground hover:text-foreground">
-            <MoreHorizontal className="h-5 w-5" />
-          </button>
         </div>
+        <button className="text-muted-foreground hover:text-foreground">
+          <MoreHorizontal className="h-5 w-5" />
+        </button>
       </div>
 
       {/* Image */}
       <div className="relative aspect-[4/3] overflow-hidden">
         <img
-          src={post.image}
+          src={post.imageUrl}
           alt={post.caption}
           className="h-full w-full object-cover"
           loading="lazy"
           onDoubleClick={handleLike}
         />
         {/* Quick Book overlay */}
-        <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-background/90 via-background/40 to-transparent p-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="font-body text-xs text-muted-foreground">Starting from</p>
-              <p className="font-display text-lg font-bold text-foreground">{post.priceRange}</p>
+        {post.price && (
+          <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-background/90 via-background/40 to-transparent p-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="font-body text-xs text-muted-foreground">Starting from</p>
+                <p className="font-display text-lg font-bold text-foreground">₹{post.price.toLocaleString()}</p>
+              </div>
+              <Link to={`/book/${post.user.id}`}>
+                <Button size="sm" className="bg-gradient-warm font-body text-xs font-medium text-primary-foreground hover:opacity-90">
+                  <Calendar className="mr-1.5 h-3 w-3" /> Quick Book
+                </Button>
+              </Link>
             </div>
-            <Link to={`/book/${post.photographer.id}`}>
-              <Button size="sm" className="bg-gradient-warm font-body text-xs font-medium text-primary-foreground hover:opacity-90">
-                <Calendar className="mr-1.5 h-3 w-3" /> Quick Book
-              </Button>
-            </Link>
           </div>
-        </div>
+        )}
       </div>
 
       {/* Actions */}
@@ -98,7 +130,7 @@ const FeedPostCard = ({ post }: { post: FeedPost }) => {
           <div className="flex items-center gap-4">
             <button onClick={handleLike} className="flex items-center gap-1.5 transition-colors">
               <Heart className={`h-5 w-5 transition-all ${liked ? "fill-red-500 text-red-500 scale-110" : "text-muted-foreground hover:text-foreground"}`} />
-              <span className="font-body text-sm text-muted-foreground">{likes.toLocaleString()}</span>
+              <span className="font-body text-sm text-muted-foreground">{likes}</span>
             </button>
             <button className="flex items-center gap-1.5 text-muted-foreground hover:text-foreground transition-colors">
               <MessageCircle className="h-5 w-5" />
@@ -108,59 +140,75 @@ const FeedPostCard = ({ post }: { post: FeedPost }) => {
               <Send className="h-5 w-5" />
             </button>
           </div>
-          <button onClick={() => setSaved(!saved)} className="transition-colors">
+          <button onClick={handleSave} className="transition-colors">
             <Bookmark className={`h-5 w-5 ${saved ? "fill-primary text-primary" : "text-muted-foreground hover:text-foreground"}`} />
           </button>
         </div>
 
         {/* Caption */}
         <p className="mt-3 font-body text-sm text-foreground leading-relaxed">
-          <Link to={`/photographer/${post.photographer.id}`} className="font-semibold hover:text-primary">
-            {post.photographer.name}
-          </Link>{" "}
+          <span className="font-semibold">{photographerName}</span>{" "}
           {post.caption}
         </p>
 
         {/* View comments */}
-        <button className="mt-2 font-body text-xs text-muted-foreground hover:text-foreground">
-          View all {post.comments} comments
-        </button>
+        {post.comments > 0 && (
+          <button className="mt-2 font-body text-xs text-muted-foreground hover:text-foreground">
+            View all {post.comments} comments
+          </button>
+        )}
       </div>
     </motion.div>
   );
-};
-
-const SuggestedCard = ({ user }: { user: SuggestedUser }) => {
-  const [following, setFollowing] = useState(user.isFollowing);
-
-  return (
-    <div className="flex flex-col items-center rounded-xl border border-border bg-card p-4 min-w-[150px]">
-      <img src={user.avatar} alt={user.name} className="h-16 w-16 rounded-full object-cover ring-2 ring-primary/20" />
-      <p className="mt-2 font-body text-sm font-medium text-foreground text-center">{user.name}</p>
-      <p className="font-body text-xs text-muted-foreground">{user.specialty}</p>
-      <p className="font-body text-[10px] text-muted-foreground mt-1">{user.mutualFollowers} mutual followers</p>
-      <Button
-        size="sm"
-        onClick={() => setFollowing(!following)}
-        className={`mt-3 w-full font-body text-xs ${
-          following
-            ? "bg-secondary text-foreground hover:bg-secondary/80"
-            : "bg-gradient-warm text-primary-foreground hover:opacity-90"
-        }`}
-      >
-        {following ? "Following" : "Follow"}
-      </Button>
-    </div>
-  );
-};
+  }
+);
+FeedPostCard.displayName = 'FeedPostCard';
 
 const Feed = () => {
-  const [activeFilter, setActiveFilter] = useState("all");
-  const filters = ["all", "Wedding", "Fashion", "Corporate", "Food", "Portrait"];
+  const [posts, setPosts] = useState<FeedResponse[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const { toast } = useToast();
+  const { isAuthenticated } = useAuth();
 
-  const filteredPosts = activeFilter === "all"
-    ? feedPosts
-    : feedPosts.filter((p) => p.category === activeFilter);
+  useEffect(() => {
+    fetchFeed();
+  }, []);
+
+  const fetchFeed = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const data = await feedService.getFeed();
+      setPosts(data);
+    } catch (err: any) {
+      console.error("Error fetching feed:", err);
+      setError(err.response?.data?.message || "Failed to load feed");
+      toast({
+        title: "Error",
+        description: "Failed to load feed. Please try again.",
+        variant: "destructive"
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleLikeToggle = async (postId: string, currentlyLiked: boolean) => {
+    try {
+      if (!currentlyLiked) {
+        await feedService.likePost(postId);
+      }
+      // If unlike API exists, use it here
+    } catch (err: any) {
+      console.error("Error toggling like:", err);
+      toast({
+        title: "Error",
+        description: "Failed to update like status",
+        variant: "destructive"
+      });
+    }
+  };
 
   return (
     <div className="min-h-screen bg-background">
@@ -176,56 +224,6 @@ const Feed = () => {
               </div>
               <span className="font-body text-xs text-foreground">Reels</span>
             </Link>
-            {feedPosts.slice(0, 4).map((post) => (
-              <Link
-                key={post.id}
-                to={`/photographer/${post.photographer.id}`}
-                className="flex flex-col items-center gap-1.5 min-w-[70px]"
-              >
-                <div className="rounded-full p-[2px] bg-gradient-warm">
-                  <img
-                    src={post.photographer.avatar}
-                    alt={post.photographer.name}
-                    className="h-14 w-14 rounded-full object-cover border-2 border-background"
-                  />
-                </div>
-                <span className="font-body text-xs text-muted-foreground truncate w-16 text-center">
-                  {post.photographer.name.split(" ")[0]}
-                </span>
-              </Link>
-            ))}
-          </div>
-
-          {/* Category filters */}
-          <div className="flex gap-2 overflow-x-auto py-3 border-b border-border">
-            {filters.map((f) => (
-              <button
-                key={f}
-                onClick={() => setActiveFilter(f)}
-                className={`whitespace-nowrap rounded-full px-4 py-1.5 font-body text-xs font-medium transition-colors ${
-                  activeFilter === f
-                    ? "bg-primary text-primary-foreground"
-                    : "bg-secondary text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                {f === "all" ? "For You" : f}
-              </button>
-            ))}
-          </div>
-
-          {/* Suggested photographers */}
-          <div className="mt-4 mb-2">
-            <div className="flex items-center justify-between mb-3">
-              <h3 className="font-body text-sm font-semibold text-foreground flex items-center gap-1.5">
-                <Sparkles className="h-4 w-4 text-primary" /> Suggested for you
-              </h3>
-              <button className="font-body text-xs text-primary hover:underline">See All</button>
-            </div>
-            <div className="flex gap-3 overflow-x-auto pb-2">
-              {suggestedUsers.map((u) => (
-                <SuggestedCard key={u.id} user={u} />
-              ))}
-            </div>
           </div>
 
           {/* Trending tag */}
@@ -236,22 +234,49 @@ const Feed = () => {
             </p>
           </div>
 
-          {/* Feed posts */}
-          <div className="space-y-6">
-            <AnimatePresence mode="popLayout">
-              {filteredPosts.map((post) => (
-                <FeedPostCard key={post.id} post={post} />
-              ))}
-            </AnimatePresence>
-          </div>
+          {/* Loading State */}
+          {loading && (
+            <div className="flex justify-center py-16">
+              <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            </div>
+          )}
 
-          {filteredPosts.length === 0 && (
+          {/* Error State */}
+          {error && !loading && (
+            <div className="py-16 text-center">
+              <XCircle className="mx-auto h-10 w-10 text-red-500" />
+              <p className="mt-3 font-body text-muted-foreground">{error}</p>
+              <Button 
+                onClick={fetchFeed} 
+                className="mt-4 bg-gradient-warm font-body text-sm text-primary-foreground"
+              >
+                Try Again
+              </Button>
+            </div>
+          )}
+
+          {/* Feed posts */}
+          {!loading && !error && (
+            <div className="space-y-6">
+              <AnimatePresence mode="popLayout">
+                {posts.map((post) => (
+                  <FeedPostCard key={post.postId} post={post} onLikeToggle={handleLikeToggle} isAuthenticated={isAuthenticated} />
+                ))}
+              </AnimatePresence>
+            </div>
+          )}
+
+          {!loading && !error && posts.length === 0 && (
             <div className="py-20 text-center">
-              <p className="font-body text-muted-foreground">No posts in this category yet.</p>
+              <p className="font-body text-muted-foreground">No posts available yet.</p>
+              <p className="font-body text-xs text-muted-foreground mt-2">Check back later for updates from photographers!</p>
             </div>
           )}
         </div>
       </section>
+
+      {/* Floating create-post button — only visible to photographers */}
+      <CreatePostModal onPostCreated={fetchFeed} />
     </div>
   );
 };

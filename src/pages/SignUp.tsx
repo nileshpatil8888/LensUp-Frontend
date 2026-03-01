@@ -7,39 +7,65 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/contexts/AuthContext";
+import { UserRole } from "@/types/auth.types";
 import RedirectOverlay from "@/components/RedirectOverlay";
 
-type Role = "client" | "photographer" | null;
+type Role = "CLIENT" | "PHOTOGRAPHER" | null;
 
 const SignUp = forwardRef<HTMLDivElement>((_, ref) => {
   const [role, setRole] = useState<Role>(null);
   const [showPassword, setShowPassword] = useState(false);
-  const [form, setForm] = useState({ name: "", email: "", password: "", location: "" });
-  const [redirecting, setRedirecting] = useState(false);
+  const [form, setForm] = useState({ 
+    firstName: "", 
+    lastName: "", 
+    email: "", 
+    password: "" 
+  });
   const { toast } = useToast();
+  const { signUp, isLoading } = useAuth();
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!role) {
       toast({ title: "Please select a role", variant: "destructive" });
       return;
     }
-    if (!form.name || !form.email || !form.password) {
+    if (!form.firstName || !form.lastName || !form.email || !form.password) {
       toast({ title: "Please fill in all required fields", variant: "destructive" });
       return;
     }
-    setRedirecting(true);
+    if (form.password.length < 8) {
+      toast({ title: "Password must be at least 8 characters", variant: "destructive" });
+      return;
+    }
+
+    try {
+      await signUp({
+        email: form.email,
+        password: form.password,
+        firstName: form.firstName,
+        lastName: form.lastName,
+        role: role as UserRole,
+      });
+      // Navigation is handled by AuthContext
+    } catch (error: any) {
+      console.error('Sign up error:', error);
+      // Show error toast as backup — AuthContext.onError may not fire when mutateAsync rejects
+      const message =
+        error?.response?.data?.message ||
+        error?.message ||
+        'Failed to create account. Please try again.';
+      toast({
+        title: 'Sign up failed',
+        description: message,
+        variant: 'destructive',
+      });
+    }
   };
 
   return (
     <>
-    <RedirectOverlay
-      active={redirecting}
-      message="Account Created!"
-      subMessage="Redirecting you to sign in…"
-      to="/signin"
-      icon="success"
-    />
     <div className="flex min-h-screen">
       <div className="hidden lg:flex lg:w-1/2 items-center justify-center bg-gradient-warm relative overflow-hidden">
         <div className="absolute inset-0 bg-primary-foreground/20" />
@@ -78,9 +104,9 @@ const SignUp = forwardRef<HTMLDivElement>((_, ref) => {
             <div className="mt-3 grid grid-cols-2 gap-3">
               <button
                 type="button"
-                onClick={() => setRole("client")}
+                onClick={() => setRole("CLIENT")}
                 className={`flex flex-col items-center gap-2 rounded-lg border p-5 transition-all ${
-                  role === "client"
+                  role === "CLIENT"
                     ? "border-primary bg-primary/10 text-primary"
                     : "border-border bg-card text-muted-foreground hover:border-primary/30"
                 }`}
@@ -91,9 +117,9 @@ const SignUp = forwardRef<HTMLDivElement>((_, ref) => {
               </button>
               <button
                 type="button"
-                onClick={() => setRole("photographer")}
+                onClick={() => setRole("PHOTOGRAPHER")}
                 className={`flex flex-col items-center gap-2 rounded-lg border p-5 transition-all ${
-                  role === "photographer"
+                  role === "PHOTOGRAPHER"
                     ? "border-primary bg-primary/10 text-primary"
                     : "border-border bg-card text-muted-foreground hover:border-primary/30"
                 }`}
@@ -107,11 +133,21 @@ const SignUp = forwardRef<HTMLDivElement>((_, ref) => {
 
           <form onSubmit={handleSubmit} className="mt-6 space-y-4">
             <div className="space-y-2">
-              <Label className="font-body text-foreground">Full Name</Label>
+              <Label className="font-body text-foreground">First Name</Label>
               <Input
-                placeholder="John Doe"
-                value={form.name}
-                onChange={(e) => setForm({ ...form, name: e.target.value })}
+                placeholder="John"
+                value={form.firstName}
+                onChange={(e) => setForm({ ...form, firstName: e.target.value })}
+                className="bg-card border-border text-foreground placeholder:text-muted-foreground"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label className="font-body text-foreground">Last Name</Label>
+              <Input
+                placeholder="Doe"
+                value={form.lastName}
+                onChange={(e) => setForm({ ...form, lastName: e.target.value })}
                 className="bg-card border-border text-foreground placeholder:text-muted-foreground"
               />
             </div>
@@ -123,16 +159,6 @@ const SignUp = forwardRef<HTMLDivElement>((_, ref) => {
                 placeholder="you@example.com"
                 value={form.email}
                 onChange={(e) => setForm({ ...form, email: e.target.value })}
-                className="bg-card border-border text-foreground placeholder:text-muted-foreground"
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label className="font-body text-foreground">Location</Label>
-              <Input
-                placeholder="City, State"
-                value={form.location}
-                onChange={(e) => setForm({ ...form, location: e.target.value })}
                 className="bg-card border-border text-foreground placeholder:text-muted-foreground"
               />
             </div>
@@ -159,10 +185,10 @@ const SignUp = forwardRef<HTMLDivElement>((_, ref) => {
 
             <Button
               type="submit"
-              disabled={!role}
+              disabled={!role || isLoading}
               className="w-full bg-gradient-warm font-body font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
             >
-              Create Account
+              {isLoading ? "Creating Account..." : "Create Account"}
             </Button>
 
             <p className="font-body text-xs text-center text-muted-foreground">

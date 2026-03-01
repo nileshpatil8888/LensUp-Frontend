@@ -1,16 +1,19 @@
 import { Link } from "react-router-dom";
 import { Star, MapPin } from "lucide-react";
 import { motion } from "framer-motion";
+import { Category } from "@/types/photographer.types";
 
 interface PhotographerCardProps {
   id: string;
   name: string;
-  specialty: string;
-  location: string;
+  city: string;
+  state: string;
+  profileImageUrl: string;
   rating: number;
-  reviewCount: number;
-  priceRange: string;
-  image: string;
+  totalReviews: number;
+  startingPrice: number;
+  maxPrice: number;
+  categories: Category[];
 }
 
 const cardReveal = {
@@ -23,53 +26,73 @@ const cardReveal = {
   },
 };
 
+const formatPrice = (price: number) => {
+  if (price >= 100000) return `₹${(price / 100000).toFixed(1)}L`;
+  if (price >= 1000) return `₹${(price / 1000).toFixed(0)}K`;
+  return `₹${price}`;
+};
+
+const formatCategory = (category: Category) => {
+  return category.replace(/_/g, " ").split(" ").map(word => 
+    word.charAt(0) + word.slice(1).toLowerCase()
+  ).join(" ");
+};
+
 const PhotographerCard = ({
   id,
   name,
-  specialty,
-  location,
+  city,
+  state,
+  profileImageUrl,
   rating,
-  reviewCount,
-  priceRange,
-  image,
-}: PhotographerCardProps) => (
-  <motion.div
-    variants={cardReveal}
-    initial="hidden"
-    whileInView="visible"
-    viewport={{ once: true, margin: "-50px" }}
-  >
-    <Link
-      to={`/photographer/${id}`}
-      className="group block overflow-hidden rounded-lg border border-border bg-card transition-all duration-700 ease-cinematic hover:border-primary/30 hover:shadow-glow"
+  totalReviews,
+  startingPrice,
+  maxPrice,
+  categories,
+}: PhotographerCardProps) => {
+  const location = `${city}, ${state}`;
+  const specialty = categories.length > 0 ? formatCategory(categories[0]) : "Photography";
+  const priceRange = `${formatPrice(startingPrice)} - ${formatPrice(maxPrice)}`;
+
+  return (
+    <motion.div
+      variants={cardReveal}
+      initial="hidden"
+      whileInView="visible"
+      viewport={{ once: true, margin: "-50px" }}
     >
-      {/* Lens focus + exposure shift on hover */}
-      <div className="aspect-square overflow-hidden">
-        <img
-          src={image}
-          alt={name}
-          className="h-full w-full object-cover transition-all duration-1200 ease-cinematic group-hover:scale-[1.06] group-hover:brightness-110"
-          loading="lazy"
-        />
-      </div>
-      <div className="p-4 transition-transform duration-500 ease-cinematic group-hover:translate-y-[-2px]">
-        <h3 className="font-display text-lg font-semibold text-foreground">{name}</h3>
-        <p className="mt-0.5 font-body text-sm text-primary">{specialty}</p>
-        <div className="mt-2 flex items-center gap-1 text-muted-foreground">
-          <MapPin className="h-3.5 w-3.5" />
-          <span className="font-body text-xs">{location}</span>
+      <Link
+        to={`/photographer/${id}`}
+        className="group block overflow-hidden rounded-lg border border-border bg-card transition-all duration-700 ease-cinematic hover:border-primary/30 hover:shadow-glow"
+      >
+        {/* Lens focus + exposure shift on hover */}
+        <div className="aspect-square overflow-hidden">
+          <img
+            src={profileImageUrl}
+            alt={name}
+            className="h-full w-full object-cover transition-all duration-1200 ease-cinematic group-hover:scale-[1.06] group-hover:brightness-110"
+            loading="lazy"
+          />
         </div>
-        <div className="mt-3 flex items-center justify-between">
-          <div className="flex items-center gap-1">
-            <Star className="h-3.5 w-3.5 fill-primary text-primary" />
-            <span className="font-body text-sm font-medium text-foreground">{rating}</span>
-            <span className="font-body text-xs text-muted-foreground">({reviewCount})</span>
+        <div className="p-4 transition-transform duration-500 ease-cinematic group-hover:translate-y-[-2px]">
+          <h3 className="font-display text-lg font-semibold text-foreground">{name}</h3>
+          <p className="mt-0.5 font-body text-sm text-primary">{specialty}</p>
+          <div className="mt-2 flex items-center gap-1 text-muted-foreground">
+            <MapPin className="h-3.5 w-3.5" />
+            <span className="font-body text-xs">{location}</span>
           </div>
-          <span className="font-body text-sm font-medium text-foreground">{priceRange}</span>
+          <div className="mt-3 flex items-center justify-between">
+            <div className="flex items-center gap-1">
+              <Star className="h-3.5 w-3.5 fill-primary text-primary" />
+              <span className="font-body text-sm font-medium text-foreground">{rating.toFixed(1)}</span>
+              <span className="font-body text-xs text-muted-foreground">({totalReviews})</span>
+            </div>
+            <span className="font-body text-sm font-medium text-foreground">{priceRange}</span>
+          </div>
         </div>
-      </div>
-    </Link>
-  </motion.div>
-);
+      </Link>
+    </motion.div>
+  );
+};
 
 export default PhotographerCard;
