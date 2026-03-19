@@ -21,7 +21,6 @@ services:
   # ---------------------------------------------------------------
   - type: web
     name: lensup-auth-service
-    runtime: java
     plan: free  # Free tier: 512MB RAM, sleeps after 15min inactivity
     region: oregon
     branch: main
@@ -45,7 +44,6 @@ services:
   # ---------------------------------------------------------------
   - type: web
     name: lensup-user-profile-service
-    runtime: java
     plan: free
     region: oregon
     branch: main
@@ -67,7 +65,6 @@ services:
   # ---------------------------------------------------------------
   - type: web
     name: lensup-photographer-service
-    runtime: java
     plan: free
     region: oregon
     branch: main
@@ -89,7 +86,6 @@ services:
   # ---------------------------------------------------------------
   - type: web
     name: lensup-booking-service
-    runtime: java
     plan: free
     region: oregon
     branch: main
@@ -111,7 +107,6 @@ services:
   # ---------------------------------------------------------------
   - type: web
     name: lensup-feed-service
-    runtime: java
     plan: free
     region: oregon
     branch: main
@@ -133,7 +128,6 @@ services:
   # ---------------------------------------------------------------
   - type: web
     name: lensup-reel-service
-    runtime: java
     plan: free
     region: oregon
     branch: main
@@ -155,7 +149,6 @@ services:
   # ---------------------------------------------------------------
   - type: web
     name: lensup-review-service
-    runtime: java
     plan: free
     region: oregon
     branch: main
@@ -177,7 +170,6 @@ services:
   # ---------------------------------------------------------------
   - type: web
     name: lensup-api-gateway
-    runtime: java
     plan: free
     region: oregon
     branch: main
