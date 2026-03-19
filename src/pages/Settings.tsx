@@ -39,7 +39,7 @@ import { authService } from "@/services/auth.service";
 import { UpdateProfileRequest, ChangePasswordRequest } from "@/types/auth.types";
 
 const Settings = () => {
-  const { user, isAuthenticated, isInitializing, getUserProfile } = useAuth();
+  const { user, isAuthenticated, isInitializing, getUserProfile, signOut } = useAuth();
   const [loading, setLoading] = useState(true);
   const [isSavingProfile, setIsSavingProfile] = useState(false);
   const [isChangingPassword, setIsChangingPassword] = useState(false);
@@ -232,8 +232,8 @@ const Settings = () => {
         description: "Your account has been deactivated successfully.",
       });
 
-      // Redirect to signin after deactivation
-      navigate('/signin');
+      // Use auth context's signOut to properly clear state & redirect
+      signOut();
     } catch (error: any) {
       console.error("Failed to deactivate account:", error);
       toast({
@@ -265,7 +265,7 @@ const Settings = () => {
           <div className="flex items-center justify-between">
             <Link to="/Home" className="flex items-center gap-2">
               <Camera className="h-6 w-6 text-primary" />
-              <span className="font-display text-xl font-semibold text-foreground">LensUp</span>
+              <span className="font-display text-xl font-semibold text-foreground">Snapzera</span>
             </Link>
             <Button
               onClick={() => navigate('/profile')}

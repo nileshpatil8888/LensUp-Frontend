@@ -5,7 +5,7 @@ class ReelService {
   private readonly BASE_PATH = "/api/v1/reels";
 
   /**
-   * Get reels feed
+   * Get reels feed (optionally with per-user like/save status)
    */
   async getReelsFeed(): Promise<ReelResponse[]> {
     const response = await apiClient.get(this.BASE_PATH);
@@ -35,19 +35,15 @@ class ReelService {
   /**
    * Like a reel
    */
-  async likeReel(reelId: string, userId: string): Promise<void> {
-    await apiClient.post(`${this.BASE_PATH}/${reelId}/like`, null, {
-      params: { userId }
-    });
+  async likeReel(reelId: string): Promise<void> {
+    await apiClient.post(`${this.BASE_PATH}/${reelId}/like`);
   }
 
   /**
    * Unlike a reel
    */
-  async unlikeReel(reelId: string, userId: string): Promise<void> {
-    await apiClient.delete(`${this.BASE_PATH}/${reelId}/like`, {
-      params: { userId }
-    });
+  async unlikeReel(reelId: string): Promise<void> {
+    await apiClient.delete(`${this.BASE_PATH}/${reelId}/like`);
   }
 
   /**
@@ -72,21 +68,24 @@ class ReelService {
   }
 
   /**
+   * Delete a comment (owner only)
+   */
+  async deleteComment(reelId: string, commentId: string): Promise<void> {
+    await apiClient.delete(`${this.BASE_PATH}/${reelId}/comments/${commentId}`);
+  }
+
+  /**
    * Save a reel
    */
-  async saveReel(reelId: string, userId: string): Promise<void> {
-    await apiClient.post(`${this.BASE_PATH}/${reelId}/save`, null, {
-      params: { userId }
-    });
+  async saveReel(reelId: string): Promise<void> {
+    await apiClient.post(`${this.BASE_PATH}/${reelId}/save`);
   }
 
   /**
    * Unsave a reel
    */
-  async unsaveReel(reelId: string, userId: string): Promise<void> {
-    await apiClient.delete(`${this.BASE_PATH}/${reelId}/save`, {
-      params: { userId }
-    });
+  async unsaveReel(reelId: string): Promise<void> {
+    await apiClient.delete(`${this.BASE_PATH}/${reelId}/save`);
   }
 
   /**

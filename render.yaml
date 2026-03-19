@@ -1,0 +1,244 @@
+# Render.com Infrastructure as Code
+# https://render.com/docs/blueprint-spec
+
+# =================================================================
+# DATABASE
+# =================================================================
+databases:
+  - name: lensup-postgres
+    databaseName: lensup
+    user: lensup
+    plan: free  # Free tier: 1GB storage, 90-day expiry
+    region: oregon
+    ipAllowList: []  # Allow all IPs (required for free tier)
+
+# =================================================================
+# BACKEND SERVICES (Spring Boot Microservices)
+# =================================================================
+services:
+  # ---------------------------------------------------------------
+  # Auth Service - Port 8081
+  # ---------------------------------------------------------------
+  - type: web
+    name: lensup-auth-service
+    runtime: java
+    plan: free  # Free tier: 512MB RAM, sleeps after 15min inactivity
+    region: oregon
+    branch: main
+    buildCommand: cd LensUp-Backend && ./gradlew :auth-service:build -x test
+    startCommand: java -Dserver.port=$PORT -jar LensUp-Backend/auth-service/build/libs/auth-service-0.0.1-SNAPSHOT.jar
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: lensup-postgres
+          property: connectionString
+      - key: JWT_SECRET
+        sync: false  # Set manually in Render dashboard or use secret
+      - key: SPRING_PROFILES_ACTIVE
+        value: production
+      - key: LOGGING_LEVEL_COM_LENSUP
+        value: INFO
+  
+  # ---------------------------------------------------------------
+  # User Profile Service - Port 8082
+  # ---------------------------------------------------------------
+  - type: web
+    name: lensup-user-profile-service
+    runtime: java
+    plan: free
+    region: oregon
+    branch: main
+    buildCommand: cd LensUp-Backend && ./gradlew :user-profile-service:build -x test
+    startCommand: java -Dserver.port=$PORT -jar LensUp-Backend/user-profile-service/build/libs/user-profile-service-0.0.1-SNAPSHOT.jar
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: lensup-postgres
+          property: connectionString
+      - key: JWT_SECRET
+        sync: false
+      - key: SPRING_PROFILES_ACTIVE
+        value: production
+  
+  # ---------------------------------------------------------------
+  # Photographer Service - Port 8087
+  # ---------------------------------------------------------------
+  - type: web
+    name: lensup-photographer-service
+    runtime: java
+    plan: free
+    region: oregon
+    branch: main
+    buildCommand: cd LensUp-Backend && ./gradlew :photographer-service:build -x test
+    startCommand: java -Dserver.port=$PORT -jar LensUp-Backend/photographer-service/build/libs/photographer-service-0.0.1-SNAPSHOT.jar
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: lensup-postgres
+          property: connectionString
+      - key: JWT_SECRET
+        sync: false
+      - key: SPRING_PROFILES_ACTIVE
+        value: production
+  
+  # ---------------------------------------------------------------
+  # Booking Service - Port 8083
+  # ---------------------------------------------------------------
+  - type: web
+    name: lensup-booking-service
+    runtime: java
+    plan: free
+    region: oregon
+    branch: main
+    buildCommand: cd LensUp-Backend && ./gradlew :booking-service:build -x test
+    startCommand: java -Dserver.port=$PORT -jar LensUp-Backend/booking-service/build/libs/booking-service-0.0.1-SNAPSHOT.jar
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: lensup-postgres
+          property: connectionString
+      - key: JWT_SECRET
+        sync: false
+      - key: SPRING_PROFILES_ACTIVE
+        value: production
+  
+  # ---------------------------------------------------------------
+  # Feed Service - Port 8084
+  # ---------------------------------------------------------------
+  - type: web
+    name: lensup-feed-service
+    runtime: java
+    plan: free
+    region: oregon
+    branch: main
+    buildCommand: cd LensUp-Backend && ./gradlew :feed-service:build -x test
+    startCommand: java -Dserver.port=$PORT -jar LensUp-Backend/feed-service/build/libs/feed-service-0.0.1-SNAPSHOT.jar
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: lensup-postgres
+          property: connectionString
+      - key: JWT_SECRET
+        sync: false
+      - key: SPRING_PROFILES_ACTIVE
+        value: production
+  
+  # ---------------------------------------------------------------
+  # Reel Service - Port 8085
+  # ---------------------------------------------------------------
+  - type: web
+    name: lensup-reel-service
+    runtime: java
+    plan: free
+    region: oregon
+    branch: main
+    buildCommand: cd LensUp-Backend && ./gradlew :reel-service:build -x test
+    startCommand: java -Dserver.port=$PORT -jar LensUp-Backend/reel-service/build/libs/reel-service-0.0.1-SNAPSHOT.jar
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: lensup-postgres
+          property: connectionString
+      - key: JWT_SECRET
+        sync: false
+      - key: SPRING_PROFILES_ACTIVE
+        value: production
+  
+  # ---------------------------------------------------------------
+  # Review Service - Port 8088
+  # ---------------------------------------------------------------
+  - type: web
+    name: lensup-review-service
+    runtime: java
+    plan: free
+    region: oregon
+    branch: main
+    buildCommand: cd LensUp-Backend && ./gradlew :review-service:build -x test
+    startCommand: java -Dserver.port=$PORT -jar LensUp-Backend/review-service/build/libs/review-service-0.0.1-SNAPSHOT.jar
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: lensup-postgres
+          property: connectionString
+      - key: JWT_SECRET
+        sync: false
+      - key: SPRING_PROFILES_ACTIVE
+        value: production
+  
+  # ---------------------------------------------------------------
+  # API Gateway - Port 8089 (Main Entry Point)
+  # ---------------------------------------------------------------
+  - type: web
+    name: lensup-api-gateway
+    runtime: java
+    plan: free
+    region: oregon
+    branch: main
+    buildCommand: cd LensUp-Backend && ./gradlew :api-gateway:build -x test
+    startCommand: java -Dserver.port=$PORT -jar LensUp-Backend/api-gateway/build/libs/api-gateway-0.0.1-SNAPSHOT.jar
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: lensup-postgres
+          property: connectionString
+      - key: JWT_SECRET
+        sync: false
+      - key: SPRING_PROFILES_ACTIVE
+        value: production
+      # Service URLs for routing (set to Render internal URLs)
+      - key: AUTH_SERVICE_URL
+        value: https://lensup-auth-service.onrender.com
+      - key: USER_PROFILE_SERVICE_URL
+        value: https://lensup-user-profile-service.onrender.com
+      - key: PHOTOGRAPHER_SERVICE_URL
+        value: https://lensup-photographer-service.onrender.com
+      - key: BOOKING_SERVICE_URL
+        value: https://lensup-booking-service.onrender.com
+      - key: FEED_SERVICE_URL
+        value: https://lensup-feed-service.onrender.com
+      - key: REEL_SERVICE_URL
+        value: https://lensup-reel-service.onrender.com
+      - key: REVIEW_SERVICE_URL
+        value: https://lensup-review-service.onrender.com
+      # CORS configuration for frontend
+      - key: CORS_ALLOWED_ORIGINS
+        value: https://your-app.netlify.app,http://localhost:5173
+
+# =================================================================
+# NOTES
+# =================================================================
+# 
+# FREE TIER LIMITATIONS:
+# - Database: 1GB storage, expires after 90 days (requires recreation)
+# - Web Services: 512MB RAM each, sleep after 15 minutes of inactivity
+# - Build time: Limited to 15 minutes per service
+# - Bandwidth: 100GB/month per service
+# 
+# DEPLOYMENT STEPS:
+# 1. Create account at render.com
+# 2. Connect your GitHub repository
+# 3. Create a new Blueprint using this render.yaml file
+# 4. Set JWT_SECRET in each service's environment variables (Render dashboard)
+# 5. Wait for all services to build and deploy (~20-30 minutes for initial deployment)
+# 6. Update CORS_ALLOWED_ORIGINS with your actual Netlify URL
+# 7. Test API Gateway health: https://lensup-api-gateway.onrender.com/actuator/health
+# 
+# MANUAL CONFIGURATION REQUIRED:
+# - JWT_SECRET: Generate with `openssl rand -base64 64` and add to each service
+# - CORS_ALLOWED_ORIGINS: Update with your Netlify frontend URL
+# - Service URLs in API Gateway: Verify they match your actual Render service URLs
+# 
+# MONITORING:
+# - Dashboard: https://dashboard.render.com
+# - Logs: Available per service in Render dashboard
+# - Health checks: Each service has /actuator/health endpoint
+# 
+# COST: $0/month (all services on free tier)

@@ -1,5 +1,5 @@
 import { useState, forwardRef, useEffect } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useSearchParams, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 
 import { Camera, Eye, EyeOff } from "lucide-react";
@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
+import { UserRole } from "@/types/auth.types";
 
 import RedirectOverlay from "@/components/RedirectOverlay";
 
@@ -17,12 +18,21 @@ const SignIn = forwardRef<HTMLDivElement>((_, ref) => {
   const [password, setPassword] = useState("");
   const [searchParams] = useSearchParams();
   const { toast } = useToast();
-  const { signIn, isLoading } = useAuth();
+  const { signIn, isLoading, isAuthenticated, user } = useAuth();
+  const navigate = useNavigate();
+
+  // Redirect already-authenticated users to their dashboard
+  useEffect(() => {
+    if (isAuthenticated && user) {
+      const dest = user.role === UserRole.PHOTOGRAPHER ? '/photographer-dashboard' : '/bookings';
+      navigate(dest, { replace: true });
+    }
+  }, [isAuthenticated, user, navigate]);
 
   // Check if redirected due to expired token
   useEffect(() => {
     const reason = searchParams.get('reason');
-    if (reason === 'expired') {
+    if (reason === 'expired' || reason === 'unauthorized') {
       toast({
         title: "Session Expired",
         description: "Your session has expired. Please sign in again.",
@@ -97,7 +107,11 @@ const SignIn = forwardRef<HTMLDivElement>((_, ref) => {
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <Label className="font-body text-foreground">Password</Label>
-                <button type="button" className="font-body text-xs text-primary hover:underline">
+                <button 
+                  type="button" 
+                  className="font-body text-xs text-primary hover:underline"
+                  onClick={() => toast({ title: 'Password reset coming soon', description: 'Contact support at help@lensup.com for now.' })}
+                >
                   Forgot password?
                 </button>
               </div>

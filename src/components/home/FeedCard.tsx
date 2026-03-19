@@ -12,10 +12,17 @@ import {
   ChevronRight,
   User,
   ExternalLink,
+  IndianRupee,
 } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
+import { useAuth } from '@/contexts/AuthContext';
+import { useToast } from '@/hooks/use-toast';
+import feedService from '@/services/feed.service';
+import reelService from '@/services/reel.service';
 import type { FeedItem } from '@/hooks/useHomeFeed';
+import type { FeedResponse } from '@/types/feed.types';
+import type { ReelResponse } from '@/types/reel.types';
 
 /* ────────────────────────────────────────────────────────────────────────── */
 /*  Feed Card — single masonry item with hover overlay                       */
@@ -36,9 +43,13 @@ function pickAspect(id: string) {
 
 export const FeedCard = memo(function FeedCard({ item, onOpenLightbox }: FeedCardProps) {
   const navigate = useNavigate();
+  const { user, isAuthenticated } = useAuth();
+  const { toast } = useToast();
   const [loaded, setLoaded] = useState(false);
   const [liked, setLiked] = useState(item.isLiked ?? false);
   const [saved, setSaved] = useState(item.isSaved ?? false);
+  const [likes, setLikes] = useState(item.likes);
+  const likeInFlight = useRef(false);
   const imgRef = useRef<HTMLImageElement>(null);
   const aspect = pickAspect(item.id);
 
@@ -55,14 +66,69 @@ export const FeedCard = memo(function FeedCard({ item, onOpenLightbox }: FeedCar
     navigate(`/profile/${item.authorId}`);
   };
 
-  const toggleLike = (e: React.MouseEvent) => {
+  const toggleLike = async (e: React.MouseEvent) => {
     e.stopPropagation();
-    setLiked((v) => !v);
+    if (!isAuthenticated || !user) {
+      toast({ title: 'Please sign in to like posts', variant: 'destructive' });
+      navigate('/signin');
+      return;
+    }
+    if (likeInFlight.current) return;
+    likeInFlight.current = true;
+
+    const prevLiked = liked;
+    const prevLikes = likes;
+    const newLiked = !liked;
+    setLiked(newLiked);
+    setLikes(newLiked ? prevLikes + 1 : Math.max(0, prevLikes - 1));
+
+    try {
+      if (item.type === 'post') {
+        const postId = (item._raw as FeedResponse).postId;
+        if (newLiked) await feedService.likePost(postId);
+        else await feedService.unlikePost(postId);
+      } else {
+        const reelId = (item._raw as ReelResponse).id;
+        if (newLiked) await reelService.likeReel(reelId);
+        else await reelService.unlikeReel(reelId);
+      }
+    } catch {
+      setLiked(prevLiked);
+      setLikes(prevLikes);
+    } finally {
+      setTimeout(() => { likeInFlight.current = false; }, 500);
+    }
   };
 
-  const toggleSave = (e: React.MouseEvent) => {
+  const toggleSave = async (e: React.MouseEvent) => {
     e.stopPropagation();
-    setSaved((v) => !v);
+    if (!isAuthenticated || !user) {
+      toast({ title: 'Please sign in to save posts', variant: 'destructive' });
+      navigate('/signin');
+      return;
+    }
+
+    const prevSaved = saved;
+    const newSaved = !saved;
+    setSaved(newSaved);
+
+    try {
+      if (item.type === 'post') {
+        const postId = (item._raw as FeedResponse).postId;
+        if (newSaved) await feedService.bookmarkPost(postId);
+        else await feedService.unbookmarkPost(postId);
+      } else {
+        const reelId = (item._raw as ReelResponse).id;
+        if (newSaved) await reelService.saveReel(reelId);
+        else await reelService.unsaveReel(reelId);
+      }
+      toast({ title: newSaved ? 'Saved!' : 'Removed from saved' });
+    } catch (err: any) {
+      if (err?.response?.status !== 409) {
+        setSaved(prevSaved);
+        toast({ title: 'Failed to update', variant: 'destructive' });
+      }
+    }
   };
 
   const formatCount = (n: number) => {
@@ -112,6 +178,16 @@ export const FeedCard = memo(function FeedCard({ item, onOpenLightbox }: FeedCar
             </div>
           )}
 
+          {/* Price badge */}
+          {item.price != null && item.price > 0 && (
+            <div className="absolute top-3 left-3 flex items-center gap-0.5 rounded-full bg-black/60 px-2.5 py-1 backdrop-blur-sm">
+              <IndianRupee className="h-3 w-3 text-white" />
+              <span className="font-body text-[10px] font-semibold text-white">
+                {item.price >= 1000 ? `${(item.price / 1000).toFixed(item.price % 1000 === 0 ? 0 : 1)}K` : item.price}
+              </span>
+            </div>
+          )}
+
           {/* Hover overlay */}
           <div className="absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-black/70 via-black/20 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100">
             {/* Quick stats */}
@@ -126,7 +202,7 @@ export const FeedCard = memo(function FeedCard({ item, onOpenLightbox }: FeedCar
                     liked && 'fill-red-500 text-red-500'
                   )}
                 />
-                <span className="font-body text-xs font-medium">{formatCount(item.likes + (liked && !item.isLiked ? 1 : 0))}</span>
+                <span className="font-body text-xs font-medium">{formatCount(likes)}</span>
               </button>
 
               <div className="flex items-center gap-1 text-white/90">
@@ -197,8 +273,12 @@ interface LightboxProps {
 
 export function Lightbox({ item, items, onClose, onNavigate }: LightboxProps) {
   const navigate = useNavigate();
+  const { user, isAuthenticated } = useAuth();
+  const { toast } = useToast();
   const [liked, setLiked] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [likes, setLikes] = useState(0);
+  const likeInFlight = useRef(false);
 
   const currentIndex = item ? items.findIndex((i) => i.id === item.id) : -1;
   const hasPrev = currentIndex > 0;
@@ -209,8 +289,75 @@ export function Lightbox({ item, items, onClose, onNavigate }: LightboxProps) {
     if (item) {
       setLiked(item.isLiked ?? false);
       setSaved(item.isSaved ?? false);
+      setLikes(item.likes);
     }
   }, [item]);
+
+  const handleLightboxLike = async () => {
+    if (!isAuthenticated || !user) {
+      toast({ title: 'Please sign in to like posts', variant: 'destructive' });
+      onClose();
+      navigate('/signin');
+      return;
+    }
+    if (!item || likeInFlight.current) return;
+    likeInFlight.current = true;
+
+    const prevLiked = liked;
+    const prevLikes = likes;
+    const newLiked = !liked;
+    setLiked(newLiked);
+    setLikes(newLiked ? prevLikes + 1 : Math.max(0, prevLikes - 1));
+
+    try {
+      if (item.type === 'post') {
+        const postId = (item._raw as FeedResponse).postId;
+        if (newLiked) await feedService.likePost(postId);
+        else await feedService.unlikePost(postId);
+      } else {
+        const reelId = (item._raw as ReelResponse).id;
+        if (newLiked) await reelService.likeReel(reelId);
+        else await reelService.unlikeReel(reelId);
+      }
+    } catch {
+      setLiked(prevLiked);
+      setLikes(prevLikes);
+    } finally {
+      setTimeout(() => { likeInFlight.current = false; }, 500);
+    }
+  };
+
+  const handleLightboxSave = async () => {
+    if (!isAuthenticated || !user) {
+      toast({ title: 'Please sign in to save posts', variant: 'destructive' });
+      onClose();
+      navigate('/signin');
+      return;
+    }
+    if (!item) return;
+
+    const prevSaved = saved;
+    const newSaved = !saved;
+    setSaved(newSaved);
+
+    try {
+      if (item.type === 'post') {
+        const postId = (item._raw as FeedResponse).postId;
+        if (newSaved) await feedService.bookmarkPost(postId);
+        else await feedService.unbookmarkPost(postId);
+      } else {
+        const reelId = (item._raw as ReelResponse).id;
+        if (newSaved) await reelService.saveReel(reelId);
+        else await reelService.unsaveReel(reelId);
+      }
+      toast({ title: newSaved ? 'Saved!' : 'Removed from saved' });
+    } catch (err: any) {
+      if (err?.response?.status !== 409) {
+        setSaved(prevSaved);
+        toast({ title: 'Failed to update', variant: 'destructive' });
+      }
+    }
+  };
 
   const handleKeyDown = useCallback(
     (e: KeyboardEvent) => {
@@ -343,7 +490,7 @@ export function Lightbox({ item, items, onClose, onNavigate }: LightboxProps) {
               <div className="border-t border-border p-4">
                 <div className="flex items-center gap-4">
                   <button
-                    onClick={() => setLiked(!liked)}
+                    onClick={handleLightboxLike}
                     className="flex items-center gap-1.5 text-foreground/70 hover:text-foreground transition-colors"
                   >
                     <Heart
@@ -352,7 +499,7 @@ export function Lightbox({ item, items, onClose, onNavigate }: LightboxProps) {
                         liked && 'fill-red-500 text-red-500'
                       )}
                     />
-                    <span className="font-body text-sm">{formatCount(item.likes)}</span>
+                    <span className="font-body text-sm">{formatCount(likes)}</span>
                   </button>
 
                   <div className="flex items-center gap-1.5 text-foreground/70">
@@ -368,7 +515,7 @@ export function Lightbox({ item, items, onClose, onNavigate }: LightboxProps) {
                   )}
 
                   <button
-                    onClick={() => setSaved(!saved)}
+                    onClick={handleLightboxSave}
                     className="ml-auto text-foreground/70 hover:text-foreground transition-colors"
                   >
                     <Bookmark className={cn('h-5 w-5 transition-all', saved && 'fill-foreground')} />

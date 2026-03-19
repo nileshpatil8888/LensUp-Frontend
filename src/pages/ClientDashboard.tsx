@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Calendar, MapPin, MessageCircle, Star, Clock, Loader2, XCircle, CheckCircle, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -8,6 +8,7 @@ import { useToast } from "@/hooks/use-toast";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import bookingService from "@/services/booking.service";
+import { reviewService } from "@/services/review.service";
 import { BookingResponse, BookingStatus } from "@/types/booking.types";
 
 const statusStyles = {
@@ -23,6 +24,13 @@ const Bookings = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const { toast } = useToast();
+  const navigate = useNavigate();
+
+  // Review dialog state
+  const [reviewBooking, setReviewBooking] = useState<BookingResponse | null>(null);
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewComment, setReviewComment] = useState("");
+  const [submittingReview, setSubmittingReview] = useState(false);
 
   useEffect(() => {
     fetchBookings();
@@ -57,7 +65,11 @@ const Bookings = () => {
     }
   };
 
+  const [cancellingId, setCancellingId] = useState<string | null>(null);
+
   const handleCancelBooking = async (bookingId: string) => {
+    if (cancellingId) return; // prevent double-click
+    setCancellingId(bookingId);
     try {
       await bookingService.cancelBooking(bookingId);
       toast({
@@ -72,6 +84,8 @@ const Bookings = () => {
         description: "Failed to cancel booking. Please try again.",
         variant: "destructive"
       });
+    } finally {
+      setCancellingId(null);
     }
   };
 
@@ -219,6 +233,10 @@ const Bookings = () => {
                             size="sm" 
                             variant="outline" 
                             className="border-border font-body text-xs text-foreground"
+                            onClick={() => {
+                              toast({ title: 'Messaging coming soon', description: 'Use booking requests to connect with photographers for now.' });
+                              navigate('/messages');
+                            }}
                           >
                             <MessageCircle className="mr-1 h-3 w-3" /> Message
                           </Button>
@@ -227,6 +245,11 @@ const Bookings = () => {
                               size="sm" 
                               variant="outline" 
                               className="border-border font-body text-xs text-foreground"
+                              onClick={() => {
+                                setReviewBooking(booking);
+                                setReviewRating(5);
+                                setReviewComment("");
+                              }}
                             >
                               <Star className="mr-1 h-3 w-3" /> Review
                             </Button>
@@ -236,8 +259,10 @@ const Bookings = () => {
                               size="sm" 
                               variant="destructive"
                               onClick={() => handleCancelBooking(booking.id)}
+                              disabled={cancellingId === booking.id}
                               className="font-body text-xs"
                             >
+                              {cancellingId === booking.id ? <Loader2 className="mr-1 h-3 w-3 animate-spin" /> : null}
                               Cancel
                             </Button>
                           )}
@@ -263,6 +288,93 @@ const Bookings = () => {
           )}
         </div>
       </section>
+
+      {/* Review Dialog */}
+      {reviewBooking && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 backdrop-blur-sm">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="w-full max-w-md mx-4 rounded-xl border border-border bg-card p-6 shadow-lg"
+          >
+            <h3 className="font-display text-lg font-bold text-foreground">Leave a Review</h3>
+            <p className="mt-1 font-body text-xs text-muted-foreground">
+              For booking: {reviewBooking.serviceType} — {reviewBooking.id.slice(0, 8)}
+            </p>
+
+            {/* Star rating */}
+            <div className="mt-4 flex items-center gap-1">
+              {[1, 2, 3, 4, 5].map((star) => (
+                <button
+                  key={star}
+                  onClick={() => setReviewRating(star)}
+                  className="transition-transform hover:scale-110"
+                >
+                  <Star
+                    className={`h-7 w-7 ${
+                      star <= reviewRating ? "fill-yellow-400 text-yellow-400" : "text-muted-foreground"
+                    }`}
+                  />
+                </button>
+              ))}
+              <span className="ml-2 font-body text-sm text-muted-foreground">{reviewRating}/5</span>
+            </div>
+
+            {/* Comment */}
+            <textarea
+              value={reviewComment}
+              onChange={(e) => setReviewComment(e.target.value.slice(0, 500))}
+              placeholder="Share your experience (optional)..."
+              className="mt-4 w-full rounded-lg border border-border bg-background p-3 font-body text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary resize-none"
+              rows={3}
+              maxLength={500}
+            />
+            <p className="mt-1 text-right font-body text-[10px] text-muted-foreground">{reviewComment.length}/500</p>
+
+            <div className="mt-4 flex justify-end gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setReviewBooking(null)}
+                disabled={submittingReview}
+                className="font-body text-xs"
+              >
+                Cancel
+              </Button>
+              <Button
+                size="sm"
+                disabled={submittingReview}
+                className="bg-gradient-warm font-body text-xs text-primary-foreground"
+                onClick={async () => {
+                  if (!reviewBooking.photographerId) {
+                    toast({ title: 'Error', description: 'Photographer information missing for this booking.', variant: 'destructive' });
+                    return;
+                  }
+                  setSubmittingReview(true);
+                  try {
+                    await reviewService.createReview({
+                      photographerId: reviewBooking.photographerId,
+                      rating: reviewRating,
+                      comment: reviewComment.trim() || undefined,
+                      bookingId: reviewBooking.id,
+                    });
+                    toast({ title: 'Review submitted!', description: 'Thank you for your feedback.' });
+                    setReviewBooking(null);
+                  } catch (err: any) {
+                    const msg = err?.response?.data?.message || 'Failed to submit review. Please try again.';
+                    toast({ title: 'Error', description: msg, variant: 'destructive' });
+                  } finally {
+                    setSubmittingReview(false);
+                  }
+                }}
+              >
+                {submittingReview ? <Loader2 className="mr-1 h-3 w-3 animate-spin" /> : <Star className="mr-1 h-3 w-3" />}
+                Submit Review
+              </Button>
+            </div>
+          </motion.div>
+        </div>
+      )}
 
       <Footer />
     </div>

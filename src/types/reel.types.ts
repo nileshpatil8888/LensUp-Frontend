@@ -4,7 +4,7 @@ export interface ReelResponse {
   id: string; // UUID
   mediaUrl: string;
   caption?: string;
-  photographerId: string; // UUID
+  photographerId?: string; // UUID
   photographerName: string;
   photographerProfilePic?: string;
   audioName?: string;
@@ -13,6 +13,9 @@ export interface ReelResponse {
   shareCount: number;
   saveCount: number;
   viewCount: number;
+  createdAt?: string;
+  isLiked?: boolean;
+  isSaved?: boolean;
 }
 
 export interface CreateReelRequest {
@@ -25,7 +28,7 @@ export interface CreateReelRequest {
 }
 
 export interface CommentRequest {
-  userId: string; // UUID
+  userId?: string; // optional — server derives from JWT
   username: string;
   comment: string;
 }

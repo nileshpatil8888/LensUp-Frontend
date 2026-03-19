@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import ShutterToggle from "@/components/ShutterToggle";
+import NotificationBell from "@/components/NotificationBell";
 import { useAuth } from "@/contexts/AuthContext";
 import { UserRole } from "@/types/auth.types";
 import { profilePhotoService } from "@/services/profile-photo.service";
@@ -61,7 +62,7 @@ const Navbar = () => {
 
   return <nav className="fixed top-0 left-0 right-0 z-50 border-b border-border/50 bg-background/80 backdrop-blur-xl">
       <div className="container h-16 flex items-center justify-between">
-        <Link to="/Home" className="flex items-center gap-2">
+        <Link to="/" className="flex items-center gap-2">
           <Camera className="h-6 w-6 text-primary" />
           <span className="font-display tracking-tight text-foreground text-2xl font-extrabold text-justify">
             Snapzera
@@ -80,6 +81,9 @@ const Navbar = () => {
               );
             })}
           <ShutterToggle />
+          
+          {/* Notification Bell */}
+          {isAuthenticated && user && <NotificationBell />}
           
           {/* Auth Section — Profile Photo Dropdown */}
           {isAuthenticated && user ? (

@@ -10,7 +10,7 @@ import { FeedSkeleton } from './FeedSkeleton';
 /*  Discovery Feed — masonry grid with infinite scroll + lightbox           */
 /* ────────────────────────────────────────────────────────────────────────── */
 
-export function DiscoveryFeed() {
+export function DiscoveryFeed({ category, search }: { category?: string; search?: string }) {
   const {
     data,
     isLoading,
@@ -19,7 +19,7 @@ export function DiscoveryFeed() {
     hasNextPage,
     isFetchingNextPage,
     refetch,
-  } = useHomeFeed();
+  } = useHomeFeed(category, search);
 
   const [lightboxItem, setLightboxItem] = useState<FeedItem | null>(null);
 

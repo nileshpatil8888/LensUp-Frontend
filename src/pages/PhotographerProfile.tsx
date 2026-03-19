@@ -1,40 +1,103 @@
-import React, { useState, useEffect } from "react";
-import { useParams, Link } from "react-router-dom";
+import React, { useState, useEffect, useRef } from "react";
+import { useParams, Link, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { ArrowLeft, MapPin, Star, Camera, MessageCircle, Calendar, UserPlus, UserCheck, Users, Handshake, Loader2, ImageOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/contexts/AuthContext";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import AvailabilityCalendar from "@/components/AvailabilityCalendar";
 import photographerService from "@/services/photographer.service";
 import { reviewService } from "@/services/review.service";
+import { userProfileService } from "@/services/user-profile.service";
 import feedService from "@/services/feed.service";
 import { PhotographerCardResponse, Category } from "@/types/photographer.types";
 import type { Review } from "@/types/review.types";
 import type { FeedResponse } from "@/types/feed.types";
 
-const FollowButton = React.forwardRef<HTMLDivElement>((_, ref) => {
+const FollowButton = ({ photographerId }: { photographerId: string }) => {
   const [following, setFollowing] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [initialLoading, setInitialLoading] = useState(true);
+  const { user, isAuthenticated } = useAuth();
+  const { toast } = useToast();
+  const navigate = useNavigate();
+
+  // Load initial follow status from API
+  useEffect(() => {
+    if (!isAuthenticated || !user) {
+      setInitialLoading(false);
+      return;
+    }
+    const userId = String(user.userId);
+    // Check if current user is in the photographer's followers
+    userProfileService.getFollowers(photographerId)
+      .then((followers) => {
+        const isFollowing = followers.some(
+          (f) => String(f.id) === userId || f.email === user.email
+        );
+        setFollowing(isFollowing);
+      })
+      .catch(() => { /* silently default to not following */ })
+      .finally(() => setInitialLoading(false));
+  }, [photographerId, user, isAuthenticated]);
+
+  // Don't render follow button on own profile
+  if (isAuthenticated && user && String(user.userId) === photographerId) {
+    return null;
+  }
+
+  const handleFollow = async () => {
+    if (!isAuthenticated || !user) {
+      toast({ title: 'Sign in to follow photographers', variant: 'destructive' });
+      navigate('/signin', { state: { from: `/photographer/${photographerId}` } });
+      return;
+    }
+    if (loading) return;
+    setLoading(true);
+    const newState = !following;
+    setFollowing(newState); // optimistic
+    try {
+      if (newState) {
+        await userProfileService.followUser(photographerId);
+      } else {
+        await userProfileService.unfollowUser(photographerId);
+      }
+    } catch {
+      setFollowing(!newState); // revert on error
+      toast({ title: 'Error', description: `Failed to ${newState ? 'follow' : 'unfollow'}`, variant: 'destructive' });
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
-    <div ref={ref}>
-      <Button
-        onClick={() => setFollowing(!following)}
-        className={`w-full font-body font-medium ${
-          following
-            ? "bg-secondary text-foreground hover:bg-secondary/80"
-            : "bg-primary text-primary-foreground hover:opacity-90"
-        }`}
-      >
-        {following ? <><UserCheck className="mr-2 h-4 w-4" /> Following</> : <><UserPlus className="mr-2 h-4 w-4" /> Follow</>}
-      </Button>
-    </div>
+    <Button
+      onClick={handleFollow}
+      disabled={loading || initialLoading}
+      className={`w-full font-body font-medium ${
+        following
+          ? "bg-secondary text-foreground hover:bg-secondary/80"
+          : "bg-primary text-primary-foreground hover:opacity-90"
+      }`}
+    >
+      {initialLoading ? (
+        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+      ) : following ? (
+        <><UserCheck className="mr-2 h-4 w-4" /> Following</>
+      ) : (
+        <><UserPlus className="mr-2 h-4 w-4" /> Follow</>
+      )}
+    </Button>
   );
-});
-FollowButton.displayName = "FollowButton";
+};
 
 const PhotographerProfile = () => {
   const { id } = useParams();
+  const navigate = useNavigate();
+  const { toast } = useToast();
   const [photographer, setPhotographer] = useState<PhotographerCardResponse | null>(null);
   const [reviews, setReviews] = useState<Review[]>([]);
   const [portfolioPosts, setPortfolioPosts] = useState<FeedResponse[]>([]);
@@ -70,17 +133,21 @@ const PhotographerProfile = () => {
       .finally(() => setReviewsLoading(false));
   }, [id]);
 
-  // Fetch portfolio posts dynamically
+  // Fetch portfolio posts — use the photographer's email to find their feed posts
   useEffect(() => {
     if (!id) return;
     setPortfolioLoading(true);
-    // Try to get feed posts — uses photographer ID as user ID lookup (best effort)
-    feedService.getFeed()
-      .then((allPosts) => {
-        // Filter posts that might belong to this photographer (by name match as fallback)
-        // Since there's no direct photographer→userId mapping, show all posts for now
-        setPortfolioPosts(allPosts.slice(0, 8));
+    // Get the photographer's user profile to access their email,
+    // then use the email-based lookup to find their feed posts
+    // (this bridges the UUID→Long ID gap between services)
+    userProfileService.getUserProfile(id)
+      .then((profile) => {
+        if (profile.email) {
+          return feedService.getUserPostsByEmail(profile.email);
+        }
+        return Promise.resolve([]);
       })
+      .then((posts) => setPortfolioPosts(posts.slice(0, 8)))
       .catch(() => setPortfolioPosts([]))
       .finally(() => setPortfolioLoading(false));
   }, [id]);
@@ -191,14 +258,21 @@ const PhotographerProfile = () => {
                         Book Now
                       </Button>
                     </Link>
-                    <FollowButton />
+                    <FollowButton photographerId={photographer.id} />
                     <Link to={`/collab/${photographer.id}`}>
                       <Button variant="outline" className="w-full border-border font-body text-foreground hover:bg-secondary">
                         <Handshake className="mr-2 h-4 w-4" />
                         Collab Request
                       </Button>
                     </Link>
-                    <Button variant="outline" className="border-border font-body text-foreground hover:bg-secondary">
+                    <Button 
+                      variant="outline" 
+                      className="border-border font-body text-foreground hover:bg-secondary"
+                      onClick={() => {
+                        toast({ title: 'Messaging coming soon', description: 'Use booking or collab requests to connect.' });
+                        navigate(`/messages?chat=${photographer.id}`);
+                      }}
+                    >
                       <MessageCircle className="mr-2 h-4 w-4" />
                       Send Message
                     </Button>

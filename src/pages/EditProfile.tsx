@@ -156,7 +156,7 @@ const EditProfile = () => {
           <div className="flex items-center justify-between">
             <Link to="/Home" className="flex items-center gap-2">
               <Camera className="h-6 w-6 text-primary" />
-              <span className="font-display text-xl font-semibold text-foreground">LensUp</span>
+              <span className="font-display text-xl font-semibold text-foreground">Snapzera</span>
             </Link>
             <Button
               onClick={handleCancel}

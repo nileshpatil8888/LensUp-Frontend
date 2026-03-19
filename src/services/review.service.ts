@@ -42,4 +42,10 @@ export const reviewService = {
   deleteReview: async (reviewId: string): Promise<void> => {
     await apiClient.delete(`/api/reviews/${reviewId}`);
   },
+
+  // Get featured reviews for homepage testimonials
+  getFeaturedReviews: async (limit: number = 6): Promise<Review[]> => {
+    const response = await apiClient.get<Review[]>('/api/reviews/featured', { params: { limit } });
+    return response.data;
+  },
 };

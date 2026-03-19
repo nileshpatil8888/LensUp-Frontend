@@ -34,6 +34,7 @@ export interface StatsResponse {
   averageRating: number;
   totalPhotographers: number;
   totalBookings: number;
+  totalUsers: number;
 }
 
 export interface PaginatedPhotographersResponse {

@@ -1,7 +1,8 @@
-import { useInfiniteQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import feedService from '@/services/feed.service';
 import reelService from '@/services/reel.service';
-import type { FeedResponse } from '@/types/feed.types';
+import { useAuth } from '@/contexts/AuthContext';
+import type { FeedResponse, PaginatedFeedResponse } from '@/types/feed.types';
 import type { ReelResponse } from '@/types/reel.types';
 
 /* ────────────────────────────────────────────────────────────────────────── */
@@ -16,6 +17,7 @@ export interface FeedItem {
   type: FeedItemType;
   mediaUrl: string;
   caption?: string;
+  category?: string;
   /** Photographer / poster identity */
   authorId: string;
   authorName: string;
@@ -26,6 +28,8 @@ export interface FeedItem {
   createdAt: string;
   isLiked?: boolean;
   isSaved?: boolean;
+  /** Price for photography services (posts only) */
+  price?: number;
   /** Original raw objects for downstream interactions */
   _raw: FeedResponse | ReelResponse;
 }
@@ -48,6 +52,7 @@ function normalisePost(p: FeedResponse): FeedItem {
     type: 'post',
     mediaUrl: sizedUrl(p.imageUrl),
     caption: p.caption,
+    category: p.category,
     authorId: String(p.user.id),
     authorName: p.user.name || `Photographer ${p.user.id}`,
     authorAvatar: p.user.profileImage,
@@ -56,6 +61,7 @@ function normalisePost(p: FeedResponse): FeedItem {
     createdAt: p.createdAt,
     isLiked: p.isLiked,
     isSaved: p.isBookmarked,
+    price: p.price ?? undefined,
     _raw: p,
   };
 }
@@ -72,71 +78,94 @@ function normaliseReel(r: ReelResponse): FeedItem {
     likes: r.likeCount,
     comments: r.commentCount,
     views: r.viewCount,
-    createdAt: '',
+    createdAt: r.createdAt || '',
     isLiked: false,
     isSaved: false,
     _raw: r,
   };
 }
 
-/* ── Shuffle (Fisher-Yates) ── */
+/* ── Stable deterministic shuffle (seeded by item id) ── */
 
-function shuffle<T>(arr: T[]): T[] {
-  const a = [...arr];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
+function stableSort(items: FeedItem[]): FeedItem[] {
+  return [...items].sort((a, b) => {
+    let ha = 0, hb = 0;
+    for (let i = 0; i < a.id.length; i++) ha = ((ha << 5) - ha + a.id.charCodeAt(i)) | 0;
+    for (let i = 0; i < b.id.length; i++) hb = ((hb << 5) - hb + b.id.charCodeAt(i)) | 0;
+    return ha - hb;
+  });
 }
 
 /* ── Constants ── */
 
-const PAGE_SIZE = 40;
+const POSTS_PER_PAGE = 30;  // server-side page size for posts
+const REELS_PER_PAGE = 10;  // how many reels to mix into each page
+const PAGE_SIZE = POSTS_PER_PAGE + REELS_PER_PAGE; // combined items per virtual page
 
 /* ── Hook ── */
 
-// Module-level cache so shuffle stays stable across paginated calls
-let _cachedItems: FeedItem[] | null = null;
-let _cacheTimestamp = 0;
-const CACHE_TTL = 2 * 60 * 1000; // 2 min
+export function useHomeFeed(category?: string, search?: string) {
+  const { user } = useAuth();
 
-async function fetchAllItems(): Promise<FeedItem[]> {
-  const now = Date.now();
-  if (_cachedItems && now - _cacheTimestamp < CACHE_TTL) return _cachedItems;
+  // Pre-fetch all reels once (they have denormalized counts, no N+1, ~1200 items)
+  const { data: allReels } = useQuery({
+    queryKey: ['reels-all'],
+    queryFn: () => reelService.getReelsFeed().catch(() => [] as ReelResponse[]),
+    staleTime: 3 * 60 * 1000,
+    refetchOnWindowFocus: false,
+  });
 
-  const [posts, reels] = await Promise.all([
-    feedService.getFeed().catch(() => [] as FeedResponse[]),
-    reelService.getReelsFeed().catch(() => [] as ReelResponse[]),
-  ]);
+  const normalisedReels = (allReels || []).map(normaliseReel);
 
-  const normalisedPosts = posts.map(normalisePost);
-  const normalisedReels = reels.map(normaliseReel);
-
-  _cachedItems = shuffle([...normalisedPosts, ...normalisedReels]);
-  _cacheTimestamp = now;
-  return _cachedItems;
-}
-
-export function useHomeFeed() {
   return useInfiniteQuery({
-    queryKey: ['home-discovery-feed'],
+    queryKey: ['home-discovery-feed', user?.userId, category, search],
     queryFn: async ({ pageParam = 0 }) => {
-      const all = await fetchAllItems();
+      // Fetch a page of posts from the server (true pagination)
+      const postPage: PaginatedFeedResponse = await feedService
+        .getFeedPage(pageParam, POSTS_PER_PAGE, category, search)
+        .catch(() => ({
+          content: [],
+          page: pageParam,
+          size: POSTS_PER_PAGE,
+          totalElements: 0,
+          totalPages: 0,
+          last: true,
+          first: pageParam === 0,
+        }));
 
-      const start = pageParam * PAGE_SIZE;
-      const page = all.slice(start, start + PAGE_SIZE);
-      const hasMore = start + PAGE_SIZE < all.length;
+      // Normalise posts
+      const normalisedPosts = postPage.content.map(normalisePost);
+
+      // Pick a slice of reels to interleave into this page (skip when filtering by category or searching)
+      const reelStart = pageParam * REELS_PER_PAGE;
+      const reelSlice = (category || search) ? [] : normalisedReels.slice(reelStart, reelStart + REELS_PER_PAGE);
+
+      // Combine and sort for natural mixing
+      const combined = stableSort([...normalisedPosts, ...reelSlice]);
+
+      // Deduplicate by id (safety net)
+      const seen = new Set<string>();
+      const items: FeedItem[] = [];
+      for (const item of combined) {
+        if (!seen.has(item.id)) {
+          seen.add(item.id);
+          items.push(item);
+        }
+      }
+
+      const hasMorePosts = !postPage.last;
+      const hasMoreReels = reelStart + REELS_PER_PAGE < normalisedReels.length;
 
       return {
-        items: page,
-        nextPage: hasMore ? pageParam + 1 : undefined,
-        totalItems: all.length,
+        items,
+        nextPage: (hasMorePosts || hasMoreReels) ? pageParam + 1 : undefined,
+        totalItems: postPage.totalElements + normalisedReels.length,
       };
     },
     getNextPageParam: (lastPage) => lastPage.nextPage,
     initialPageParam: 0,
     staleTime: 2 * 60 * 1000,
     refetchOnWindowFocus: false,
+    enabled: allReels !== undefined, // wait for reels to load first
   });
 }

@@ -64,6 +64,20 @@ export function useUserPosts(userId: number | undefined) {
   });
 }
 
+/**
+ * Fetch user posts by email — bridges UUID↔Long ID gap between services.
+ * Use this when you have a user_profile (UUID id) but need feed posts (Long user id).
+ */
+export function useUserPostsByEmail(email: string | undefined) {
+  return useQuery<FeedResponse[]>({
+    queryKey: ['posts', 'user-email', email],
+    queryFn: () => feedService.getUserPostsByEmail(email!),
+    enabled: !!email,
+    staleTime: 1000 * 60 * 2,
+    retry: 1,
+  });
+}
+
 // ─── User Reels ──────────────────────────────────────────────────────────────
 
 export function useUserReels(photographerId: string | undefined) {
@@ -83,8 +97,8 @@ export function useFollowUser() {
   const { toast } = useToast();
 
   return useMutation({
-    mutationFn: ({ userId, followerId }: { userId: string; followerId: string }) =>
-      userProfileService.followUser(userId, followerId),
+    mutationFn: ({ userId }: { userId: string }) =>
+      userProfileService.followUser(userId),
     onSuccess: (_, { userId }) => {
       queryClient.invalidateQueries({ queryKey: ['profile', userId] });
       queryClient.invalidateQueries({ queryKey: ['profile', 'me'] });
@@ -101,8 +115,8 @@ export function useUnfollowUser() {
   const { toast } = useToast();
 
   return useMutation({
-    mutationFn: ({ userId, followerId }: { userId: string; followerId: string }) =>
-      userProfileService.unfollowUser(userId, followerId),
+    mutationFn: ({ userId }: { userId: string }) =>
+      userProfileService.unfollowUser(userId),
     onSuccess: (_, { userId }) => {
       queryClient.invalidateQueries({ queryKey: ['profile', userId] });
       queryClient.invalidateQueries({ queryKey: ['profile', 'me'] });

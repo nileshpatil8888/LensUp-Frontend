@@ -1,30 +1,50 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
+import { useInfiniteQuery } from "@tanstack/react-query";
 import { motion, AnimatePresence } from "framer-motion";
 import { Link, useNavigate } from "react-router-dom";
 import {
   Heart, MessageCircle, Bookmark, Send, MapPin, MoreHorizontal,
   Calendar, UserPlus, TrendingUp, Film, Sparkles, Loader2, XCircle,
+  ImageOff, Trash2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
 import Navbar from "@/components/Navbar";
 import { CreatePostModal } from "@/components/CreatePostModal";
 import feedService from "@/services/feed.service";
-import { FeedResponse } from "@/types/feed.types";
+import { notificationService } from "@/services/notification.service";
+import { NotificationType } from "@/types/notification.types";
+import { useMyProfile } from "@/hooks/useProfile";
+import { FeedResponse, CommentResponse } from "@/types/feed.types";
 
 interface FeedPostCardProps {
   post: FeedResponse;
-  onLikeToggle: (postId: string, currentlyLiked: boolean) => void;
+  onLikeToggle: (postId: number, currentlyLiked: boolean) => Promise<void>;
   isAuthenticated: boolean;
+  currentUserId?: number;
+  myProfileId?: string;
+  myName?: string;
+  myAvatar?: string;
+  myEmail?: string;
 }
 
 const FeedPostCard = React.forwardRef<HTMLDivElement, FeedPostCardProps>(
-  ({ post, onLikeToggle, isAuthenticated }, ref) => {
-  const [liked, setLiked] = useState(false);
-  const [saved, setSaved] = useState(false);
+  ({ post, onLikeToggle, isAuthenticated, currentUserId, myProfileId, myName, myAvatar, myEmail }, ref) => {
+  const [liked, setLiked] = useState(post.isLiked || false);
+  const [saved, setSaved] = useState(post.isBookmarked || false);
   const [likes, setLikes] = useState(post.likes);
+  const [imgError, setImgError] = useState(false);
+  const [showComments, setShowComments] = useState(false);
+  const [comments, setComments] = useState<CommentResponse[]>([]);
+  const [commentsLoading, setCommentsLoading] = useState(false);
+  const [commentText, setCommentText] = useState("");
+  const [commentCount, setCommentCount] = useState(post.comments);
+  const [submittingComment, setSubmittingComment] = useState(false);
+  const likeInFlight = useRef(false);
+  const shareInFlight = useRef(false);
   const navigate = useNavigate();
   const { toast } = useToast();
 
@@ -36,19 +56,91 @@ const FeedPostCard = React.forwardRef<HTMLDivElement, FeedPostCardProps>(
       navigate('/signin');
       return;
     }
+    // Prevent race condition from rapid double-click
+    if (likeInFlight.current) return;
+    likeInFlight.current = true;
+    
+    const prevLiked = liked;
+    const prevLikes = likes;
     const newLikedState = !liked;
     setLiked(newLikedState);
-    setLikes((prev) => (newLikedState ? prev + 1 : prev - 1));
-    onLikeToggle(post.postId, !newLikedState);
+    setLikes(newLikedState ? prevLikes + 1 : Math.max(0, prevLikes - 1));
+    
+    try {
+      await onLikeToggle(post.postId, prevLiked);
+      // Fire-and-forget notification on like (only when liking, not unliking)
+      if (newLikedState && post.user.email) {
+        notificationService.createNotification({
+          recipientEmail: post.user.email,
+          actorId: myProfileId,
+          actorEmail: myEmail,
+          actorName: myName,
+          actorAvatar: myAvatar,
+          type: NotificationType.LIKE,
+        });
+      }
+    } catch {
+      // Rollback on failure
+      setLiked(prevLiked);
+      setLikes(prevLikes);
+    } finally {
+      setTimeout(() => { likeInFlight.current = false; }, 500);
+    }
   };
 
-  const handleSave = () => {
-    if (!isAuthenticated) {
+  const handleSave = async () => {
+    if (!isAuthenticated || !currentUserId) {
       toast({ title: 'Please sign in to bookmark posts', variant: 'destructive' });
       navigate('/signin');
       return;
     }
-    setSaved(!saved);
+    const prevSaved = saved;
+    const newSaved = !saved;
+    setSaved(newSaved);
+    try {
+      if (newSaved) {
+        await feedService.bookmarkPost(post.postId);
+      } else {
+        await feedService.unbookmarkPost(post.postId);
+      }
+      toast({ title: newSaved ? 'Post bookmarked' : 'Bookmark removed' });
+    } catch (err: any) {
+      // Rollback on failure (ignore 409 conflict)
+      if (err?.response?.status !== 409) {
+        setSaved(prevSaved);
+        toast({ title: 'Failed to update bookmark', variant: 'destructive' });
+      }
+    }
+  };
+
+  const handleShare = async () => {
+    if (!isAuthenticated || !currentUserId) {
+      toast({ title: 'Please sign in to share posts', variant: 'destructive' });
+      navigate('/signin');
+      return;
+    }
+    if (shareInFlight.current) return;
+    shareInFlight.current = true;
+    try {
+      const numericPostId = typeof post.postId === 'number' ? post.postId : parseInt(String(post.postId));
+      await feedService.sharePost(numericPostId);
+      toast({ title: 'Post shared!' });
+      // Fire-and-forget notification on share
+      if (post.user.email) {
+        notificationService.createNotification({
+          recipientEmail: post.user.email,
+          actorId: myProfileId,
+          actorEmail: myEmail,
+          actorName: myName,
+          actorAvatar: myAvatar,
+          type: NotificationType.SHARE,
+        });
+      }
+    } catch {
+      toast({ title: 'Failed to share post', variant: 'destructive' });
+    } finally {
+      setTimeout(() => { shareInFlight.current = false; }, 1000);
+    }
   };
 
   const formatTimeAgo = (dateString: string) => {
@@ -92,20 +184,30 @@ const FeedPostCard = React.forwardRef<HTMLDivElement, FeedPostCardProps>(
             </div>
           </div>
         </div>
-        <button className="text-muted-foreground hover:text-foreground">
+        <button 
+          className="text-muted-foreground hover:text-foreground"
+          onClick={() => toast({ title: 'Post options', description: 'Report and hide features coming soon.' })}
+        >
           <MoreHorizontal className="h-5 w-5" />
         </button>
       </div>
 
       {/* Image */}
-      <div className="relative aspect-[4/3] overflow-hidden">
-        <img
-          src={post.imageUrl}
-          alt={post.caption}
-          className="h-full w-full object-cover"
-          loading="lazy"
-          onDoubleClick={handleLike}
-        />
+      <div className="relative aspect-[4/3] overflow-hidden bg-muted">
+        {imgError ? (
+          <div className="h-full w-full flex items-center justify-center bg-muted">
+            <ImageOff className="h-12 w-12 text-muted-foreground/40" />
+          </div>
+        ) : (
+          <img
+            src={post.imageUrl}
+            alt={post.caption || 'Photo post'}
+            className="h-full w-full object-cover"
+            loading="lazy"
+            onDoubleClick={handleLike}
+            onError={() => setImgError(true)}
+          />
+        )}
         {/* Quick Book overlay */}
         {post.price && (
           <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-background/90 via-background/40 to-transparent p-4">
@@ -132,11 +234,26 @@ const FeedPostCard = React.forwardRef<HTMLDivElement, FeedPostCardProps>(
               <Heart className={`h-5 w-5 transition-all ${liked ? "fill-red-500 text-red-500 scale-110" : "text-muted-foreground hover:text-foreground"}`} />
               <span className="font-body text-sm text-muted-foreground">{likes}</span>
             </button>
-            <button className="flex items-center gap-1.5 text-muted-foreground hover:text-foreground transition-colors">
+            <button
+              onClick={async () => {
+                if (!showComments) {
+                  setShowComments(true);
+                  setCommentsLoading(true);
+                  try {
+                    const data = await feedService.getComments(post.postId);
+                    setComments(data);
+                  } catch { setComments([]); }
+                  finally { setCommentsLoading(false); }
+                } else {
+                  setShowComments(false);
+                }
+              }}
+              className="flex items-center gap-1.5 text-muted-foreground hover:text-foreground transition-colors"
+            >
               <MessageCircle className="h-5 w-5" />
-              <span className="font-body text-sm">{post.comments}</span>
+              <span className="font-body text-sm">{commentCount}</span>
             </button>
-            <button className="text-muted-foreground hover:text-foreground transition-colors">
+            <button onClick={handleShare} className="text-muted-foreground hover:text-foreground transition-colors">
               <Send className="h-5 w-5" />
             </button>
           </div>
@@ -152,10 +269,125 @@ const FeedPostCard = React.forwardRef<HTMLDivElement, FeedPostCardProps>(
         </p>
 
         {/* View comments */}
-        {post.comments > 0 && (
-          <button className="mt-2 font-body text-xs text-muted-foreground hover:text-foreground">
-            View all {post.comments} comments
+        {commentCount > 0 && !showComments && (
+          <button 
+            className="mt-2 font-body text-xs text-muted-foreground hover:text-foreground"
+            onClick={async () => {
+              setShowComments(true);
+              setCommentsLoading(true);
+              try {
+                const data = await feedService.getComments(post.postId);
+                setComments(data);
+              } catch { setComments([]); }
+              finally { setCommentsLoading(false); }
+            }}
+          >
+            View all {commentCount} comments
           </button>
+        )}
+
+        {/* Expanded comments */}
+        {showComments && (
+          <div className="mt-3 space-y-2 border-t border-border pt-3">
+            {commentsLoading ? (
+              <div className="flex justify-center py-2"><Loader2 className="h-4 w-4 animate-spin text-muted-foreground" /></div>
+            ) : comments.length === 0 ? (
+              <p className="font-body text-xs text-muted-foreground">No comments yet. Be the first!</p>
+            ) : (
+              <div className="max-h-48 overflow-y-auto space-y-2">
+                {comments.map((c) => (
+                  <div key={c.id} className="flex gap-2 group">
+                    <div className="h-6 w-6 shrink-0 rounded-full bg-gradient-warm flex items-center justify-center text-[9px] text-white font-semibold">
+                      {(c.user?.name || 'U').charAt(0)}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="font-body text-xs">
+                        <span className="font-semibold text-foreground">{c.user?.name || 'User'}</span>{' '}
+                        <span className="text-muted-foreground">{c.text}</span>
+                      </p>
+                    </div>
+                    {currentUserId && (c.userId === currentUserId || c.user?.id === currentUserId) && (
+                      <button
+                        className="opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-red-500 shrink-0"
+                        title="Delete comment"
+                        onClick={async () => {
+                          try {
+                            await feedService.deleteComment(post.postId, c.id);
+                            setComments(prev => prev.filter(comment => comment.id !== c.id));
+                            setCommentCount(prev => Math.max(0, prev - 1));
+                          } catch {
+                            toast({ title: 'Failed to delete comment', variant: 'destructive' });
+                          }
+                        }}
+                      >
+                        <Trash2 className="h-3 w-3" />
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+            <button 
+              className="font-body text-xs text-muted-foreground hover:text-foreground"
+              onClick={() => setShowComments(false)}
+            >
+              Hide comments
+            </button>
+          </div>
+        )}
+
+        {/* Comment input */}
+        {isAuthenticated && (
+          <form
+            className="mt-3 flex gap-2"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (!commentText.trim() || submittingComment || !currentUserId) return;
+              setSubmittingComment(true);
+              try {
+                const newComment = await feedService.addComment(post.postId, {
+                  text: commentText.trim(),
+                });
+                setComments(prev => [...prev, newComment]);
+                setCommentCount(prev => prev + 1);
+                setCommentText("");
+                if (!showComments) setShowComments(true);
+                // Fire-and-forget notification on comment
+                if (post.user.email) {
+                  notificationService.createNotification({
+                    recipientEmail: post.user.email,
+                    actorId: myProfileId,
+                    actorEmail: myEmail,
+                    actorName: myName,
+                    actorAvatar: myAvatar,
+                    type: NotificationType.COMMENT,
+                    message: `${myName || 'Someone'} commented: "${commentText.trim().slice(0, 80)}"`,
+                  });
+                }
+              } catch {
+                toast({ title: 'Error', description: 'Failed to post comment', variant: 'destructive' });
+              } finally {
+                setSubmittingComment(false);
+              }
+            }}
+          >
+            <Input
+              value={commentText}
+              onChange={(e) => setCommentText(e.target.value.slice(0, 500))}
+              placeholder="Add a comment…"
+              className="h-8 text-xs bg-background border-border"
+              maxLength={500}
+            />
+            <Button
+              type="submit"
+              size="sm"
+              variant="ghost"
+              disabled={!commentText.trim() || submittingComment}
+              className="h-8 px-2 text-primary"
+            >
+              <Send className="h-3.5 w-3.5" />
+            </Button>
+          </form>
         )}
       </div>
     </motion.div>
@@ -164,49 +396,103 @@ const FeedPostCard = React.forwardRef<HTMLDivElement, FeedPostCardProps>(
 );
 FeedPostCard.displayName = 'FeedPostCard';
 
+const FEED_PAGE_SIZE = 20;
+
 const Feed = () => {
-  const [posts, setPosts] = useState<FeedResponse[]>([]);
-  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const sentinelRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
+  const { data: myProfile } = useMyProfile();
 
+  // ─── True server-side paginated infinite scroll ────────────────────
+  const {
+    data,
+    isLoading,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+    refetch,
+    isError,
+  } = useInfiniteQuery({
+    queryKey: ['feed-paginated', user?.userId],
+    queryFn: async ({ pageParam = 0 }) => {
+      const result = await feedService.getFeedPage(pageParam, FEED_PAGE_SIZE);
+      return result;
+    },
+    getNextPageParam: (lastPage) => lastPage.last ? undefined : lastPage.page + 1,
+    initialPageParam: 0,
+    staleTime: 60_000,
+    refetchOnWindowFocus: false,
+  });
+
+  // Flatten all pages into a single post list (deduplicated by postId)
+  const posts = React.useMemo(() => {
+    if (!data?.pages) return [];
+    const seen = new Set<number>();
+    const result: FeedResponse[] = [];
+    for (const page of data.pages) {
+      for (const post of page.content) {
+        if (!seen.has(post.postId)) {
+          seen.add(post.postId);
+          result.push(post);
+        }
+      }
+    }
+    return result;
+  }, [data]);
+
+  const loading = isLoading;
+
+  // Handle query error
   useEffect(() => {
-    fetchFeed();
-  }, []);
-
-  const fetchFeed = async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      const data = await feedService.getFeed();
-      setPosts(data);
-    } catch (err: any) {
-      console.error("Error fetching feed:", err);
-      setError(err.response?.data?.message || "Failed to load feed");
+    if (isError) {
+      setError("Failed to load feed");
       toast({
         title: "Error",
         description: "Failed to load feed. Please try again.",
         variant: "destructive"
       });
-    } finally {
-      setLoading(false);
+    } else {
+      setError(null);
     }
+  }, [isError]);
+
+  // Infinite scroll observer — triggers server-side next page fetch
+  useEffect(() => {
+    if (!sentinelRef.current) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting && hasNextPage && !isFetchingNextPage) {
+          fetchNextPage();
+        }
+      },
+      { rootMargin: '400px' }
+    );
+    observer.observe(sentinelRef.current);
+    return () => observer.disconnect();
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
+
+  const handleRefresh = () => {
+    refetch();
   };
 
-  const handleLikeToggle = async (postId: string, currentlyLiked: boolean) => {
+  const handleLikeToggle = async (postId: string | number, currentlyLiked: boolean) => {
+    if (!user) return;
     try {
+      const numericPostId = typeof postId === 'number' ? postId : parseInt(String(postId));
       if (!currentlyLiked) {
-        await feedService.likePost(postId);
+        await feedService.likePost(numericPostId);
+      } else {
+        await feedService.unlikePost(numericPostId);
       }
-      // If unlike API exists, use it here
     } catch (err: any) {
-      console.error("Error toggling like:", err);
       toast({
         title: "Error",
-        description: "Failed to update like status",
+        description: "Failed to update like. Please try again.",
         variant: "destructive"
       });
+      throw err; // Re-throw so FeedPostCard can rollback
     }
   };
 
@@ -247,7 +533,7 @@ const Feed = () => {
               <XCircle className="mx-auto h-10 w-10 text-red-500" />
               <p className="mt-3 font-body text-muted-foreground">{error}</p>
               <Button 
-                onClick={fetchFeed} 
+                onClick={handleRefresh} 
                 className="mt-4 bg-gradient-warm font-body text-sm text-primary-foreground"
               >
                 Try Again
@@ -260,9 +546,26 @@ const Feed = () => {
             <div className="space-y-6">
               <AnimatePresence mode="popLayout">
                 {posts.map((post) => (
-                  <FeedPostCard key={post.postId} post={post} onLikeToggle={handleLikeToggle} isAuthenticated={isAuthenticated} />
+                  <FeedPostCard key={post.postId} post={post} onLikeToggle={handleLikeToggle} isAuthenticated={isAuthenticated} currentUserId={user?.userId} myProfileId={myProfile?.id} myName={myProfile ? `${myProfile.firstName} ${myProfile.lastName}`.trim() : undefined} myAvatar={myProfile?.avatarUrl} myEmail={user?.email} />
                 ))}
               </AnimatePresence>
+
+              {/* Infinite scroll sentinel */}
+              <div ref={sentinelRef} className="h-1" />
+
+              {/* Loading more indicator */}
+              {isFetchingNextPage && (
+                <div className="flex justify-center py-4">
+                  <Loader2 className="h-6 w-6 animate-spin text-primary" />
+                </div>
+              )}
+
+              {/* End of feed indicator */}
+              {!hasNextPage && posts.length > 0 && (
+                <div className="py-8 text-center">
+                  <p className="font-body text-sm text-muted-foreground">You've seen all {posts.length} posts</p>
+                </div>
+              )}
             </div>
           )}
 
@@ -276,7 +579,7 @@ const Feed = () => {
       </section>
 
       {/* Floating create-post button — only visible to photographers */}
-      <CreatePostModal onPostCreated={fetchFeed} />
+      <CreatePostModal onPostCreated={handleRefresh} />
     </div>
   );
 };

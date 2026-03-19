@@ -7,6 +7,7 @@ import {
   useMyProfile,
   useUserProfile,
   useUserPosts,
+  useUserPostsByEmail,
   useUserReels,
   useUpdateProfile,
   useFollowUser,
@@ -68,13 +69,19 @@ const Profile = () => {
 
   const isPhotographer = profile?.role === UserRole.PHOTOGRAPHER;
 
-  // Numeric ID for feed posts API, string ID for reels API
-  const numericId = profile?.id ? Number(profile.id) : undefined;
+  // For own profile, use numeric userId from auth (which is the Long ID used by feed-service).
+  // For other profiles, use email-based lookup to bridge UUID↔Long gap.
+  const numericId = isOwn && user?.userId ? user.userId : undefined;
+  const profileEmail = !isOwn && profile?.email ? profile.email : undefined;
   const stringId = profile?.id?.toString();
 
-  const { data: posts, isLoading: postsLoading } = useUserPosts(
-    numericId && !isNaN(numericId) ? numericId : undefined
+  const { data: postsByNumericId, isLoading: postsLoadingById } = useUserPosts(
+    numericId && typeof numericId === 'number' && !isNaN(numericId) ? numericId : undefined
   );
+  const { data: postsByEmail, isLoading: postsLoadingByEmail } = useUserPostsByEmail(profileEmail);
+  const posts = postsByNumericId ?? postsByEmail;
+  const postsLoading = postsLoadingById || postsLoadingByEmail;
+
   const { data: reels, isLoading: reelsLoading } = useUserReels(stringId);
 
   // Fetch photographer pricing/rating from photographer-service (only for non-own photographer profiles)
@@ -106,12 +113,12 @@ const Profile = () => {
 
   const handleFollow = () => {
     if (!profile?.id || !myProfile?.id) return;
-    followMutation.mutate({ userId: profile.id, followerId: myProfile.id });
+    followMutation.mutate({ userId: profile.id });
   };
 
   const handleUnfollow = () => {
     if (!profile?.id || !myProfile?.id) return;
-    unfollowMutation.mutate({ userId: profile.id, followerId: myProfile.id });
+    unfollowMutation.mutate({ userId: profile.id });
   };
 
   const handlePhotoChange = (url: string | null) => {

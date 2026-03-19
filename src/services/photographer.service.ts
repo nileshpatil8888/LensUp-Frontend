@@ -61,19 +61,15 @@ class PhotographerService {
   }
 
   /**
-   * Get featured photographers (top 6 for home page)
+   * Get featured photographers (top 8 highest-rated for home page)
    */
   async getFeaturedPhotographers(): Promise<PhotographerCardResponse[]> {
-    console.log('Fetching featured photographers...');
     try {
-      const response = await this.searchPhotographers({
-        size: 6,
-        page: 0,
-        // Removed minRating filter to get all photographers
-      });
-
-      console.log('Featured photographers response:', response);
-      return response.content;
+      const response: AxiosResponse<PaginatedPhotographersResponse> = await apiClient.get(
+        this.PHOTOGRAPHER_BASE_PATH,
+        { params: { size: 8, page: 0, minRating: 4.0, sort: 'rating,desc' } }
+      );
+      return response.data.content;
     } catch (error) {
       console.error('Error fetching featured photographers:', error);
       throw error;

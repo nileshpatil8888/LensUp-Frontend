@@ -1,0 +1,151 @@
+name: Dependency Security Check
+
+on:
+  schedule:
+    # Run every Monday at 9:00 AM UTC
+    - cron: '0 9 * * 1'
+  workflow_dispatch:
+  push:
+    paths:
+      - 'LensUp-Backend/**/build.gradle'
+      - 'package.json'
+      - 'package-lock.json'
+
+env:
+  JAVA_VERSION: '17'
+  NODE_VERSION: '18'
+
+jobs:
+  # ============================================================
+  # BACKEND DEPENDENCY CHECK (OWASP)
+  # ============================================================
+  backend-security-scan:
+    name: Backend Security Scan
+    runs-on: ubuntu-latest
+    
+    defaults:
+      run:
+        working-directory: ./LensUp-Backend
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      
+      - name: Set up JDK ${{ env.JAVA_VERSION }}
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: ${{ env.JAVA_VERSION }}
+          cache: 'gradle'
+      
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+      
+      - name: Run OWASP Dependency Check
+        run: ./gradlew dependencyCheckAnalyze || true
+        continue-on-error: true
+      
+      - name: Upload Dependency Check Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dependency-check-report
+          path: |
+            LensUp-Backend/build/reports/
+            LensUp-Backend/*/build/reports/
+          retention-days: 30
+      
+      - name: Check for vulnerabilities
+        run: |
+          echo "## 🔒 Backend Dependency Security Report" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "Dependency check completed. Review artifacts for detailed report." >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "**Note:** High/Critical vulnerabilities should be addressed immediately." >> $GITHUB_STEP_SUMMARY
+  
+  # ============================================================
+  # FRONTEND DEPENDENCY CHECK (npm audit)
+  # ============================================================
+  frontend-security-scan:
+    name: Frontend Security Scan
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      
+      - name: Setup Node.js ${{ env.NODE_VERSION }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+      
+      - name: Install dependencies
+        run: npm ci
+      
+      - name: Run npm audit
+        id: npm-audit
+        run: |
+          npm audit --json > audit-results.json || true
+          npm audit || true
+        continue-on-error: true
+      
+      - name: Upload npm audit results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: npm-audit-report
+          path: audit-results.json
+          retention-days: 30
+      
+      - name: Generate audit summary
+        if: always()
+        run: |
+          echo "## 🔒 Frontend Dependency Security Report" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          
+          if [ -f "audit-results.json" ]; then
+            # Extract vulnerability counts using jq if available
+            if command -v jq &> /dev/null; then
+              CRITICAL=$(jq '.metadata.vulnerabilities.critical // 0' audit-results.json)
+              HIGH=$(jq '.metadata.vulnerabilities.high // 0' audit-results.json)
+              MODERATE=$(jq '.metadata.vulnerabilities.moderate // 0' audit-results.json)
+              LOW=$(jq '.metadata.vulnerabilities.low // 0' audit-results.json)
+              
+              echo "### Vulnerability Summary:" >> $GITHUB_STEP_SUMMARY
+              echo "- 🔴 **Critical**: $CRITICAL" >> $GITHUB_STEP_SUMMARY
+              echo "- 🟠 **High**: $HIGH" >> $GITHUB_STEP_SUMMARY
+              echo "- 🟡 **Moderate**: $MODERATE" >> $GITHUB_STEP_SUMMARY
+              echo "- 🟢 **Low**: $LOW" >> $GITHUB_STEP_SUMMARY
+            else
+              echo "Full audit report available in artifacts." >> $GITHUB_STEP_SUMMARY
+            fi
+          fi
+          
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "**Action Required:** Review and fix high/critical vulnerabilities." >> $GITHUB_STEP_SUMMARY
+          echo "Run \`npm audit fix\` to automatically fix compatible issues." >> $GITHUB_STEP_SUMMARY
+  
+  # ============================================================
+  # SUMMARY AND NOTIFICATIONS
+  # ============================================================
+  security-summary:
+    name: Security Summary
+    runs-on: ubuntu-latest
+    needs: [backend-security-scan, frontend-security-scan]
+    if: always()
+    
+    steps:
+      - name: Generate Security Summary
+        run: |
+          echo "## 🛡️ Weekly Security Scan Complete" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "Security scans have been completed for both backend and frontend." >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "### Action Items:" >> $GITHUB_STEP_SUMMARY
+          echo "1. Review dependency check reports in artifacts" >> $GITHUB_STEP_SUMMARY
+          echo "2. Update dependencies with known vulnerabilities" >> $GITHUB_STEP_SUMMARY
+          echo "3. Run \`./gradlew dependencyUpdates\` to check for available updates" >> $GITHUB_STEP_SUMMARY
+          echo "4. Run \`npm audit fix\` for frontend security patches" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "**Next scan:** $(date -d '+7 days' '+%Y-%m-%d')" >> $GITHUB_STEP_SUMMARY

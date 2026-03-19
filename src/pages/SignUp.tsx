@@ -1,5 +1,5 @@
-import { useState, forwardRef } from "react";
-import { Link } from "react-router-dom";
+import { useState, forwardRef, useEffect } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 
 import { Camera, Eye, EyeOff, User, CameraIcon } from "lucide-react";
@@ -23,7 +23,16 @@ const SignUp = forwardRef<HTMLDivElement>((_, ref) => {
     password: "" 
   });
   const { toast } = useToast();
-  const { signUp, isLoading } = useAuth();
+  const { signUp, isLoading, isAuthenticated, user } = useAuth();
+  const navigate = useNavigate();
+
+  // Redirect already-authenticated users
+  useEffect(() => {
+    if (isAuthenticated && user) {
+      const dest = user.role === UserRole.PHOTOGRAPHER ? '/photographer-dashboard' : '/bookings';
+      navigate(dest, { replace: true });
+    }
+  }, [isAuthenticated, user, navigate]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -193,8 +202,8 @@ const SignUp = forwardRef<HTMLDivElement>((_, ref) => {
 
             <p className="font-body text-xs text-center text-muted-foreground">
               By signing up you agree to our{" "}
-              <span className="text-primary cursor-pointer hover:underline">Terms</span> and{" "}
-              <span className="text-primary cursor-pointer hover:underline">Privacy Policy</span>
+              <span className="text-primary cursor-pointer hover:underline" onClick={() => toast({ title: 'Terms of Service', description: 'Full terms will be available at launch.' })}>Terms</span> and{" "}
+              <span className="text-primary cursor-pointer hover:underline" onClick={() => toast({ title: 'Privacy Policy', description: 'Full privacy policy will be available at launch.' })}>Privacy Policy</span>
             </p>
           </form>
         </motion.div>

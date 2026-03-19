@@ -1,7 +1,8 @@
-import { createContext, useContext, ReactNode, useState, useEffect } from 'react';
+import { createContext, useContext, ReactNode, useState, useEffect, useCallback } from 'react';
 import { flushSync } from 'react-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { authService } from '@/services/auth.service';
+import { resetAuthRedirectGuard } from '@/lib/api-client';
 import {
   User,
   UserProfile,
@@ -11,7 +12,7 @@ import {
   ChangePasswordRequest,
 } from '@/types/auth.types';
 import { useToast } from '@/hooks/use-toast';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 
 interface AuthContextType {
   user: User | null;
@@ -38,29 +39,60 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const navigate = useNavigate();
+  const location = useLocation();
+
+  /**
+   * Determine redirect path after successful login.
+   * Uses intended page from ProtectedRoute's state.from if available,
+   * otherwise falls back to role-based defaults.
+   */
+  const getPostLoginRedirect = (role: string): string => {
+    // Check if there's a saved intended destination from ProtectedRoute
+    const intendedPath = (location.state as any)?.from;
+    if (intendedPath && intendedPath !== '/signin' && intendedPath !== '/signup') {
+      return intendedPath;
+    }
+    const normalizedRole = String(role).toUpperCase();
+    return normalizedRole === 'PHOTOGRAPHER' ? '/photographer-dashboard' : '/bookings';
+  };
 
   // Initialize user from localStorage on mount
   useEffect(() => {
-    console.log('AuthProvider - Initializing...');
     const storedUser = authService.getUser();
     const storedToken = authService.getToken();
-    console.log('AuthProvider - Stored data:', { 
-      user: storedUser, 
-      hasToken: !!storedToken,
-      tokenPreview: storedToken ? storedToken.substring(0, 20) + '...' : null
-    });
     
     if (storedUser && storedToken) {
       setUser(storedUser);
-      console.log('AuthProvider - User restored from storage:', storedUser.email);
-    } else {
-      console.log('AuthProvider - No stored user or token found');
     }
     
-    // Mark initialization as complete
     setIsInitializing(false);
-    console.log('AuthProvider - Initialization complete');
   }, []);
+
+  /**
+   * Listen for the custom `lensup:auth-expired` event fired by api-client
+   * when a 401 response is received.  This lets us use React Router's
+   * navigate() instead of a hard window.location redirect.
+   */
+  useEffect(() => {
+    const handleAuthExpired = (e: Event) => {
+      const from = (e as CustomEvent).detail?.from;
+      // Clear local auth state
+      setUser(null);
+      queryClient.clear();
+      // Reset the redirect guard so subsequent logins work
+      resetAuthRedirectGuard();
+      // Navigate via React Router (preserves SPA state)
+      navigate('/signin?reason=unauthorized', { replace: true, state: { from } });
+      toast({
+        title: 'Session Expired',
+        description: 'Your session has expired. Please sign in again.',
+        variant: 'destructive',
+      });
+    };
+
+    window.addEventListener('lensup:auth-expired', handleAuthExpired);
+    return () => window.removeEventListener('lensup:auth-expired', handleAuthExpired);
+  }, [navigate, queryClient, toast]);
 
   /**
    * Sign Up Mutation
@@ -80,11 +112,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
 
       // Determine redirect path from response BEFORE any state updates
       const role = String(effectiveRole).toUpperCase();
-      const redirectPath = role === 'PHOTOGRAPHER'
-        ? '/photographer-dashboard'
-        : '/bookings';
-
-      console.log('SignUp - Success:', { email: response.email, role: response.role, effectiveRole, redirectPath });
+      const redirectPath = getPostLoginRedirect(effectiveRole);
 
       // Update localStorage with corrected role (auth.service.ts may have stored the backend's role)
       localStorage.setItem('auth_user', JSON.stringify(userData));
@@ -96,7 +124,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       
       toast({
         title: 'Account created!',
-        description: 'Welcome to LensUp!',
+        description: 'Welcome to Snapzera!',
       });
       
       navigate(redirectPath, { replace: true });
@@ -117,12 +145,6 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
   const signInMutation = useMutation({
     mutationFn: (data: SignInRequest) => authService.signIn(data),
     onSuccess: (response: AuthResponse) => {
-      console.log('SignIn - Success response:', { 
-        email: response.email, 
-        role: response.role,
-        hasToken: !!response.token 
-      });
-      
       const userData: User = {
         userId: response.userId,
         email: response.email,
@@ -130,21 +152,11 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
         lastName: response.lastName,
         role: response.role,
       };
-      setUser(userData);
       
-      console.log('SignIn - User state updated:', userData);
-      console.log('SignIn - Storage check:', {
-        token: localStorage.getItem('auth_token')?.substring(0, 20) + '...',
-        user: localStorage.getItem('auth_user')
-      });
-      
-      // Determine redirect path from response BEFORE any async state updates
-      const role = String(response.role).toUpperCase();
-      const redirectPath = role === 'PHOTOGRAPHER'
-        ? '/photographer-dashboard'
-        : '/bookings';
-      
-      console.log('SignIn - Redirect:', { role: response.role, redirectPath });
+      const redirectPath = getPostLoginRedirect(response.role);
+
+      // Reset the 401-redirect guard so future 401s can trigger redirects
+      resetAuthRedirectGuard();
 
       // Force synchronous state update so ProtectedRoute/RoleGuard see correct user
       flushSync(() => {
@@ -159,7 +171,6 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       navigate(redirectPath, { replace: true });
     },
     onError: (error: any) => {
-      console.error('SignIn - Error:', error);
       const message = error.response?.data?.message || 'Invalid email or password';
       toast({
         title: 'Sign in failed',

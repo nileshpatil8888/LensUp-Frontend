@@ -9,9 +9,8 @@ export const userProfileService = {
   },
 
   // Get user profile by ID
-  getUserProfile: async (userId: string, requestingUserId?: string): Promise<UserProfile> => {
-    const params = requestingUserId ? { requestingUserId } : {};
-    const response = await apiClient.get<UserProfile>(`/api/users/${userId}`, { params });
+  getUserProfile: async (userId: string): Promise<UserProfile> => {
+    const response = await apiClient.get<UserProfile>(`/api/users/${userId}`);
     return response.data;
   },
 
@@ -33,17 +32,13 @@ export const userProfileService = {
   },
 
   // Follow a user
-  followUser: async (userId: string, followerId: string): Promise<void> => {
-    await apiClient.post(`/api/users/${userId}/follow`, null, {
-      params: { followerId }
-    });
+  followUser: async (userId: string): Promise<void> => {
+    await apiClient.post(`/api/users/${userId}/follow`);
   },
 
   // Unfollow a user
-  unfollowUser: async (userId: string, followerId: string): Promise<void> => {
-    await apiClient.delete(`/api/users/${userId}/follow`, {
-      params: { followerId }
-    });
+  unfollowUser: async (userId: string): Promise<void> => {
+    await apiClient.delete(`/api/users/${userId}/follow`);
   },
 
   // Get followers list

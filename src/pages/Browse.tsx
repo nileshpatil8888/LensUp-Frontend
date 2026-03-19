@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { motion } from "framer-motion";
 import { Search, MapPin, SlidersHorizontal, X, Loader2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -9,6 +9,7 @@ import Footer from "@/components/Footer";
 import PhotographerCard from "@/components/PhotographerCard";
 import photographerService from "@/services/photographer.service";
 import { PhotographerCardResponse, Category } from "@/types/photographer.types";
+import { useDebounce } from "@/hooks/useDebounce";
 
 const specialties = [
   { label: "All", value: null },
@@ -38,6 +39,15 @@ const cities = [
   "Goa",
   "Ahmedabad",
   "Lucknow",
+  "Chandigarh",
+  "Kochi",
+  "Indore",
+  "Udaipur",
+  "Mysore",
+  "Coimbatore",
+  "Vadodara",
+  "Nagpur",
+  "Bhopal",
 ];
 
 const budgetRanges = [
@@ -51,6 +61,7 @@ const budgetRanges = [
 const Browse = () => {
   const [activeFilter, setActiveFilter] = useState<Category | null>(null);
   const [search, setSearch] = useState("");
+  const debouncedSearch = useDebounce(search, 400);
   const [cityFilter, setCityFilter] = useState("All Cities");
   const [budgetIndex, setBudgetIndex] = useState(0);
   const [showFilters, setShowFilters] = useState(false);
@@ -60,6 +71,7 @@ const Browse = () => {
   const [totalElements, setTotalElements] = useState(0);
   const [hasMore, setHasMore] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const loadMoreRef = useRef<HTMLDivElement>(null);
   
   const PAGE_SIZE = 12;
 
@@ -76,17 +88,15 @@ const Browse = () => {
         size: PAGE_SIZE,
       };
 
-      if (search) params.search = search;
+      // Sanitize search - strip SQL injection and extreme lengths
+      const safeSearch = (search || '').replace(/[;'"\\<>]/g, '').trim().substring(0, 100);
+      if (safeSearch) params.search = safeSearch;
       if (cityFilter !== "All Cities") params.city = cityFilter;
       if (activeFilter) params.category = activeFilter;
       if (budgetRange.min !== undefined) params.minPrice = budgetRange.min;
       if (budgetRange.max !== undefined) params.maxPrice = budgetRange.max;
 
-      console.log('Fetching photographers with params:', params);
-      
       const response = await photographerService.searchPhotographers(params);
-      
-      console.log('Fetched photographers:', response);
       
       if (reset) {
         setPhotographers(response.content);
@@ -105,13 +115,29 @@ const Browse = () => {
     } finally {
       setLoading(false);
     }
-  }, [search, cityFilter, activeFilter, budgetIndex, page]);
+  }, [debouncedSearch, cityFilter, activeFilter, budgetIndex, page]);
 
-  // Fetch photographers when filters change
+  // Fetch photographers when filters change (uses debounced search)
   useEffect(() => {
     fetchPhotographers(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeFilter, search, cityFilter, budgetIndex]);
+  }, [activeFilter, debouncedSearch, cityFilter, budgetIndex]);
+
+  // Infinite scroll observer — auto-fetch next page when sentinel is visible
+  useEffect(() => {
+    if (!loadMoreRef.current) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting && hasMore && !loading) {
+          const nextPage = page + 1;
+          fetchPhotographers(false, nextPage);
+        }
+      },
+      { rootMargin: '300px' }
+    );
+    observer.observe(loadMoreRef.current);
+    return () => observer.disconnect();
+  }, [hasMore, loading, page]);
 
   const loadMore = () => {
     const nextPage = page + 1;
@@ -262,6 +288,9 @@ const Browse = () => {
                   <PhotographerCard key={p.id} {...p} />
                 ))}
               </div>
+
+              {/* Infinite scroll sentinel */}
+              <div ref={loadMoreRef} className="h-1" />
 
               {hasMore && !loading && (
                 <div className="mt-12 text-center">

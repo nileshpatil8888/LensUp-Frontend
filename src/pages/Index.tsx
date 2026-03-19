@@ -4,6 +4,12 @@ import { Star } from "lucide-react";
 import { useRef, useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import Navbar from "@/components/Navbar";
+import Footer from "@/components/Footer";
+import HowItWorks from "@/components/home/HowItWorks";
+import FeaturedPhotographers from "@/components/home/FeaturedPhotographers";
+import { CategoryFilter } from "@/components/home/CategoryFilter";
+import { HomeSearchBar } from "@/components/home/HomeSearchBar";
+import TestimonialsSection from "@/components/home/TestimonialsSection";
 import photographerService from "@/services/photographer.service";
 import { StatsResponse } from "@/types/photographer.types";
 import { DiscoveryFeed } from "@/components/home";
@@ -126,6 +132,10 @@ const HeroSection = ({ stats, isLoading }: HeroSectionProps) => {
                 <span className="font-body text-xs text-muted-foreground">
                   <strong className="text-foreground">{formatNumber(stats.totalBookings)}+</strong> bookings
                 </span>
+                <div className="h-3.5 w-px bg-border" />
+                <span className="font-body text-xs text-muted-foreground">
+                  <strong className="text-foreground">{formatNumber(stats.totalUsers)}+</strong> users
+                </span>
               </>
             ) : (
               <>
@@ -146,6 +156,8 @@ const HeroSection = ({ stats, isLoading }: HeroSectionProps) => {
 const Index = () => {
   const [stats, setStats] = useState<StatsResponse | null>(null);
   const [isLoadingStats, setIsLoadingStats] = useState(true);
+  const [selectedCategory, setSelectedCategory] = useState<string | undefined>(undefined);
+  const [searchQuery, setSearchQuery] = useState('');
 
   useEffect(() => {
     const fetchStats = async () => {
@@ -167,6 +179,12 @@ const Index = () => {
       <Navbar />
       <HeroSection stats={stats} isLoading={isLoadingStats} />
 
+      {/* How It Works */}
+      <HowItWorks />
+
+      {/* Featured Photographers */}
+      <FeaturedPhotographers />
+
       {/* Discovery Feed header */}
       <div className="container mx-auto max-w-7xl px-4 pt-10 pb-2">
         <motion.div
@@ -181,11 +199,25 @@ const Index = () => {
           <p className="mt-1.5 font-body text-sm text-muted-foreground">
             Photos & reels from photographers across India
           </p>
+          <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
+            <div className="w-full sm:max-w-xs">
+              <HomeSearchBar onSearch={setSearchQuery} />
+            </div>
+            <div className="flex-1 overflow-hidden">
+              <CategoryFilter selected={selectedCategory} onChange={setSelectedCategory} />
+            </div>
+          </div>
         </motion.div>
       </div>
 
       {/* The feed */}
-      <DiscoveryFeed />
+      <DiscoveryFeed category={selectedCategory} search={searchQuery || undefined} />
+
+      {/* Testimonials */}
+      <TestimonialsSection />
+
+      {/* Footer */}
+      <Footer />
     </div>
   );
 };

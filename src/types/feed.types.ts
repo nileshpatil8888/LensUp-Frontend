@@ -4,6 +4,7 @@ export interface UserDto {
   id: number; // Changed from string to number (Long in backend)
   name: string;
   profileImage?: string;
+  email?: string;
 }
 
 export interface FeedPost {
@@ -12,6 +13,7 @@ export interface FeedPost {
   imageUrl: string;
   caption?: string;
   price?: number;
+  category?: string;
   likes: number;
   comments: number;
   createdAt: string;
@@ -20,6 +22,17 @@ export interface FeedPost {
 }
 
 export interface FeedResponse extends FeedPost {}
+
+// Paginated feed response from backend
+export interface PaginatedFeedResponse {
+  content: FeedResponse[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+  last: boolean;
+  first: boolean;
+}
 
 // For creating posts (Photographer only)
 export interface CreatePostRequest {
@@ -35,12 +48,13 @@ export interface Comment {
   text: string;
   user: UserDto;
   createdAt: string;
+  userId?: number;
 }
 
 export interface CommentResponse extends Comment {}
 
 export interface CommentRequest {
-  userId: number;
+  userId?: number; // optional — server derives from JWT
   text: string;
 }
 
