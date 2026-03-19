@@ -39,6 +39,7 @@ test-results/
 .env.test.local
 .env.production.local
 .env.production
+.setup-config.env
 
 # ===================================
 # BACKEND (Java / Gradle / Spring Boot)
