@@ -165,6 +165,28 @@ class AuthService {
   }
 
   /**
+   * Request a password reset email
+   */
+  async forgotPassword(email: string): Promise<string> {
+    const response = await apiClient.post<string>(
+      `${this.AUTH_BASE_PATH}/forgot-password`,
+      { email }
+    );
+    return response.data;
+  }
+
+  /**
+   * Reset password using the token from the email link
+   */
+  async resetPassword(token: string, newPassword: string, confirmPassword: string): Promise<string> {
+    const response = await apiClient.post<string>(
+      `${this.AUTH_BASE_PATH}/reset-password`,
+      { token, newPassword, confirmPassword }
+    );
+    return response.data;
+  }
+
+  /**
    * Sign out user - clear local storage
    */
   signOut(): void {
