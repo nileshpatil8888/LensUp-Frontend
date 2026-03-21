@@ -11,6 +11,9 @@ import RoleGuard from "./components/auth/RoleGuard";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { UserRole } from "./types/auth.types";
 
+const isMaintenanceMode = import.meta.env.VITE_MAINTENANCE_MODE === "true";
+
+const ComingSoon = lazy(() => import("./pages/ComingSoon"));
 const Index = lazy(() => import("./pages/Index"));
 const Browse = lazy(() => import("./pages/Browse"));
 const PhotographerProfile = lazy(() => import("./pages/PhotographerProfile"));
@@ -117,9 +120,15 @@ const App = () => (
         <Toaster />
         <Sonner />
         <BrowserRouter>
-          <AuthProvider>
-            <AnimatedRoutes />
-          </AuthProvider>
+          {isMaintenanceMode ? (
+            <Suspense fallback={<LoadingFallback />}>
+              <ComingSoon />
+            </Suspense>
+          ) : (
+            <AuthProvider>
+              <AnimatedRoutes />
+            </AuthProvider>
+          )}
         </BrowserRouter>
       </TooltipProvider>
     </QueryClientProvider>
