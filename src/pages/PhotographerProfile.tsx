@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
 import Navbar from "@/components/Navbar";
+import PageMeta from "@/components/PageMeta";
 import Footer from "@/components/Footer";
 import AvailabilityCalendar from "@/components/AvailabilityCalendar";
 import photographerService from "@/services/photographer.service";
@@ -187,6 +188,7 @@ const PhotographerProfile = () => {
 
   return (
     <div className="min-h-screen bg-background">
+      <PageMeta title={photographer?.name || "Photographer"} description={`View ${photographer?.name || "photographer"}'s portfolio and book a session.`} />
       <Navbar />
 
       <section className="pt-24 pb-16">
@@ -269,8 +271,7 @@ const PhotographerProfile = () => {
                       variant="outline" 
                       className="border-border font-body text-foreground hover:bg-secondary"
                       onClick={() => {
-                        toast({ title: 'Messaging coming soon', description: 'Use booking or collab requests to connect.' });
-                        navigate(`/messages?chat=${photographer.id}`);
+                        navigate(`/messages?user=${photographer.id}`);
                       }}
                     >
                       <MessageCircle className="mr-2 h-4 w-4" />

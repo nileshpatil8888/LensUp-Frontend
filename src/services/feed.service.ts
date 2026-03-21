@@ -126,6 +126,14 @@ class FeedService {
     const response = await apiClient.get<FeedResponse[]>(`${this.BASE_PATH}/bookmarks`);
     return response.data;
   }
+
+  async reportPost(postId: number, reason: string): Promise<void> {
+    await apiClient.post(`${this.BASE_PATH}/${postId}/report`, { reason });
+  }
+
+  async deletePost(postId: number): Promise<void> {
+    await apiClient.delete(`${this.BASE_PATH}/${postId}`);
+  }
 }
 
 const feedService = new FeedService();

@@ -1,78 +1,192 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
-  Search, Send, Phone, Video, MoreVertical, ArrowLeft, Image as ImageIcon,
-  Smile, Camera, MapPin, Calendar, Paperclip, Check, CheckCheck, MessageSquare,
+  Search, Send, ArrowLeft, Check, CheckCheck, MessageSquare, Loader2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import Navbar from "@/components/Navbar";
-
-interface ChatMessage {
-  id: string;
-  sender: "user" | "photographer";
-  text: string;
-  time: string;
-  read: boolean;
-}
-
-interface Conversation {
-  id: string;
-  name: string;
-  avatar: string;
-  specialty: string;
-  lastMessage: string;
-  lastTime: string;
-  unread: number;
-  online: boolean;
-  messages: ChatMessage[];
-}
+import PageMeta from "@/components/PageMeta";
+import { useAuth } from "@/contexts/AuthContext";
+import messagingService from "@/services/messaging.service";
+import { userProfileService } from "@/services/user-profile.service";
+import type { ConversationResponse, MessageResponse } from "@/types/messaging.types";
+import type { UserProfile } from "@/types/user-profile.types";
 
 const Messages = () => {
   const [searchParams] = useSearchParams();
-  const chatParam = searchParams.get("chat");
-  const [activeChatId, setActiveChatId] = useState<string | null>(chatParam || null);
+  const recipientParam = searchParams.get("user");
+  const { user } = useAuth();
+
+  const [conversations, setConversations] = useState<ConversationResponse[]>([]);
+  const [activeChatId, setActiveChatId] = useState<string | null>(null);
+  const [messages, setMessages] = useState<MessageResponse[]>([]);
+  const [userProfiles, setUserProfiles] = useState<Record<string, UserProfile>>({});
   const [searchQuery, setSearchQuery] = useState("");
   const [newMessage, setNewMessage] = useState("");
-  const [localConversations, setLocalConversations] = useState<Conversation[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [sendingMessage, setSendingMessage] = useState(false);
+  const [loadingMessages, setLoadingMessages] = useState(false);
+
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const pollRef = useRef<ReturnType<typeof setInterval>>();
 
-  const activeChat = localConversations.find((c) => c.id === activeChatId);
+  // Fetch user profile by ID (cached)
+  const fetchUserProfile = useCallback(async (userId: string) => {
+    if (userProfiles[userId]) return;
+    try {
+      const profile = await userProfileService.getUserProfile(userId);
+      setUserProfiles((prev) => ({ ...prev, [userId]: profile }));
+    } catch {
+      // Silently ignore — fallback initials will show
+    }
+  }, [userProfiles]);
 
-  const filteredConversations = localConversations.filter((c) =>
-    c.name.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  // Load conversations
+  const loadConversations = useCallback(async () => {
+    try {
+      const convos = await messagingService.getConversations();
+      setConversations(convos);
+      // Fetch profiles for all conversation partners
+      convos.forEach((c) => fetchUserProfile(c.otherUserId));
+    } catch (err) {
+      console.error("Failed to load conversations:", err);
+    } finally {
+      setLoading(false);
+    }
+  }, [fetchUserProfile]);
 
+  // Initial load
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [activeChat?.messages.length]);
+    loadConversations();
+  }, []);
 
-  const handleSend = () => {
-    if (!newMessage.trim() || !activeChatId) return;
+  // Handle deep link: ?user=123 — create/find conversation with that user
+  useEffect(() => {
+    if (!recipientParam || !user) return;
+    const recipientId = recipientParam;
+    if (recipientId === String(user.userId)) return;
 
-    const msg: ChatMessage = {
-      id: `m-${Date.now()}`,
-      sender: "user",
-      text: newMessage.trim(),
-      time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-      read: false,
+    (async () => {
+      try {
+        const convo = await messagingService.getOrCreateConversation(recipientId);
+        fetchUserProfile(recipientId);
+        setActiveChatId(convo.id);
+        // Refresh conversation list
+        loadConversations();
+      } catch (err) {
+        console.error("Failed to create conversation:", err);
+      }
+    })();
+  }, [recipientParam, user]);
+
+  // Load messages when active chat changes
+  useEffect(() => {
+    if (!activeChatId) {
+      setMessages([]);
+      return;
+    }
+
+    const loadMessages = async () => {
+      setLoadingMessages(true);
+      try {
+        const page = await messagingService.getMessages(activeChatId);
+        // Reverse so oldest is first (API returns newest first)
+        setMessages([...page.content].reverse());
+        // Mark as read
+        messagingService.markAsRead(activeChatId);
+        // Update unread count in sidebar
+        setConversations((prev) =>
+          prev.map((c) => (c.id === activeChatId ? { ...c, unreadCount: 0 } : c))
+        );
+      } catch (err) {
+        console.error("Failed to load messages:", err);
+      } finally {
+        setLoadingMessages(false);
+      }
     };
 
-    setLocalConversations((prev) =>
-      prev.map((c) =>
-        c.id === activeChatId
-          ? { ...c, messages: [...c.messages, msg], lastMessage: msg.text, lastTime: "Just now" }
-          : c
-      )
-    );
+    loadMessages();
+
+    // Poll for new messages every 5 seconds
+    pollRef.current = setInterval(async () => {
+      try {
+        const page = await messagingService.getMessages(activeChatId, 0, 30);
+        setMessages([...page.content].reverse());
+      } catch {
+        // Silently ignore polling errors
+      }
+    }, 5000);
+
+    return () => {
+      if (pollRef.current) clearInterval(pollRef.current);
+    };
+  }, [activeChatId]);
+
+  // Auto-scroll to bottom
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages.length]);
+
+  const handleSend = async () => {
+    if (!newMessage.trim() || !activeChatId || sendingMessage) return;
+
+    const content = newMessage.trim();
     setNewMessage("");
-    inputRef.current?.focus();
+    setSendingMessage(true);
+
+    try {
+      const sent = await messagingService.sendMessage(activeChatId, content);
+      setMessages((prev) => [...prev, sent]);
+
+      // Update sidebar
+      setConversations((prev) =>
+        prev.map((c) =>
+          c.id === activeChatId
+            ? { ...c, lastMessage: content, lastMessageAt: sent.createdAt }
+            : c
+        )
+      );
+    } catch (err) {
+      console.error("Failed to send message:", err);
+      setNewMessage(content); // Restore on failure
+    } finally {
+      setSendingMessage(false);
+      inputRef.current?.focus();
+    }
+  };
+
+  const getProfile = (userId: string) => userProfiles[userId];
+  const getDisplayName = (userId: string) => {
+    const p = getProfile(userId);
+    return p ? `${p.firstName} ${p.lastName}` : `User ${userId}`;
+  };
+  const getInitials = (userId: string) => {
+    const p = getProfile(userId);
+    if (!p) return "U";
+    return `${p.firstName?.[0] || ""}${p.lastName?.[0] || ""}`.toUpperCase();
+  };
+
+  const activeConvo = conversations.find((c) => c.id === activeChatId);
+  const filteredConversations = conversations.filter((c) =>
+    getDisplayName(c.otherUserId).toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
+  const formatTime = (dateStr: string | null) => {
+    if (!dateStr) return "";
+    const date = new Date(dateStr);
+    const now = new Date();
+    const isToday = date.toDateString() === now.toDateString();
+    if (isToday) return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    return date.toLocaleDateString([], { month: "short", day: "numeric" });
   };
 
   return (
     <div className="min-h-screen bg-background">
+      <PageMeta title="Messages" description="Your conversations on Snapzera." />
       <Navbar />
 
       <section className="pt-16 h-screen">
@@ -97,39 +211,50 @@ const Messages = () => {
             </div>
 
             <div className="flex-1 overflow-y-auto">
-              {filteredConversations.length > 0 ? (
-                filteredConversations.map((convo) => (
-                  <button
-                    key={convo.id}
-                    onClick={() => setActiveChatId(convo.id)}
-                    className={`w-full flex items-center gap-3 p-4 text-left transition-colors hover:bg-accent/50 ${
-                      activeChatId === convo.id ? "bg-accent" : ""
-                    }`}
-                  >
-                    <div className="relative shrink-0">
-                      <img
-                        src={convo.avatar}
-                        alt={convo.name}
-                        className="h-12 w-12 rounded-full object-cover"
-                      />
-                      {convo.online && (
-                        <div className="absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full border-2 border-card bg-green-500" />
+              {loading ? (
+                <div className="flex items-center justify-center py-16">
+                  <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+                </div>
+              ) : filteredConversations.length > 0 ? (
+                filteredConversations.map((convo) => {
+                  const profile = getProfile(convo.otherUserId);
+                  return (
+                    <button
+                      key={convo.id}
+                      onClick={() => setActiveChatId(convo.id)}
+                      className={`w-full flex items-center gap-3 p-4 text-left transition-colors hover:bg-accent/50 ${
+                        activeChatId === convo.id ? "bg-accent" : ""
+                      }`}
+                    >
+                      <Avatar className="h-12 w-12 shrink-0">
+                        <AvatarImage src={profile?.avatarUrl || undefined} className="object-cover" />
+                        <AvatarFallback className="bg-gradient-to-br from-amber-700/80 to-amber-900 text-amber-100 font-display text-sm">
+                          {getInitials(convo.otherUserId)}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center justify-between">
+                          <span className="font-body text-sm font-semibold text-foreground">
+                            {getDisplayName(convo.otherUserId)}
+                          </span>
+                          <span className="font-body text-[10px] text-muted-foreground">
+                            {formatTime(convo.lastMessageAt)}
+                          </span>
+                        </div>
+                        <p className="font-body text-xs text-muted-foreground truncate mt-0.5">
+                          {convo.lastMessage || "No messages yet"}
+                        </p>
+                      </div>
+                      {convo.unreadCount > 0 && (
+                        <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary">
+                          <span className="font-body text-[10px] font-bold text-primary-foreground">
+                            {convo.unreadCount}
+                          </span>
+                        </div>
                       )}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center justify-between">
-                        <span className="font-body text-sm font-semibold text-foreground">{convo.name}</span>
-                        <span className="font-body text-[10px] text-muted-foreground">{convo.lastTime}</span>
-                      </div>
-                      <p className="font-body text-xs text-muted-foreground truncate mt-0.5">{convo.lastMessage}</p>
-                    </div>
-                    {convo.unread > 0 && (
-                      <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary">
-                        <span className="font-body text-[10px] font-bold text-primary-foreground">{convo.unread}</span>
-                      </div>
-                    )}
-                  </button>
-                ))
+                    </button>
+                  );
+                })
               ) : (
                 <div className="flex flex-col items-center justify-center py-16 px-6">
                   <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-accent">
@@ -137,7 +262,7 @@ const Messages = () => {
                   </div>
                   <p className="font-body text-sm font-medium text-foreground">No conversations yet</p>
                   <p className="mt-1 font-body text-xs text-muted-foreground text-center">
-                    Messaging is coming soon. Browse photographers and book directly for now.
+                    Start a conversation by messaging a photographer from their profile.
                   </p>
                   <Link to="/browse">
                     <Button variant="outline" size="sm" className="mt-4 font-body text-xs">
@@ -150,7 +275,7 @@ const Messages = () => {
           </div>
 
           {/* Chat area */}
-          {activeChat ? (
+          {activeConvo ? (
             <div className={`flex-1 flex flex-col ${!activeChatId ? "hidden md:flex" : "flex"}`}>
               {/* Chat header */}
               <div className="flex items-center justify-between border-b border-border px-4 py-3 bg-card">
@@ -158,81 +283,79 @@ const Messages = () => {
                   <button onClick={() => setActiveChatId(null)} className="md:hidden text-muted-foreground">
                     <ArrowLeft className="h-5 w-5" />
                   </button>
-                  <Link to={`/photographer/${activeChat.id}`} className="flex items-center gap-3">
-                    <div className="relative">
-                      <img src={activeChat.avatar} alt={activeChat.name} className="h-10 w-10 rounded-full object-cover" />
-                      {activeChat.online && (
-                        <div className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-card bg-green-500" />
-                      )}
-                    </div>
-                    <div>
-                      <p className="font-body text-sm font-semibold text-foreground">{activeChat.name}</p>
-                      <p className="font-body text-xs text-muted-foreground">
-                        {activeChat.online ? "Active now" : "Offline"} · {activeChat.specialty}
-                      </p>
-                    </div>
-                  </Link>
-                </div>
-                <div className="flex items-center gap-2">
-                  <button className="rounded-full p-2 text-muted-foreground hover:text-foreground hover:bg-accent transition-colors">
-                    <Phone className="h-4 w-4" />
-                  </button>
-                  <button className="rounded-full p-2 text-muted-foreground hover:text-foreground hover:bg-accent transition-colors">
-                    <Video className="h-4 w-4" />
-                  </button>
-                  <Link to={`/book/${activeChat.id}`}>
-                    <Button size="sm" className="bg-gradient-warm font-body text-xs text-primary-foreground">
-                      <Calendar className="mr-1 h-3 w-3" /> Book
-                    </Button>
-                  </Link>
-                  <button className="rounded-full p-2 text-muted-foreground hover:text-foreground hover:bg-accent transition-colors">
-                    <MoreVertical className="h-4 w-4" />
-                  </button>
+                  <Avatar className="h-10 w-10">
+                    <AvatarImage
+                      src={getProfile(activeConvo.otherUserId)?.avatarUrl || undefined}
+                      className="object-cover"
+                    />
+                    <AvatarFallback className="bg-gradient-to-br from-amber-700/80 to-amber-900 text-amber-100 font-display text-sm">
+                      {getInitials(activeConvo.otherUserId)}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div>
+                    <p className="font-body text-sm font-semibold text-foreground">
+                      {getDisplayName(activeConvo.otherUserId)}
+                    </p>
+                  </div>
                 </div>
               </div>
 
               {/* Messages */}
               <div className="flex-1 overflow-y-auto p-4 space-y-3">
-                {activeChat.messages.map((msg) => (
-                  <motion.div
-                    key={msg.id}
-                    initial={{ opacity: 0, y: 8 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    className={`flex ${msg.sender === "user" ? "justify-end" : "justify-start"}`}
-                  >
-                    <div
-                      className={`max-w-[75%] rounded-2xl px-4 py-2.5 ${
-                        msg.sender === "user"
-                          ? "bg-primary text-primary-foreground rounded-br-md"
-                          : "bg-card border border-border text-foreground rounded-bl-md"
-                      }`}
-                    >
-                      <p className="font-body text-sm leading-relaxed">{msg.text}</p>
-                      <div className={`mt-1 flex items-center gap-1 justify-end ${
-                        msg.sender === "user" ? "text-primary-foreground/60" : "text-muted-foreground"
-                      }`}>
-                        <span className="font-body text-[10px]">{msg.time}</span>
-                        {msg.sender === "user" && (
-                          msg.read
-                            ? <CheckCheck className="h-3 w-3" />
-                            : <Check className="h-3 w-3" />
-                        )}
-                      </div>
-                    </div>
-                  </motion.div>
-                ))}
+                {loadingMessages ? (
+                  <div className="flex items-center justify-center h-full">
+                    <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+                  </div>
+                ) : messages.length === 0 ? (
+                  <div className="flex items-center justify-center h-full">
+                    <p className="font-body text-sm text-muted-foreground">
+                      No messages yet. Say hello!
+                    </p>
+                  </div>
+                ) : (
+                  messages.map((msg) => {
+                    const isMe = msg.senderId === String(user?.userId);
+                    return (
+                      <motion.div
+                        key={msg.id}
+                        initial={{ opacity: 0, y: 8 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        className={`flex ${isMe ? "justify-end" : "justify-start"}`}
+                      >
+                        <div
+                          className={`max-w-[75%] rounded-2xl px-4 py-2.5 ${
+                            isMe
+                              ? "bg-primary text-primary-foreground rounded-br-md"
+                              : "bg-card border border-border text-foreground rounded-bl-md"
+                          }`}
+                        >
+                          <p className="font-body text-sm leading-relaxed">{msg.content}</p>
+                          <div
+                            className={`mt-1 flex items-center gap-1 justify-end ${
+                              isMe ? "text-primary-foreground/60" : "text-muted-foreground"
+                            }`}
+                          >
+                            <span className="font-body text-[10px]">
+                              {formatTime(msg.createdAt)}
+                            </span>
+                            {isMe &&
+                              (msg.read ? (
+                                <CheckCheck className="h-3 w-3" />
+                              ) : (
+                                <Check className="h-3 w-3" />
+                              ))}
+                          </div>
+                        </div>
+                      </motion.div>
+                    );
+                  })
+                )}
                 <div ref={messagesEndRef} />
               </div>
 
               {/* Input */}
               <div className="border-t border-border bg-card p-3">
                 <div className="flex items-center gap-2">
-                  <button className="rounded-full p-2 text-muted-foreground hover:text-foreground hover:bg-accent transition-colors">
-                    <Paperclip className="h-5 w-5" />
-                  </button>
-                  <button className="rounded-full p-2 text-muted-foreground hover:text-foreground hover:bg-accent transition-colors">
-                    <ImageIcon className="h-5 w-5" />
-                  </button>
                   <Input
                     ref={inputRef}
                     value={newMessage}
@@ -240,17 +363,19 @@ const Messages = () => {
                     onKeyDown={(e) => e.key === "Enter" && handleSend()}
                     placeholder="Type a message..."
                     className="flex-1 bg-background border-border text-foreground font-body text-sm"
+                    maxLength={2000}
                   />
-                  <button className="rounded-full p-2 text-muted-foreground hover:text-foreground hover:bg-accent transition-colors">
-                    <Smile className="h-5 w-5" />
-                  </button>
                   <Button
                     size="sm"
                     onClick={handleSend}
-                    disabled={!newMessage.trim()}
+                    disabled={!newMessage.trim() || sendingMessage}
                     className="bg-gradient-warm text-primary-foreground h-9 w-9 p-0 rounded-full"
                   >
-                    <Send className="h-4 w-4" />
+                    {sendingMessage ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <Send className="h-4 w-4" />
+                    )}
                   </Button>
                 </div>
               </div>
@@ -263,7 +388,7 @@ const Messages = () => {
                 </div>
                 <h3 className="font-display text-lg font-semibold text-foreground">Your Messages</h3>
                 <p className="mt-1 font-body text-sm text-muted-foreground">
-                  Direct messaging is coming soon. Use booking requests to connect with photographers.
+                  Select a conversation to start chatting
                 </p>
               </div>
             </div>

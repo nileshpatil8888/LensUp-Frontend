@@ -1,21 +1,19 @@
-import apiClient from '@/lib/api-client';
+import { cloudinaryService } from '@/services/cloudinary.service';
+import { userProfileService } from '@/services/user-profile.service';
 
 /* ════════════════════════════════════════════════════════════════════════════
    Profile Photo Service
-   Handles upload, change, and removal of profile photos.
-   Falls back to localStorage-based storage when cloud is not configured.
+   Handles upload, change, and removal of profile photos via Cloudinary.
 
    Security:
    - File extension + MIME type validation
    - Magic byte (file signature) validation to prevent extension spoofing
    - Max file size enforcement (5MB)
    - Rate limiting (max 5 uploads per minute)
-   - Content-Disposition header for safe download
    ════════════════════════════════════════════════════════════════════════ */
 
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const MAX_SIZE_BYTES = 5 * 1024 * 1024; // 5MB
-const LOCAL_STORAGE_KEY = 'profile_photo';
 
 // Rate limiting
 const RATE_LIMIT_WINDOW_MS = 60_000; // 1 minute
@@ -75,7 +73,6 @@ export const profilePhotoService = {
 
   /**
    * Verify magic bytes match the claimed MIME type.
-   * Returns false if the file's binary signature doesn't match.
    */
   async verifyMagicBytes(file: File): Promise<boolean> {
     const expectedPatterns = MAGIC_BYTES[file.type];
@@ -98,7 +95,6 @@ export const profilePhotoService = {
    */
   checkRateLimit(): PhotoValidationResult {
     const now = Date.now();
-    // Remove expired timestamps
     while (uploadTimestamps.length > 0 && now - uploadTimestamps[0] > RATE_LIMIT_WINDOW_MS) {
       uploadTimestamps.shift();
     }
@@ -113,8 +109,7 @@ export const profilePhotoService = {
   },
 
   /**
-   * Upload profile photo — tries cloud first, falls back to local storage.
-   * Includes validation, magic byte check, and rate limiting.
+   * Upload profile photo to Cloudinary and update user profile with the URL.
    */
   async uploadPhoto(file: File): Promise<PhotoUploadResult> {
     // Validate file type + size
@@ -138,58 +133,27 @@ export const profilePhotoService = {
     // Record upload attempt for rate limiting
     uploadTimestamps.push(Date.now());
 
-    // Try cloud upload first
+    // Upload to Cloudinary
+    const result = await cloudinaryService.uploadProfilePhoto(file);
+
+    // Update user profile with the new avatar URL
     try {
-      const formData = new FormData();
-      formData.append('file', file);
-      const response = await apiClient.post<{ url: string }>('/api/users/me/photo', formData, {
-        headers: { 'Content-Type': 'multipart/form-data' },
-        timeout: 30000,
-      });
-      return { url: response.data.url, source: 'cloud' };
-    } catch (cloudError) {
-      console.warn('[ProfilePhoto] Cloud upload failed, falling back to local storage:', cloudError);
+      await userProfileService.updateMyProfile({ avatarUrl: result.secureUrl });
+    } catch (err) {
+      console.warn('[ProfilePhoto] Profile update failed, but image was uploaded:', err);
     }
 
-    // Fallback: convert to base64 and store locally
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => {
-        try {
-          const base64 = reader.result as string;
-          localStorage.setItem(LOCAL_STORAGE_KEY, base64);
-          resolve({ url: base64, source: 'local' });
-        } catch (err) {
-          console.error('[ProfilePhoto] Local storage write failed:', err);
-          reject(new Error('Failed to store photo locally. Storage may be full.'));
-        }
-      };
-      reader.onerror = () => {
-        console.error('[ProfilePhoto] FileReader error:', reader.error);
-        reject(new Error('Failed to read the selected file.'));
-      };
-      reader.readAsDataURL(file);
-    });
+    return { url: result.secureUrl, source: 'cloud' };
   },
 
   /**
-   * Remove profile photo
+   * Remove profile photo by clearing the avatar URL on the profile
    */
   async removePhoto(): Promise<void> {
-    // Try cloud removal
     try {
-      await apiClient.delete('/api/users/me/photo');
+      await userProfileService.updateMyProfile({ avatarUrl: '' });
     } catch (err) {
-      console.warn('[ProfilePhoto] Cloud removal failed (may not exist):', err);
+      console.warn('[ProfilePhoto] Profile avatar clear failed:', err);
     }
-    // Always clear local
-    localStorage.removeItem(LOCAL_STORAGE_KEY);
-  },
-
-  /**
-   * Get stored local photo URL (base64) if available
-   */
-  getLocalPhoto(): string | null {
-    return localStorage.getItem(LOCAL_STORAGE_KEY);
   },
 };

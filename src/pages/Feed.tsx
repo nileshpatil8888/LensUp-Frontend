@@ -5,14 +5,21 @@ import { Link, useNavigate } from "react-router-dom";
 import {
   Heart, MessageCircle, Bookmark, Send, MapPin, MoreHorizontal,
   Calendar, UserPlus, TrendingUp, Film, Sparkles, Loader2, XCircle,
-  ImageOff, Trash2,
+  ImageOff, Trash2, Flag, EyeOff, Camera,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
 import Navbar from "@/components/Navbar";
+import PageMeta from "@/components/PageMeta";
 import { CreatePostModal } from "@/components/CreatePostModal";
 import feedService from "@/services/feed.service";
 import { notificationService } from "@/services/notification.service";
@@ -23,6 +30,7 @@ import { FeedResponse, CommentResponse } from "@/types/feed.types";
 interface FeedPostCardProps {
   post: FeedResponse;
   onLikeToggle: (postId: number, currentlyLiked: boolean) => Promise<void>;
+  onHidePost: (postId: number) => void;
   isAuthenticated: boolean;
   currentUserId?: number;
   myProfileId?: string;
@@ -32,7 +40,7 @@ interface FeedPostCardProps {
 }
 
 const FeedPostCard = React.forwardRef<HTMLDivElement, FeedPostCardProps>(
-  ({ post, onLikeToggle, isAuthenticated, currentUserId, myProfileId, myName, myAvatar, myEmail }, ref) => {
+  ({ post, onLikeToggle, onHidePost, isAuthenticated, currentUserId, myProfileId, myName, myAvatar, myEmail }, ref) => {
   const [liked, setLiked] = useState(post.isLiked || false);
   const [saved, setSaved] = useState(post.isBookmarked || false);
   const [likes, setLikes] = useState(post.likes);
@@ -184,12 +192,64 @@ const FeedPostCard = React.forwardRef<HTMLDivElement, FeedPostCardProps>(
             </div>
           </div>
         </div>
-        <button 
-          className="text-muted-foreground hover:text-foreground"
-          onClick={() => toast({ title: 'Post options', description: 'Report and hide features coming soon.' })}
-        >
-          <MoreHorizontal className="h-5 w-5" />
-        </button>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button className="text-muted-foreground hover:text-foreground">
+              <MoreHorizontal className="h-5 w-5" />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-40">
+            {currentUserId && post.user.id === currentUserId ? (
+              <DropdownMenuItem
+                className="text-destructive focus:text-destructive cursor-pointer"
+                onClick={async () => {
+                  try {
+                    await feedService.deletePost(post.postId);
+                    onHidePost(post.postId);
+                    toast({ title: 'Post deleted' });
+                  } catch {
+                    toast({ title: 'Failed to delete post', variant: 'destructive' });
+                  }
+                }}
+              >
+                <Trash2 className="mr-2 h-4 w-4" />
+                Delete
+              </DropdownMenuItem>
+            ) : (
+              <>
+                <DropdownMenuItem
+                  className="cursor-pointer"
+                  onClick={() => {
+                    onHidePost(post.postId);
+                    toast({ title: 'Post hidden from your feed' });
+                  }}
+                >
+                  <EyeOff className="mr-2 h-4 w-4" />
+                  Hide post
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  className="text-destructive focus:text-destructive cursor-pointer"
+                  onClick={async () => {
+                    if (!isAuthenticated) {
+                      toast({ title: 'Please sign in to report posts', variant: 'destructive' });
+                      return;
+                    }
+                    try {
+                      await feedService.reportPost(post.postId, 'inappropriate');
+                      onHidePost(post.postId);
+                      toast({ title: 'Post reported and hidden' });
+                    } catch {
+                      toast({ title: 'Already reported or failed', variant: 'destructive' });
+                    }
+                  }}
+                >
+                  <Flag className="mr-2 h-4 w-4" />
+                  Report
+                </DropdownMenuItem>
+              </>
+            )}
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
 
       {/* Image */}
@@ -400,6 +460,7 @@ const FEED_PAGE_SIZE = 20;
 
 const Feed = () => {
   const [error, setError] = useState<string | null>(null);
+  const [hiddenPostIds, setHiddenPostIds] = useState<Set<number>>(new Set());
   const sentinelRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
   const { isAuthenticated, user } = useAuth();
@@ -433,14 +494,14 @@ const Feed = () => {
     const result: FeedResponse[] = [];
     for (const page of data.pages) {
       for (const post of page.content) {
-        if (!seen.has(post.postId)) {
+        if (!seen.has(post.postId) && !hiddenPostIds.has(post.postId)) {
           seen.add(post.postId);
           result.push(post);
         }
       }
     }
     return result;
-  }, [data]);
+  }, [data, hiddenPostIds]);
 
   const loading = isLoading;
 
@@ -496,8 +557,13 @@ const Feed = () => {
     }
   };
 
+  const handleHidePost = useCallback((postId: number) => {
+    setHiddenPostIds(prev => new Set(prev).add(postId));
+  }, []);
+
   return (
     <div className="min-h-screen bg-background">
+      <PageMeta title="Feed" description="Explore posts from photographers across India." />
       <Navbar />
 
       <section className="pt-20 pb-16">
@@ -546,7 +612,7 @@ const Feed = () => {
             <div className="space-y-6">
               <AnimatePresence mode="popLayout">
                 {posts.map((post) => (
-                  <FeedPostCard key={post.postId} post={post} onLikeToggle={handleLikeToggle} isAuthenticated={isAuthenticated} currentUserId={user?.userId} myProfileId={myProfile?.id} myName={myProfile ? `${myProfile.firstName} ${myProfile.lastName}`.trim() : undefined} myAvatar={myProfile?.avatarUrl} myEmail={user?.email} />
+                  <FeedPostCard key={post.postId} post={post} onLikeToggle={handleLikeToggle} onHidePost={handleHidePost} isAuthenticated={isAuthenticated} currentUserId={user?.userId} myProfileId={myProfile?.id} myName={myProfile ? `${myProfile.firstName} ${myProfile.lastName}`.trim() : undefined} myAvatar={myProfile?.avatarUrl} myEmail={user?.email} />
                 ))}
               </AnimatePresence>
 
@@ -571,8 +637,9 @@ const Feed = () => {
 
           {!loading && !error && posts.length === 0 && (
             <div className="py-20 text-center">
-              <p className="font-body text-muted-foreground">No posts available yet.</p>
-              <p className="font-body text-xs text-muted-foreground mt-2">Check back later for updates from photographers!</p>
+              <Camera className="mx-auto h-10 w-10 text-muted-foreground/40 mb-3" />
+              <p className="font-body font-medium text-foreground">No posts yet</p>
+              <p className="font-body text-xs text-muted-foreground mt-1">Follow photographers to see their latest work here.</p>
             </div>
           )}
         </div>

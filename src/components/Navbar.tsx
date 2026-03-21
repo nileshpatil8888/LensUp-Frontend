@@ -1,6 +1,7 @@
 import { Link, useLocation } from "react-router-dom";
-import { Camera, Menu, X, User, LogOut, Eye } from "lucide-react";
+import { Camera, Menu, X, User, LogOut, Eye, MessageCircle } from "lucide-react";
 import { useState, useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -15,7 +16,8 @@ import ShutterToggle from "@/components/ShutterToggle";
 import NotificationBell from "@/components/NotificationBell";
 import { useAuth } from "@/contexts/AuthContext";
 import { UserRole } from "@/types/auth.types";
-import { profilePhotoService } from "@/services/profile-photo.service";
+import { useMyProfile } from "@/hooks/useProfile";
+import messagingService from "@/services/messaging.service";
 
 const Navbar = () => {
   const [open, setOpen] = useState(false);
@@ -57,8 +59,15 @@ const Navbar = () => {
     return `${firstName?.[0] || ""}${lastName?.[0] || ""}`.toUpperCase();
   };
 
-  // Get local profile photo fallback
-  const localPhoto = profilePhotoService.getLocalPhoto();
+  const { data: myProfile } = useMyProfile();
+  const avatarUrl = myProfile?.avatarUrl;
+
+  const { data: unreadMessages = 0 } = useQuery({
+    queryKey: ['unread-messages'],
+    queryFn: () => messagingService.getUnreadCount(),
+    refetchInterval: 30_000,
+    enabled: isAuthenticated && !!user,
+  });
 
   return <nav className="fixed top-0 left-0 right-0 z-50 border-b border-border/50 bg-background/80 backdrop-blur-xl">
       <div className="container h-16 flex items-center justify-between">
@@ -75,8 +84,13 @@ const Navbar = () => {
               const linkPath = link.to.split("?")[0];
               const isActive = location.pathname === linkPath || location.pathname === link.to;
               return (
-                <Link key={link.to} to={link.to} className={`font-body text-sm tracking-wide transition-colors hover:text-primary ${isActive ? "text-primary" : "text-muted-foreground"}`}>
+                <Link key={link.to} to={link.to} className={`relative font-body text-sm tracking-wide transition-colors hover:text-primary ${isActive ? "text-primary" : "text-muted-foreground"}`}>
                   {link.label}
+                  {link.to === "/messages" && unreadMessages > 0 && (
+                    <span className="absolute -top-2 -right-3 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground">
+                      {unreadMessages > 99 ? "99+" : unreadMessages}
+                    </span>
+                  )}
                 </Link>
               );
             })}
@@ -91,7 +105,7 @@ const Navbar = () => {
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" className="relative h-10 w-10 rounded-full ring-2 ring-transparent hover:ring-amber-500/30 transition-all">
                   <Avatar className="h-10 w-10">
-                    <AvatarImage src={localPhoto || undefined} className="object-cover" />
+                    <AvatarImage src={avatarUrl || undefined} className="object-cover" />
                     <AvatarFallback className="bg-gradient-to-br from-amber-700/80 to-amber-900 text-amber-100 font-display font-medium text-sm">
                       {getInitials(user.firstName, user.lastName)}
                     </AvatarFallback>
@@ -159,16 +173,25 @@ const Navbar = () => {
 
       {/* Mobile menu */}
       {open && <div className="border-t border-border bg-background px-6 py-4 lg:hidden">
-          {links.map((link) => <Link key={link.to} to={link.to} onClick={() => setOpen(false)} className="block py-3 font-body text-sm text-muted-foreground hover:text-primary">
+          {links.map((link) => <Link key={link.to} to={link.to} onClick={() => setOpen(false)} className="relative block py-3 font-body text-sm text-muted-foreground hover:text-primary">
               {link.label}
+              {link.to === "/messages" && unreadMessages > 0 && (
+                <span className="ml-2 inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-primary px-1.5 text-[10px] font-bold text-primary-foreground">
+                  {unreadMessages > 99 ? "99+" : unreadMessages}
+                </span>
+              )}
             </Link>)}
           
           {/* Mobile Auth Section */}
           {isAuthenticated && user ? (
             <div className="mt-4 space-y-2">
+              {/* Notification Bell for mobile */}
+              <div className="flex items-center gap-2 pb-2">
+                <NotificationBell />
+              </div>
               <div className="rounded-lg border border-border bg-card p-3 flex items-center gap-3">
                 <Avatar className="h-10 w-10 shrink-0">
-                  <AvatarImage src={localPhoto || undefined} className="object-cover" />
+                  <AvatarImage src={avatarUrl || undefined} className="object-cover" />
                   <AvatarFallback className="bg-gradient-to-br from-amber-700/80 to-amber-900 text-amber-100 font-display text-xs">
                     {getInitials(user.firstName, user.lastName)}
                   </AvatarFallback>

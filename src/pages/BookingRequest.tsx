@@ -22,14 +22,9 @@ import bookingService from "@/services/booking.service";
 import availabilityService from "@/services/availability.service";
 import { PhotographerCardResponse } from "@/types/photographer.types";
 import { DayAvailabilityResponse, SlotStatus, TimeSlotResponse } from "@/types/availability.types";
+import { EVENT_TYPES } from "@/constants";
 
 /* ─── Constants ──────────────────────────────────────────────────── */
-
-const EVENT_TYPES = [
-  "Wedding", "Pre-Wedding", "Sangeet", "Haldi", "Mehendi", "Reception",
-  "Engagement", "Portrait", "Corporate", "Product", "Food", "Fashion",
-  "Birthday", "Baby Shower", "Maternity", "Other",
-];
 
 const STEPS = [
   { id: 1, label: "Check Availability", icon: Calendar },

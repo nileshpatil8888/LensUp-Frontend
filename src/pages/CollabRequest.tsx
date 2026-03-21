@@ -14,8 +14,9 @@ import photographerService from "@/services/photographer.service";
 import { PhotographerCardResponse, Category } from "@/types/photographer.types";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
+import { COLLAB_TYPES, CITIES } from "@/constants";
 
-const collabTypes = ["Second Shooter", "Assistant Photographer", "Co-Shoot Partner", "Drone Operator", "Videographer", "Photo Editor", "Lighting Assistant", "Other"];
+const collabTypes = COLLAB_TYPES;
 
 const formatCategory = (category: Category) => {
   return category.replace(/_/g, " ").split(" ").map(word =>
@@ -177,7 +178,7 @@ const CollabRequest = () => {
                     <SelectValue placeholder="Select city" />
                   </SelectTrigger>
                   <SelectContent>
-                    {["Mumbai", "Delhi NCR", "Bangalore", "Hyderabad", "Chennai", "Kolkata", "Jaipur", "Pune", "Goa", "Udaipur", "Other"].map((c) => (
+                    {[...CITIES, "Other"].map((c) => (
                       <SelectItem key={c} value={c.toLowerCase()}>{c}</SelectItem>
                     ))}
                   </SelectContent>

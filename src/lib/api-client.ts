@@ -1,4 +1,4 @@
-import axios, { AxiosInstance, InternalAxiosRequestConfig, AxiosResponse } from 'axios';
+import axios, { AxiosInstance, InternalAxiosRequestConfig, AxiosResponse, AxiosError } from 'axios';
 import { isTokenExpired } from '@/utils/tokenUtils';
 
 // Base API URL from environment variables - Use API Gateway
@@ -6,12 +6,16 @@ const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8089
 
 const IS_DEV = import.meta.env.DEV;
 
+const MAX_RETRIES = 3;
+const RETRY_DELAY_BASE = 1000; // 1 second
+const RETRYABLE_STATUS_CODES = [502, 503, 504];
+
 /**
  * Create axios instance with default configuration
  */
 const apiClient: AxiosInstance = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 15000,
+  timeout: 30000,
   headers: {
     'Content-Type': 'application/json',
     'X-Requested-With': 'XMLHttpRequest',
@@ -127,6 +131,31 @@ apiClient.interceptors.response.use(
     return Promise.reject(error);
   }
 );
+
+/**
+ * Retry interceptor: retries GET requests on network errors and 502/503/504
+ * with exponential backoff (1s → 2s → 4s).
+ */
+apiClient.interceptors.response.use(undefined, async (error: AxiosError) => {
+  const config = error.config;
+  if (!config) return Promise.reject(error);
+
+  const retryCount = ((config as unknown as Record<string, unknown>).__retryCount as number) || 0;
+  const isGet = config.method?.toUpperCase() === 'GET';
+  const isRetryable = !error.response || RETRYABLE_STATUS_CODES.includes(error.response.status);
+
+  if (isGet && isRetryable && retryCount < MAX_RETRIES) {
+    (config as unknown as Record<string, unknown>).__retryCount = retryCount + 1;
+    const delay = RETRY_DELAY_BASE * Math.pow(2, retryCount);
+    if (IS_DEV) {
+      console.log(`[API] Retry ${retryCount + 1}/${MAX_RETRIES} for ${config.url} in ${delay}ms`);
+    }
+    await new Promise(resolve => setTimeout(resolve, delay));
+    return apiClient(config);
+  }
+
+  return Promise.reject(error);
+});
 
 /** Reset the redirect guard (call after successful login) */
 export const resetAuthRedirectGuard = () => { redirecting401 = false; };

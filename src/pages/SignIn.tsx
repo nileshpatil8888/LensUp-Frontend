@@ -11,6 +11,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { UserRole } from "@/types/auth.types";
 
 import RedirectOverlay from "@/components/RedirectOverlay";
+import PageMeta from "@/components/PageMeta";
 
 const SignIn = forwardRef<HTMLDivElement>((_, ref) => {
   const [showPassword, setShowPassword] = useState(false);
@@ -60,6 +61,7 @@ const SignIn = forwardRef<HTMLDivElement>((_, ref) => {
 
   return (
     <>
+    <PageMeta title="Sign In" description="Sign in to your Snapzera account." />
     <div className="flex min-h-screen">
       <div className="hidden lg:flex lg:w-1/2 items-center justify-center bg-gradient-warm relative overflow-hidden">
         <div className="absolute inset-0 bg-primary-foreground/20" />
@@ -107,13 +109,12 @@ const SignIn = forwardRef<HTMLDivElement>((_, ref) => {
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <Label className="font-body text-foreground">Password</Label>
-                <button 
-                  type="button" 
+                <Link 
+                  to="/forgot-password"
                   className="font-body text-xs text-primary hover:underline"
-                  onClick={() => toast({ title: 'Password reset coming soon', description: 'Contact support at help@lensup.com for now.' })}
                 >
                   Forgot password?
-                </button>
+                </Link>
               </div>
               <div className="relative">
                 <Input
@@ -142,34 +143,6 @@ const SignIn = forwardRef<HTMLDivElement>((_, ref) => {
             </Button>
           </form>
 
-          <div className="mt-6">
-            <div className="relative">
-              <div className="absolute inset-0 flex items-center">
-                <div className="w-full border-t border-border" />
-              </div>
-              <div className="relative flex justify-center">
-                <span className="bg-background px-3 font-body text-xs text-muted-foreground">or continue with</span>
-              </div>
-            </div>
-            <div className="mt-4 grid grid-cols-2 gap-3">
-              <Button
-                variant="outline"
-                className="border-border font-body text-foreground hover:bg-secondary"
-                disabled
-                title="Google sign-in coming soon"
-              >
-                Google
-              </Button>
-              <Button
-                variant="outline"
-                className="border-border font-body text-foreground hover:bg-secondary"
-                disabled
-                title="Apple sign-in coming soon"
-              >
-                Apple
-              </Button>
-            </div>
-          </div>
         </motion.div>
       </div>
     </div>

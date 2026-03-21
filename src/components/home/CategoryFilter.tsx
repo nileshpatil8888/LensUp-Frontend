@@ -1,19 +1,10 @@
 import { motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
+import { CATEGORIES as SHARED_CATEGORIES } from '@/constants';
 
 const CATEGORIES = [
   { key: undefined as string | undefined, label: 'All' },
-  { key: 'WEDDING', label: 'Wedding' },
-  { key: 'PRE_WEDDING', label: 'Pre-Wedding' },
-  { key: 'PORTRAIT', label: 'Portrait' },
-  { key: 'FASHION', label: 'Fashion' },
-  { key: 'CORPORATE', label: 'Corporate' },
-  { key: 'FOOD', label: 'Food' },
-  { key: 'PRODUCT', label: 'Product' },
-  { key: 'LIFESTYLE', label: 'Lifestyle' },
-  { key: 'SANGEET', label: 'Sangeet' },
-  { key: 'HALDI', label: 'Haldi' },
-  { key: 'MEHENDI', label: 'Mehendi' },
+  ...SHARED_CATEGORIES.map(c => ({ key: c.value as string | undefined, label: c.label })),
 ];
 
 interface CategoryFilterProps {

@@ -5,14 +5,19 @@ import {
   Camera, Eye, Users, TrendingUp, Calendar, CheckCircle, XCircle,
   Clock, Upload, Plus, Image, Film, IndianRupee, MapPin, Phone, Mail, Star,
   LayoutDashboard, Wallet, Settings, ChevronRight, FileText,
-  ArrowUpRight, ArrowDownRight, Filter,
+  ArrowUpRight, ArrowDownRight, Filter, BarChart3,
 } from "lucide-react";
+import {
+  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
+  PieChart, Pie, Cell,
+} from "recharts";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import Navbar from "@/components/Navbar";
+import PageMeta from "@/components/PageMeta";
 import Footer from "@/components/Footer";
 import AvailabilityCalendar from "@/components/AvailabilityCalendar";
 import { PortfolioGrid } from "@/components/profile/PortfolioGrid";
@@ -232,6 +237,7 @@ const PhotographerDashboard = () => {
 
   return (
     <div className="min-h-screen bg-background">
+      <PageMeta title="Dashboard" description="Manage your photography business — bookings, portfolio, earnings, and analytics." />
       <Navbar />
 
       <section className="pt-24 pb-16">
@@ -362,6 +368,35 @@ const PhotographerDashboard = () => {
                               </div>
                             ))}
                           </div>
+                        )}
+
+                        {/* Analytics Charts */}
+                        {(bookings.length > 0 || reviews.length > 0) && (
+                          <>
+                            <SectionHeader title="Analytics" />
+                            <div className="grid gap-6 md:grid-cols-2">
+                              {/* Booking Status Breakdown */}
+                              {bookings.length > 0 && (
+                                <AnalyticsCard title="Booking Status">
+                                  <BookingStatusChart bookings={bookings} />
+                                </AnalyticsCard>
+                              )}
+
+                              {/* Monthly Revenue */}
+                              {completedBookings.length > 0 && (
+                                <AnalyticsCard title="Monthly Revenue">
+                                  <MonthlyRevenueChart bookings={completedBookings} />
+                                </AnalyticsCard>
+                              )}
+
+                              {/* Rating Distribution */}
+                              {reviews.length > 0 && (
+                                <AnalyticsCard title="Rating Distribution">
+                                  <RatingDistributionChart reviews={reviews} />
+                                </AnalyticsCard>
+                              )}
+                            </div>
+                          </>
                         )}
                       </div>
                     )}
@@ -653,4 +688,131 @@ function SectionHeader({ title, count, actionLabel, onAction }: { title: string;
 
 function EmptyBlock({ message }: { message: string }) {
   return <div className="rounded-xl border border-dashed border-border bg-card/50 py-12 text-center"><p className="font-body text-sm text-muted-foreground">{message}</p></div>;
+}
+
+/* ── Analytics Card ── */
+
+function AnalyticsCard({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div className="rounded-xl border border-border bg-card p-5">
+      <div className="flex items-center gap-2 mb-4">
+        <BarChart3 className="h-4 w-4 text-primary" />
+        <h4 className="font-display text-sm font-semibold text-foreground">{title}</h4>
+      </div>
+      {children}
+    </div>
+  );
+}
+
+/* ── Booking Status Pie Chart ── */
+
+const STATUS_COLORS: Record<string, string> = {
+  PENDING: "#f59e0b",
+  CONFIRMED: "#22c55e",
+  COMPLETED: "#3b82f6",
+  CANCELLED: "#ef4444",
+};
+
+function BookingStatusChart({ bookings }: { bookings: BookingResponse[] }) {
+  const data = useMemo(() => {
+    const counts: Record<string, number> = {};
+    bookings.forEach(b => { counts[b.status] = (counts[b.status] || 0) + 1; });
+    return Object.entries(counts).map(([name, value]) => ({ name, value }));
+  }, [bookings]);
+
+  return (
+    <div className="flex items-center gap-4">
+      <div className="w-32 h-32">
+        <ResponsiveContainer width="100%" height="100%">
+          <PieChart>
+            <Pie data={data} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={28} outerRadius={50} strokeWidth={2} stroke="hsl(var(--card))">
+              {data.map(entry => (
+                <Cell key={entry.name} fill={STATUS_COLORS[entry.name] || "#6b7280"} />
+              ))}
+            </Pie>
+          </PieChart>
+        </ResponsiveContainer>
+      </div>
+      <div className="space-y-1.5">
+        {data.map(d => (
+          <div key={d.name} className="flex items-center gap-2">
+            <div className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: STATUS_COLORS[d.name] || "#6b7280" }} />
+            <span className="font-body text-xs text-muted-foreground capitalize">{d.name.toLowerCase()}</span>
+            <span className="font-body text-xs font-semibold text-foreground">{d.value}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ── Monthly Revenue Bar Chart ── */
+
+function MonthlyRevenueChart({ bookings }: { bookings: BookingResponse[] }) {
+  const data = useMemo(() => {
+    const months: Record<string, number> = {};
+    bookings.forEach(b => {
+      const d = new Date(b.eventDate);
+      const key = `${d.toLocaleString("en-IN", { month: "short" })} ${d.getFullYear().toString().slice(2)}`;
+      months[key] = (months[key] || 0) + (b.price || 0);
+    });
+    // Sort chronologically and take last 6 months
+    const sorted = Object.entries(months)
+      .sort(([a], [b]) => {
+        const pa = parseMonthKey(a), pb = parseMonthKey(b);
+        return pa - pb;
+      })
+      .slice(-6);
+    return sorted.map(([month, revenue]) => ({ month, revenue }));
+  }, [bookings]);
+
+  return (
+    <div className="h-44">
+      <ResponsiveContainer width="100%" height="100%">
+        <BarChart data={data}>
+          <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
+          <XAxis dataKey="month" tick={{ fontSize: 11 }} stroke="hsl(var(--muted-foreground))" />
+          <YAxis tick={{ fontSize: 11 }} stroke="hsl(var(--muted-foreground))" tickFormatter={v => `₹${(v / 1000).toFixed(0)}k`} />
+          <Tooltip
+            contentStyle={{ backgroundColor: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: 8, fontSize: 12 }}
+            formatter={(value: number) => [`₹${value.toLocaleString("en-IN")}`, "Revenue"]}
+          />
+          <Bar dataKey="revenue" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
+        </BarChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
+function parseMonthKey(key: string): number {
+  const [mon, yr] = key.split(" ");
+  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  return (2000 + parseInt(yr)) * 12 + months.indexOf(mon);
+}
+
+/* ── Rating Distribution Bar Chart ── */
+
+function RatingDistributionChart({ reviews }: { reviews: Review[] }) {
+  const data = useMemo(() => {
+    const counts = [0, 0, 0, 0, 0];
+    reviews.forEach(r => { if (r.rating >= 1 && r.rating <= 5) counts[r.rating - 1]++; });
+    return counts.map((count, i) => ({ stars: `${i + 1}★`, count }));
+  }, [reviews]);
+
+  return (
+    <div className="h-44">
+      <ResponsiveContainer width="100%" height="100%">
+        <BarChart data={data} layout="vertical">
+          <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="hsl(var(--border))" />
+          <XAxis type="number" tick={{ fontSize: 11 }} stroke="hsl(var(--muted-foreground))" allowDecimals={false} />
+          <YAxis type="category" dataKey="stars" tick={{ fontSize: 11 }} stroke="hsl(var(--muted-foreground))" width={30} />
+          <Tooltip
+            contentStyle={{ backgroundColor: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: 8, fontSize: 12 }}
+            formatter={(value: number) => [value, "Reviews"]}
+          />
+          <Bar dataKey="count" fill="#eab308" radius={[0, 4, 4, 0]} />
+        </BarChart>
+      </ResponsiveContainer>
+    </div>
+  );
 }

@@ -31,6 +31,7 @@ import Navbar from '@/components/Navbar';
 import type { UpdateProfileRequest } from '@/types/user-profile.types';
 import { UserRole } from '@/types/user-profile.types';
 import { cn } from '@/lib/utils';
+import PageMeta from '@/components/PageMeta';
 
 /* ════════════════════════════════════════════════════════════════════════════
    Profile Page — Premium Photography-Themed Design
@@ -199,6 +200,7 @@ const Profile = () => {
 
   return (
     <>
+      <PageMeta title="Profile" description="View photographer portfolio and profile." />
       <Navbar />
 
       <motion.div

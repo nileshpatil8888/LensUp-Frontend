@@ -16,18 +16,36 @@ const Footer = React.forwardRef<HTMLElement>((_, ref) => (
           </p>
         </div>
         {[
-          { title: "Platform", links: ["Find Photographers", "Post a Job", "Pricing"] },
-          { title: "Company", links: ["About", "Blog", "Careers"] },
-          { title: "Support", links: ["Help Center", "Terms", "Privacy"] },
+          { title: "Platform", links: [
+            { label: "Find Photographers", to: "/browse" },
+            { label: "Feed", to: "/feed" },
+            { label: "Reels", to: "/reels" },
+          ]},
+          { title: "Company", links: [
+            { label: "About", to: null },
+            { label: "Blog", to: null },
+            { label: "Careers", to: null },
+          ]},
+          { title: "Support", links: [
+            { label: "Help Center", to: null },
+            { label: "Terms", to: "/terms" },
+            { label: "Privacy", to: "/privacy" },
+          ]},
         ].map((col) => (
           <div key={col.title}>
             <h4 className="font-display text-sm font-semibold text-foreground">{col.title}</h4>
             <ul className="mt-3 space-y-2">
               {col.links.map((l) => (
-                <li key={l}>
-                  <span className="cursor-pointer font-body text-sm text-muted-foreground transition-colors hover:text-primary">
-                    {l}
-                  </span>
+                <li key={l.label}>
+                  {l.to ? (
+                    <Link to={l.to} className="font-body text-sm text-muted-foreground transition-colors hover:text-primary">
+                      {l.label}
+                    </Link>
+                  ) : (
+                    <span className="cursor-default font-body text-sm text-muted-foreground/60">
+                      {l.label}
+                    </span>
+                  )}
                 </li>
               ))}
             </ul>

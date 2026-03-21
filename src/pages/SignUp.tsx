@@ -10,6 +10,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
 import { UserRole } from "@/types/auth.types";
 import RedirectOverlay from "@/components/RedirectOverlay";
+import PageMeta from "@/components/PageMeta";
 
 type Role = "CLIENT" | "PHOTOGRAPHER" | null;
 
@@ -75,6 +76,7 @@ const SignUp = forwardRef<HTMLDivElement>((_, ref) => {
 
   return (
     <>
+    <PageMeta title="Sign Up" description="Create your Snapzera account and start booking photographers." />
     <div className="flex min-h-screen">
       <div className="hidden lg:flex lg:w-1/2 items-center justify-center bg-gradient-warm relative overflow-hidden">
         <div className="absolute inset-0 bg-primary-foreground/20" />
