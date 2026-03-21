@@ -115,9 +115,10 @@ describe('PhotographerService', () => {
       const result = await photographerService.getFeaturedPhotographers();
 
       expect(result).toHaveLength(2);
-      const calledUrl = vi.mocked(apiClient.get).mock.calls[0][0];
-      expect(calledUrl).toContain('size=6');
-      expect(calledUrl).toContain('page=0');
+      expect(vi.mocked(apiClient.get)).toHaveBeenCalledWith(
+        '/api/photographers',
+        expect.objectContaining({ params: expect.objectContaining({ size: 8, page: 0 }) }),
+      );
     });
   });
 });
