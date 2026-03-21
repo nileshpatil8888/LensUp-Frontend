@@ -11,6 +11,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { UserRole } from "@/types/auth.types";
 
 import RedirectOverlay from "@/components/RedirectOverlay";
+import PageMeta from "@/components/PageMeta";
 
 const SignIn = forwardRef<HTMLDivElement>((_, ref) => {
   const [showPassword, setShowPassword] = useState(false);
@@ -60,6 +61,7 @@ const SignIn = forwardRef<HTMLDivElement>((_, ref) => {
 
   return (
     <>
+    <PageMeta title="Sign In" description="Sign in to your Snapzera account." />
     <div className="flex min-h-screen">
       <div className="hidden lg:flex lg:w-1/2 items-center justify-center bg-gradient-warm relative overflow-hidden">
         <div className="absolute inset-0 bg-primary-foreground/20" />

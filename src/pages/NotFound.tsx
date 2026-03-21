@@ -2,6 +2,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useEffect } from "react";
 import { Camera, ArrowLeft, Home, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import PageMeta from "@/components/PageMeta";
 
 const NotFound = () => {
   const location = useLocation();
@@ -13,6 +14,7 @@ const NotFound = () => {
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
+      <PageMeta title="Page Not Found" />
       <div className="max-w-md w-full text-center">
         <div className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-primary/10">
           <Camera className="h-10 w-10 text-primary" />

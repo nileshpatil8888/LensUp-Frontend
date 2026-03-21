@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import Navbar from "@/components/Navbar";
+import PageMeta from "@/components/PageMeta";
 import { useAuth } from "@/contexts/AuthContext";
 import messagingService from "@/services/messaging.service";
 import { userProfileService } from "@/services/user-profile.service";
@@ -185,6 +186,7 @@ const Messages = () => {
 
   return (
     <div className="min-h-screen bg-background">
+      <PageMeta title="Messages" description="Your conversations on Snapzera." />
       <Navbar />
 
       <section className="pt-16 h-screen">

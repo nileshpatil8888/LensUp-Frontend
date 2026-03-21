@@ -35,6 +35,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
 import { authService } from "@/services/auth.service";
 import { UpdateProfileRequest, ChangePasswordRequest } from "@/types/auth.types";
+import PageMeta from "@/components/PageMeta";
 
 const Settings = () => {
   const { user, isAuthenticated, isInitializing, getUserProfile, signOut } = useAuth();
@@ -252,6 +253,7 @@ const Settings = () => {
 
   return (
     <div className="min-h-screen bg-background">
+      <PageMeta title="Settings" description="Manage your account settings and preferences." />
       {/* Header */}
       <div className="border-b border-border bg-card">
         <div className="container mx-auto px-6 py-4">

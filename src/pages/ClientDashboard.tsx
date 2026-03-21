@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import Navbar from "@/components/Navbar";
+import PageMeta from "@/components/PageMeta";
 import Footer from "@/components/Footer";
 import bookingService from "@/services/booking.service";
 import { reviewService } from "@/services/review.service";
@@ -107,6 +108,7 @@ const Bookings = () => {
 
   return (
     <div className="min-h-screen bg-background">
+      <PageMeta title="My Bookings" description="View and manage your photography bookings." />
       <Navbar />
 
       <section className="pt-24 pb-16">

@@ -5,58 +5,26 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import Navbar from "@/components/Navbar";
+import PageMeta from "@/components/PageMeta";
 import Footer from "@/components/Footer";
 import PhotographerCard from "@/components/PhotographerCard";
 import photographerService from "@/services/photographer.service";
 import { PhotographerCardResponse, Category } from "@/types/photographer.types";
 import { useDebounce } from "@/hooks/useDebounce";
+import { CATEGORIES, CITIES, BUDGET_RANGES } from "@/constants";
 
 const specialties = [
   { label: "All", value: null },
-  { label: "Wedding", value: Category.WEDDING },
-  { label: "Pre-Wedding", value: Category.PRE_WEDDING },
-  { label: "Portrait", value: Category.PORTRAIT },
-  { label: "Fashion", value: Category.FASHION },
-  { label: "Corporate", value: Category.CORPORATE },
-  { label: "Food", value: Category.FOOD },
-  { label: "Product", value: Category.PRODUCT },
-  { label: "Lifestyle", value: Category.LIFESTYLE },
-  { label: "Sangeet", value: Category.SANGEET },
-  { label: "Haldi", value: Category.HALDI },
-  { label: "Mehendi", value: Category.MEHENDI },
+  ...CATEGORIES.map(c => ({ label: c.label, value: c.value as Category })),
 ];
 
-const cities = [
-  "All Cities",
-  "Mumbai",
-  "Delhi",
-  "Bangalore",
-  "Hyderabad",
-  "Chennai",
-  "Kolkata",
-  "Jaipur",
-  "Pune",
-  "Goa",
-  "Ahmedabad",
-  "Lucknow",
-  "Chandigarh",
-  "Kochi",
-  "Indore",
-  "Udaipur",
-  "Mysore",
-  "Coimbatore",
-  "Vadodara",
-  "Nagpur",
-  "Bhopal",
-];
+const cities = ["All Cities", ...CITIES];
 
-const budgetRanges = [
-  { label: "Any Budget", min: undefined, max: undefined },
-  { label: "Under ₹15,000", min: 0, max: 15000 },
-  { label: "₹15,000 – ₹50,000", min: 15000, max: 50000 },
-  { label: "₹50,000 – ₹1,00,000", min: 50000, max: 100000 },
-  { label: "₹1,00,000+", min: 100000, max: undefined },
-];
+const budgetRanges = BUDGET_RANGES.map(b => ({
+  label: b.label,
+  min: b.min === 0 && b.max === Infinity ? undefined : b.min,
+  max: b.max === Infinity ? undefined : b.max,
+}));
 
 const Browse = () => {
   const [activeFilter, setActiveFilter] = useState<Category | null>(null);
@@ -158,6 +126,7 @@ const Browse = () => {
 
   return (
     <div className="min-h-screen bg-background">
+      <PageMeta title="Browse Photographers" description="Browse and discover top photographers across India by specialty, city, and budget." />
       <Navbar />
 
       <section className="pt-24 pb-8">
@@ -314,7 +283,9 @@ const Browse = () => {
 
           {!loading && !error && photographers.length === 0 && (
             <div className="py-20 text-center">
-              <p className="font-body text-muted-foreground">No photographers found. Try adjusting your filters.</p>
+              <Search className="mx-auto h-10 w-10 text-muted-foreground/40 mb-3" />
+              <p className="font-body font-medium text-foreground">No photographers found</p>
+              <p className="font-body text-sm text-muted-foreground mt-1">Try adjusting your filters or search query.</p>
               <Button onClick={clearFilters} variant="outline" className="mt-4 border-border font-body text-foreground">
                 Clear Filters
               </Button>

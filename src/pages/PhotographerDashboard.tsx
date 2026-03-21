@@ -17,6 +17,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import Navbar from "@/components/Navbar";
+import PageMeta from "@/components/PageMeta";
 import Footer from "@/components/Footer";
 import AvailabilityCalendar from "@/components/AvailabilityCalendar";
 import { PortfolioGrid } from "@/components/profile/PortfolioGrid";
@@ -236,6 +237,7 @@ const PhotographerDashboard = () => {
 
   return (
     <div className="min-h-screen bg-background">
+      <PageMeta title="Dashboard" description="Manage your photography business — bookings, portfolio, earnings, and analytics." />
       <Navbar />
 
       <section className="pt-24 pb-16">

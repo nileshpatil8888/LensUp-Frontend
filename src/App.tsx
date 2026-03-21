@@ -32,6 +32,8 @@ const Reels = lazy(() => import("./pages/Reels"));
 const Messages = lazy(() => import("./pages/Messages"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 const AccessDenied = lazy(() => import("./pages/AccessDenied"));
+const TermsOfService = lazy(() => import("./pages/TermsOfService"));
+const PrivacyPolicy = lazy(() => import("./pages/PrivacyPolicy"));
 
 
 const queryClient = new QueryClient({
@@ -109,6 +111,8 @@ const AnimatedRoutes = () => {
           } />
 
           <Route path="/access-denied" element={<AccessDenied />} />
+          <Route path="/terms" element={<TermsOfService />} />
+          <Route path="/privacy" element={<PrivacyPolicy />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </Suspense>

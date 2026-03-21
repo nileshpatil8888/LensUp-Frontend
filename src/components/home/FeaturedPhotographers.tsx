@@ -6,20 +6,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import photographerService from '@/services/photographer.service';
 import type { PhotographerCardResponse } from '@/types/photographer.types';
-
-const categoryLabels: Record<string, string> = {
-  WEDDING: 'Wedding',
-  PRE_WEDDING: 'Pre-Wedding',
-  PORTRAIT: 'Portrait',
-  FASHION: 'Fashion',
-  CORPORATE: 'Corporate',
-  FOOD: 'Food',
-  PRODUCT: 'Product',
-  LIFESTYLE: 'Lifestyle',
-  SANGEET: 'Sangeet',
-  HALDI: 'Haldi',
-  MEHENDI: 'Mehendi',
-};
+import { CATEGORY_LABELS as categoryLabels } from '@/constants';
 
 function PhotographerMiniCard({ p }: { p: PhotographerCardResponse }) {
   const initials = p.name

@@ -5,7 +5,7 @@ import { Link, useNavigate } from "react-router-dom";
 import {
   Heart, MessageCircle, Bookmark, Send, MapPin, MoreHorizontal,
   Calendar, UserPlus, TrendingUp, Film, Sparkles, Loader2, XCircle,
-  ImageOff, Trash2, Flag, EyeOff,
+  ImageOff, Trash2, Flag, EyeOff, Camera,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -19,6 +19,7 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
 import Navbar from "@/components/Navbar";
+import PageMeta from "@/components/PageMeta";
 import { CreatePostModal } from "@/components/CreatePostModal";
 import feedService from "@/services/feed.service";
 import { notificationService } from "@/services/notification.service";
@@ -562,6 +563,7 @@ const Feed = () => {
 
   return (
     <div className="min-h-screen bg-background">
+      <PageMeta title="Feed" description="Explore posts from photographers across India." />
       <Navbar />
 
       <section className="pt-20 pb-16">
@@ -635,8 +637,9 @@ const Feed = () => {
 
           {!loading && !error && posts.length === 0 && (
             <div className="py-20 text-center">
-              <p className="font-body text-muted-foreground">No posts available yet.</p>
-              <p className="font-body text-xs text-muted-foreground mt-2">Check back later for updates from photographers!</p>
+              <Camera className="mx-auto h-10 w-10 text-muted-foreground/40 mb-3" />
+              <p className="font-body font-medium text-foreground">No posts yet</p>
+              <p className="font-body text-xs text-muted-foreground mt-1">Follow photographers to see their latest work here.</p>
             </div>
           )}
         </div>

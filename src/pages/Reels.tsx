@@ -4,12 +4,13 @@ import { Link, useNavigate } from "react-router-dom";
 import {
   Heart, MessageCircle, Send, Bookmark, UserPlus, Play, Music,
   ChevronUp, ChevronDown, Calendar, Eye, Loader2, XCircle, Trash2,
-  ImageOff,
+  ImageOff, Film,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
 import Navbar from "@/components/Navbar";
+import PageMeta from "@/components/PageMeta";
 import { CreateReelModal } from "@/components/CreateReelModal";
 import reelService from "@/services/reel.service";
 import { notificationService } from "@/services/notification.service";
@@ -498,8 +499,9 @@ const Reels = () => {
               </>
             ) : (
               <>
-                <p className="font-body text-muted-foreground">No reels available</p>
-                <p className="font-body text-xs text-muted-foreground mt-2">Check back later!</p>
+                <Film className="mx-auto h-10 w-10 text-muted-foreground/40 mb-3" />
+                <p className="font-body font-medium text-foreground">No reels yet</p>
+                <p className="font-body text-xs text-muted-foreground mt-1">Short cinematic reels from photographers will appear here.</p>
               </>
             )}
           </div>
@@ -510,6 +512,7 @@ const Reels = () => {
 
   return (
     <div className="min-h-screen bg-background">
+      <PageMeta title="Reels" description="Watch short cinematic reels from top photographers." />
       <Navbar />
 
       <section className="pt-16">

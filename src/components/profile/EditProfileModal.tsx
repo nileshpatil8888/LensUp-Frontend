@@ -26,6 +26,7 @@ import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { ProfilePhotoUploader } from '@/components/profile/ProfilePhotoUploader';
 import type { UserProfile, UpdateProfileRequest } from '@/types/user-profile.types';
+import { SPECIALIZATION_OPTIONS } from '@/constants';
 
 /* ════════════════════════════════════════════════════════════════════════════
    Edit Profile Modal — comprehensive photographer profile editor
@@ -38,12 +39,6 @@ interface EditProfileModalProps {
   onSave: (data: UpdateProfileRequest) => Promise<void>;
   isSaving: boolean;
 }
-
-const SPECIALIZATION_OPTIONS = [
-  'Wedding', 'Pre-Wedding', 'Portrait', 'Fashion', 'Corporate',
-  'Food', 'Product', 'Lifestyle', 'Wildlife', 'Street',
-  'Landscape', 'Events', 'Commercial', 'Newborn', 'Sports',
-];
 
 export function EditProfileModal({
   open,

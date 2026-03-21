@@ -4,6 +4,7 @@ import { Star } from "lucide-react";
 import { useRef, useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import Navbar from "@/components/Navbar";
+import PageMeta from "@/components/PageMeta";
 import Footer from "@/components/Footer";
 import HowItWorks from "@/components/home/HowItWorks";
 import FeaturedPhotographers from "@/components/home/FeaturedPhotographers";
@@ -176,6 +177,7 @@ const Index = () => {
 
   return (
     <div className="min-h-screen bg-background">
+      <PageMeta description="Find and book top photographers for weddings, portraits, fashion, and more across India." />
       <Navbar />
       <HeroSection stats={stats} isLoading={isLoadingStats} />
 
