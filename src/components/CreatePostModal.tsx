@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Plus, ImagePlus, X } from 'lucide-react';
+import { useState, useRef, useCallback } from 'react';
+import { Plus, ImagePlus, X, Upload, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -13,8 +13,10 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { Progress } from '@/components/ui/progress';
 import { useAuth } from '@/contexts/AuthContext';
 import feedService from '@/services/feed.service';
+import { cloudinaryService } from '@/services/cloudinary.service';
 import { useToast } from '@/hooks/use-toast';
 
 interface CreatePostModalProps {
@@ -27,6 +29,11 @@ export function CreatePostModal({ onPostCreated }: CreatePostModalProps) {
   const [caption, setCaption] = useState('');
   const [price, setPrice] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const [previewUrl, setPreviewUrl] = useState('');
+  const [dragOver, setDragOver] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const { user } = useAuth();
   const { toast } = useToast();
 
@@ -35,11 +42,57 @@ export function CreatePostModal({ onPostCreated }: CreatePostModalProps) {
     return null;
   }
 
+  const handleFileUpload = async (file: File) => {
+    // Show instant preview
+    const preview = URL.createObjectURL(file);
+    setPreviewUrl(preview);
+    setUploading(true);
+    setUploadProgress(0);
+
+    try {
+      const result = await cloudinaryService.uploadImage(file, setUploadProgress);
+      setImageUrl(result.secureUrl);
+      toast({ title: 'Image uploaded!' });
+    } catch (error: any) {
+      toast({
+        title: 'Upload failed',
+        description: error.message || 'Could not upload image',
+        variant: 'destructive',
+      });
+      setPreviewUrl('');
+    } finally {
+      setUploading(false);
+      URL.revokeObjectURL(preview);
+    }
+  };
+
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) handleFileUpload(file);
+    if (fileInputRef.current) fileInputRef.current.value = '';
+  };
+
+  const handleDrop = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    setDragOver(false);
+    const file = e.dataTransfer.files?.[0];
+    if (file && file.type.startsWith('image/')) {
+      handleFileUpload(file);
+    }
+  }, []);
+
+  const clearImage = () => {
+    setImageUrl('');
+    setPreviewUrl('');
+  };
+
+  const displayUrl = imageUrl || previewUrl;
+
   const handleSubmit = async () => {
     if (!imageUrl.trim()) {
       toast({
         title: 'Image required',
-        description: 'Please provide an image URL',
+        description: 'Please upload an image',
         variant: 'destructive',
       });
       return;
@@ -60,12 +113,11 @@ export function CreatePostModal({ onPostCreated }: CreatePostModalProps) {
       });
 
       // Reset form
-      setImageUrl('');
+      clearImage();
       setCaption('');
       setPrice('');
       setOpen(false);
 
-      // Trigger refresh
       onPostCreated?.();
     } catch (error: any) {
       console.error('Failed to create post:', error);
@@ -98,35 +150,60 @@ export function CreatePostModal({ onPostCreated }: CreatePostModalProps) {
         </DialogHeader>
         
         <div className="space-y-4 py-4">
+          {/* Hidden file input */}
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".jpg,.jpeg,.png,.webp,.gif"
+            onChange={handleFileSelect}
+            className="hidden"
+          />
+
           <div className="space-y-2">
-            <Label htmlFor="imageUrl">Image URL *</Label>
-            <div className="flex gap-2">
-              <Input
-                id="imageUrl"
-                placeholder="https://example.com/image.jpg"
-                value={imageUrl}
-                onChange={(e) => setImageUrl(e.target.value)}
-              />
-              <Button variant="outline" size="icon" type="button">
-                <ImagePlus size={18} />
-              </Button>
-            </div>
-            {imageUrl && (
+            <Label>Image *</Label>
+            {displayUrl ? (
               <div className="relative mt-2">
                 <img
-                  src={imageUrl}
+                  src={displayUrl}
                   alt="Preview"
                   className="w-full h-48 object-cover rounded-md"
-                  onError={() => setImageUrl('')}
                 />
-                <Button
-                  variant="destructive"
-                  size="icon"
-                  className="absolute top-2 right-2 h-8 w-8"
-                  onClick={() => setImageUrl('')}
-                >
-                  <X size={16} />
-                </Button>
+                {uploading && (
+                  <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/50 rounded-md">
+                    <Loader2 className="h-8 w-8 animate-spin text-white mb-2" />
+                    <Progress value={uploadProgress} className="w-3/4 h-1.5" />
+                  </div>
+                )}
+                {!uploading && (
+                  <Button
+                    variant="destructive"
+                    size="icon"
+                    className="absolute top-2 right-2 h-8 w-8"
+                    onClick={clearImage}
+                  >
+                    <X size={16} />
+                  </Button>
+                )}
+              </div>
+            ) : (
+              <div
+                onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
+                onDragLeave={() => setDragOver(false)}
+                onDrop={handleDrop}
+                onClick={() => fileInputRef.current?.click()}
+                className={`flex flex-col items-center justify-center h-48 rounded-md border-2 border-dashed cursor-pointer transition-colors ${
+                  dragOver
+                    ? 'border-primary bg-primary/5'
+                    : 'border-border hover:border-primary/50 hover:bg-muted/50'
+                }`}
+              >
+                <Upload className="h-10 w-10 text-muted-foreground mb-2" />
+                <p className="text-sm font-body text-muted-foreground">
+                  Drag & drop or click to upload
+                </p>
+                <p className="text-xs text-muted-foreground mt-1">
+                  JPEG, PNG, WebP, GIF — max 10 MB
+                </p>
               </div>
             )}
           </div>
@@ -159,7 +236,7 @@ export function CreatePostModal({ onPostCreated }: CreatePostModalProps) {
           <Button variant="outline" onClick={() => setOpen(false)}>
             Cancel
           </Button>
-          <Button onClick={handleSubmit} disabled={submitting || !imageUrl}>
+          <Button onClick={handleSubmit} disabled={submitting || uploading || !imageUrl}>
             {submitting ? 'Creating...' : 'Create Post'}
           </Button>
         </DialogFooter>

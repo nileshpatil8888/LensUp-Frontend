@@ -15,7 +15,7 @@ import ShutterToggle from "@/components/ShutterToggle";
 import NotificationBell from "@/components/NotificationBell";
 import { useAuth } from "@/contexts/AuthContext";
 import { UserRole } from "@/types/auth.types";
-import { profilePhotoService } from "@/services/profile-photo.service";
+import { useMyProfile } from "@/hooks/useProfile";
 
 const Navbar = () => {
   const [open, setOpen] = useState(false);
@@ -57,8 +57,8 @@ const Navbar = () => {
     return `${firstName?.[0] || ""}${lastName?.[0] || ""}`.toUpperCase();
   };
 
-  // Get local profile photo fallback
-  const localPhoto = profilePhotoService.getLocalPhoto();
+  const { data: myProfile } = useMyProfile();
+  const avatarUrl = myProfile?.avatarUrl;
 
   return <nav className="fixed top-0 left-0 right-0 z-50 border-b border-border/50 bg-background/80 backdrop-blur-xl">
       <div className="container h-16 flex items-center justify-between">
@@ -91,7 +91,7 @@ const Navbar = () => {
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" className="relative h-10 w-10 rounded-full ring-2 ring-transparent hover:ring-amber-500/30 transition-all">
                   <Avatar className="h-10 w-10">
-                    <AvatarImage src={localPhoto || undefined} className="object-cover" />
+                    <AvatarImage src={avatarUrl || undefined} className="object-cover" />
                     <AvatarFallback className="bg-gradient-to-br from-amber-700/80 to-amber-900 text-amber-100 font-display font-medium text-sm">
                       {getInitials(user.firstName, user.lastName)}
                     </AvatarFallback>
@@ -168,7 +168,7 @@ const Navbar = () => {
             <div className="mt-4 space-y-2">
               <div className="rounded-lg border border-border bg-card p-3 flex items-center gap-3">
                 <Avatar className="h-10 w-10 shrink-0">
-                  <AvatarImage src={localPhoto || undefined} className="object-cover" />
+                  <AvatarImage src={avatarUrl || undefined} className="object-cover" />
                   <AvatarFallback className="bg-gradient-to-br from-amber-700/80 to-amber-900 text-amber-100 font-display text-xs">
                     {getInitials(user.firstName, user.lastName)}
                   </AvatarFallback>

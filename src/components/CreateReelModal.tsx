@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Plus, Film, X } from 'lucide-react';
+import { useState, useRef, useCallback } from 'react';
+import { Plus, X, Upload, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -13,8 +13,10 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { Progress } from '@/components/ui/progress';
 import { useAuth } from '@/contexts/AuthContext';
 import reelService from '@/services/reel.service';
+import { cloudinaryService } from '@/services/cloudinary.service';
 import { useToast } from '@/hooks/use-toast';
 
 interface CreateReelModalProps {
@@ -27,6 +29,11 @@ export function CreateReelModal({ onReelCreated }: CreateReelModalProps) {
   const [caption, setCaption] = useState('');
   const [audioName, setAudioName] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const [previewUrl, setPreviewUrl] = useState('');
+  const [dragOver, setDragOver] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const { user } = useAuth();
   const { toast } = useToast();
 
@@ -35,11 +42,56 @@ export function CreateReelModal({ onReelCreated }: CreateReelModalProps) {
     return null;
   }
 
+  const handleFileUpload = async (file: File) => {
+    const preview = URL.createObjectURL(file);
+    setPreviewUrl(preview);
+    setUploading(true);
+    setUploadProgress(0);
+
+    try {
+      const result = await cloudinaryService.uploadVideo(file, setUploadProgress);
+      setMediaUrl(result.secureUrl);
+      toast({ title: 'Video uploaded!' });
+    } catch (error: any) {
+      toast({
+        title: 'Upload failed',
+        description: error.message || 'Could not upload video',
+        variant: 'destructive',
+      });
+      setPreviewUrl('');
+    } finally {
+      setUploading(false);
+      URL.revokeObjectURL(preview);
+    }
+  };
+
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) handleFileUpload(file);
+    if (fileInputRef.current) fileInputRef.current.value = '';
+  };
+
+  const handleDrop = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    setDragOver(false);
+    const file = e.dataTransfer.files?.[0];
+    if (file && file.type.startsWith('video/')) {
+      handleFileUpload(file);
+    }
+  }, []);
+
+  const clearMedia = () => {
+    setMediaUrl('');
+    setPreviewUrl('');
+  };
+
+  const displayUrl = mediaUrl || previewUrl;
+
   const handleSubmit = async () => {
     if (!mediaUrl.trim()) {
       toast({
-        title: 'Media required',
-        description: 'Please provide a video/media URL',
+        title: 'Video required',
+        description: 'Please upload a video',
         variant: 'destructive',
       });
       return;
@@ -61,7 +113,7 @@ export function CreateReelModal({ onReelCreated }: CreateReelModalProps) {
       });
 
       // Reset form
-      setMediaUrl('');
+      clearMedia();
       setCaption('');
       setAudioName('');
       setOpen(false);
@@ -98,39 +150,61 @@ export function CreateReelModal({ onReelCreated }: CreateReelModalProps) {
         </DialogHeader>
 
         <div className="space-y-4 py-4">
+          {/* Hidden file input */}
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".mp4,.webm,.mov"
+            onChange={handleFileSelect}
+            className="hidden"
+          />
+
           <div className="space-y-2">
-            <Label htmlFor="mediaUrl">Video / Media URL *</Label>
-            <div className="flex gap-2">
-              <Input
-                id="mediaUrl"
-                placeholder="https://example.com/video.mp4"
-                value={mediaUrl}
-                onChange={(e) => setMediaUrl(e.target.value)}
-              />
-              <Button variant="outline" size="icon" type="button">
-                <Film size={18} />
-              </Button>
-            </div>
-            {mediaUrl && (
+            <Label>Video *</Label>
+            {displayUrl ? (
               <div className="relative mt-2 rounded-md overflow-hidden border border-border">
-                <img
-                  src={mediaUrl}
-                  alt="Preview"
+                <video
+                  src={displayUrl}
                   className="w-full h-48 object-cover"
-                  onError={(e) => {
-                    // If not an image, show placeholder
-                    (e.target as HTMLImageElement).src =
-                      'https://placehold.co/400x300/1a1a2e/ffffff?text=Video+Reel';
-                  }}
+                  muted
+                  playsInline
                 />
-                <Button
-                  variant="destructive"
-                  size="icon"
-                  className="absolute top-2 right-2 h-8 w-8"
-                  onClick={() => setMediaUrl('')}
-                >
-                  <X size={16} />
-                </Button>
+                {uploading && (
+                  <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/50 rounded-md">
+                    <Loader2 className="h-8 w-8 animate-spin text-white mb-2" />
+                    <Progress value={uploadProgress} className="w-3/4 h-1.5" />
+                  </div>
+                )}
+                {!uploading && (
+                  <Button
+                    variant="destructive"
+                    size="icon"
+                    className="absolute top-2 right-2 h-8 w-8"
+                    onClick={clearMedia}
+                  >
+                    <X size={16} />
+                  </Button>
+                )}
+              </div>
+            ) : (
+              <div
+                onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
+                onDragLeave={() => setDragOver(false)}
+                onDrop={handleDrop}
+                onClick={() => fileInputRef.current?.click()}
+                className={`flex flex-col items-center justify-center h-48 rounded-md border-2 border-dashed cursor-pointer transition-colors ${
+                  dragOver
+                    ? 'border-primary bg-primary/5'
+                    : 'border-border hover:border-primary/50 hover:bg-muted/50'
+                }`}
+              >
+                <Upload className="h-10 w-10 text-muted-foreground mb-2" />
+                <p className="text-sm font-body text-muted-foreground">
+                  Drag & drop or click to upload
+                </p>
+                <p className="text-xs text-muted-foreground mt-1">
+                  MP4, WebM, MOV — max 100 MB
+                </p>
               </div>
             )}
           </div>
@@ -161,7 +235,7 @@ export function CreateReelModal({ onReelCreated }: CreateReelModalProps) {
           <Button variant="outline" onClick={() => setOpen(false)}>
             Cancel
           </Button>
-          <Button onClick={handleSubmit} disabled={submitting || !mediaUrl}>
+          <Button onClick={handleSubmit} disabled={submitting || uploading || !mediaUrl}>
             {submitting ? 'Creating...' : 'Create Reel'}
           </Button>
         </DialogFooter>

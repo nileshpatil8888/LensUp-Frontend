@@ -192,7 +192,6 @@ class AuthService {
   signOut(): void {
     localStorage.removeItem('auth_token');
     localStorage.removeItem('auth_user');
-    localStorage.removeItem('profile_photo');
   }
 
   /**
