@@ -269,8 +269,7 @@ const PhotographerProfile = () => {
                       variant="outline" 
                       className="border-border font-body text-foreground hover:bg-secondary"
                       onClick={() => {
-                        toast({ title: 'Messaging coming soon', description: 'Use booking or collab requests to connect.' });
-                        navigate(`/messages?chat=${photographer.id}`);
+                        navigate(`/messages?user=${photographer.id}`);
                       }}
                     >
                       <MessageCircle className="mr-2 h-4 w-4" />
