@@ -6,7 +6,7 @@ import {
   TokenValidationResponse,
   ChangePasswordRequest,
   User,
-  UserProfile,
+  AuthUserProfile,
   UpdateProfileRequest,
 } from '@/types/auth.types';
 import { AxiosResponse } from 'axios';
@@ -71,14 +71,14 @@ class AuthService {
   /**
    * Get user profile
    */
-  async getUserProfile(): Promise<UserProfile> {
+  async getUserProfile(): Promise<AuthUserProfile> {
     const token = this.getToken();
     if (!token) {
       throw new Error('No authentication token found. Please sign in.');
     }
 
     // apiClient automatically adds Bearer token via request interceptor
-    const response: AxiosResponse<UserProfile> = await apiClient.get(
+    const response: AxiosResponse<AuthUserProfile> = await apiClient.get(
       `${this.AUTH_BASE_PATH}/profile`
     );
 
@@ -88,14 +88,14 @@ class AuthService {
   /**
    * Update user profile
    */
-  async updateProfile(data: UpdateProfileRequest): Promise<UserProfile> {
+  async updateProfile(data: UpdateProfileRequest): Promise<AuthUserProfile> {
     const token = this.getToken();
     if (!token) {
       throw new Error('No authentication token found. Please sign in.');
     }
 
     // apiClient automatically adds Bearer token via request interceptor
-    const response: AxiosResponse<UserProfile> = await apiClient.put(
+    const response: AxiosResponse<AuthUserProfile> = await apiClient.put(
       `${this.AUTH_BASE_PATH}/profile`,
       data
     );

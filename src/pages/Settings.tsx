@@ -19,9 +19,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Switch } from "@/components/ui/switch";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -55,11 +53,6 @@ const Settings = () => {
   const [oldPassword, setOldPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-
-  // Notification preferences (frontend only for now)
-  const [emailBookings, setEmailBookings] = useState(true);
-  const [emailMessages, setEmailMessages] = useState(true);
-  const [emailReviews, setEmailReviews] = useState(true);
 
   const { toast } = useToast();
   const navigate = useNavigate();
@@ -492,67 +485,19 @@ const Settings = () => {
           </Card>
 
           {/* Notifications Section */}
-          <Card>
+          <Card className="opacity-75">
             <CardHeader>
               <CardTitle className="flex items-center gap-2 font-display text-2xl">
                 <Bell className="h-5 w-5" />
                 Notifications
+                <span className="ml-2 rounded-full bg-muted px-2.5 py-0.5 text-xs font-body font-medium text-muted-foreground">
+                  Coming Soon
+                </span>
               </CardTitle>
               <CardDescription className="font-body">
-                Manage your email notification preferences
+                Email notification preferences will be available in a future update.
               </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-6">
-              {/* Booking Notifications */}
-              <div className="flex items-center justify-between">
-                <div className="space-y-1">
-                  <Label className="font-body font-medium">Booking Notifications</Label>
-                  <p className="text-sm text-muted-foreground font-body">
-                    Receive emails about new bookings and booking updates
-                  </p>
-                </div>
-                <Switch
-                  checked={emailBookings}
-                  onCheckedChange={setEmailBookings}
-                />
-              </div>
-
-              <Separator />
-
-              {/* Message Notifications */}
-              <div className="flex items-center justify-between">
-                <div className="space-y-1">
-                  <Label className="font-body font-medium">Message Notifications</Label>
-                  <p className="text-sm text-muted-foreground font-body">
-                    Receive emails when you get new messages
-                  </p>
-                </div>
-                <Switch
-                  checked={emailMessages}
-                  onCheckedChange={setEmailMessages}
-                />
-              </div>
-
-              <Separator />
-
-              {/* Review Notifications */}
-              <div className="flex items-center justify-between">
-                <div className="space-y-1">
-                  <Label className="font-body font-medium">Review Notifications</Label>
-                  <p className="text-sm text-muted-foreground font-body">
-                    Receive emails about new reviews and ratings
-                  </p>
-                </div>
-                <Switch
-                  checked={emailReviews}
-                  onCheckedChange={setEmailReviews}
-                />
-              </div>
-
-              <p className="text-sm text-muted-foreground font-body italic">
-                Note: Notification preferences are currently stored locally and will be persisted in a future update.
-              </p>
-            </CardContent>
           </Card>
 
           {/* Account Management Section */}

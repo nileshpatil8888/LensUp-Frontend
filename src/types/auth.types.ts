@@ -50,9 +50,10 @@ export interface User {
 }
 
 /**
- * User profile response with full details
+ * User profile response from auth-service (maps to Login entity).
+ * For the full user-profile-service profile, use UserProfile from user-profile.types.ts.
  */
-export interface UserProfile {
+export interface AuthUserProfile {
   id: number;
   email: string;
   firstName: string;

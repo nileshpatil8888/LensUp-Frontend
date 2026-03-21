@@ -20,7 +20,6 @@ const PhotographerProfile = lazy(() => import("./pages/PhotographerProfile"));
 const SignIn = lazy(() => import("./pages/SignIn"));
 const SignUp = lazy(() => import("./pages/SignUp"));
 const Profile = lazy(() => import("./pages/Profile"));
-const EditProfile = lazy(() => import("./pages/EditProfile"));
 const Settings = lazy(() => import("./pages/Settings"));
 const Bookings = lazy(() => import("./pages/ClientDashboard"));
 const PhotographerDashboard = lazy(() => import("./pages/PhotographerDashboard"));
@@ -87,7 +86,7 @@ const AnimatedRoutes = () => {
           <Route path="/signup" element={<SignUp />} />
           <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
           <Route path="/profile/:userId" element={<Profile />} />
-          <Route path="/profile/edit" element={<ProtectedRoute><EditProfile /></ProtectedRoute>} />
+          <Route path="/profile/edit" element={<Navigate to="/settings" replace />} />
           <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
           <Route path="/bookings" element={
             <ProtectedRoute>

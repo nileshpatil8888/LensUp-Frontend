@@ -5,7 +5,7 @@ import { authService } from '@/services/auth.service';
 import { resetAuthRedirectGuard } from '@/lib/api-client';
 import {
   User,
-  UserProfile,
+  AuthUserProfile,
   SignUpRequest,
   SignInRequest,
   AuthResponse,
@@ -24,7 +24,7 @@ interface AuthContextType {
   signOut: () => void;
   logout: () => Promise<void>;
   changePassword: (data: ChangePasswordRequest) => Promise<void>;
-  getUserProfile: () => Promise<UserProfile>;
+  getUserProfile: () => Promise<AuthUserProfile>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -93,6 +93,30 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     window.addEventListener('lensup:auth-expired', handleAuthExpired);
     return () => window.removeEventListener('lensup:auth-expired', handleAuthExpired);
   }, [navigate, queryClient, toast]);
+
+  // Cross-tab session sync: detect logout/login in other browser tabs
+  useEffect(() => {
+    const handleStorageChange = (e: StorageEvent) => {
+      if (e.key === 'auth_token' && !e.newValue) {
+        // Token was removed in another tab — clear state here too
+        setUser(null);
+        queryClient.clear();
+        resetAuthRedirectGuard();
+        navigate('/signin?reason=unauthorized', { replace: true });
+      } else if (e.key === 'auth_user' && e.newValue) {
+        // User logged in from another tab — sync state
+        try {
+          const newUser = JSON.parse(e.newValue);
+          setUser(newUser);
+        } catch {
+          // Ignore malformed data
+        }
+      }
+    };
+
+    window.addEventListener('storage', handleStorageChange);
+    return () => window.removeEventListener('storage', handleStorageChange);
+  }, [navigate, queryClient]);
 
   /**
    * Sign Up Mutation
@@ -227,7 +251,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
   /**
    * Get User Profile
    */
-  const getUserProfile = async (): Promise<UserProfile> => {
+  const getUserProfile = async (): Promise<AuthUserProfile> => {
     return authService.getUserProfile();
   };
 
