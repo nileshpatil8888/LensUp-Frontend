@@ -62,3 +62,23 @@ export interface BookingQueryParams {
   page?: number;
   size?: number;
 }
+
+// Analytics response from server
+export interface MonthlyRevenue {
+  month: string; // "2026-01"
+  revenue: number;
+  count: number;
+}
+
+export interface BookingStatsResponse {
+  totalBookings: number;
+  pendingCount: number;
+  confirmedCount: number;
+  completedCount: number;
+  cancelledCount: number;
+  rejectedCount: number;
+  totalRevenue: number;
+  pendingRevenue: number;
+  avgBookingPrice: number;
+  monthlyRevenue: MonthlyRevenue[];
+}

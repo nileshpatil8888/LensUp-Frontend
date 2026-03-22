@@ -1,5 +1,5 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
-import { Bell, Check, CheckCheck, Trash2, Heart, MessageCircle, UserPlus, Bookmark, Share2 } from 'lucide-react';
+import { Bell, Check, CheckCheck, Trash2, Heart, MessageCircle, UserPlus, Bookmark, Share2, CalendarCheck, CalendarX, CreditCard, IndianRupee, RotateCcw, Mail } from 'lucide-react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Button } from '@/components/ui/button';
@@ -9,8 +9,11 @@ import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { notificationService } from '@/services/notification.service';
 import { useMyProfile } from '@/hooks/useProfile';
+import { useToast } from '@/hooks/use-toast';
 import { NotificationType } from '@/types/notification.types';
 import type { NotificationItem } from '@/types/notification.types';
+import { createStompClient } from '@/lib/websocket';
+import type { Client } from '@stomp/stompjs';
 
 function timeAgo(dateStr: string): string {
   const now = new Date();
@@ -39,6 +42,21 @@ function getNotificationIcon(type: NotificationType) {
       return <Bookmark className="h-4 w-4 text-amber-500 fill-amber-500" />;
     case NotificationType.SHARE:
       return <Share2 className="h-4 w-4 text-purple-500" />;
+    case NotificationType.BOOKING_REQUEST:
+    case NotificationType.BOOKING_CONFIRMED:
+    case NotificationType.BOOKING_COMPLETED:
+      return <CalendarCheck className="h-4 w-4 text-green-500" />;
+    case NotificationType.BOOKING_REJECTED:
+    case NotificationType.BOOKING_CANCELLED:
+      return <CalendarX className="h-4 w-4 text-red-500" />;
+    case NotificationType.PAYMENT_SUCCESS:
+      return <IndianRupee className="h-4 w-4 text-green-500" />;
+    case NotificationType.PAYMENT_FAILED:
+      return <CreditCard className="h-4 w-4 text-red-500" />;
+    case NotificationType.REFUND_PROCESSED:
+      return <RotateCcw className="h-4 w-4 text-amber-500" />;
+    case NotificationType.NEW_MESSAGE:
+      return <Mail className="h-4 w-4 text-blue-500" />;
     default:
       return <Bell className="h-4 w-4 text-muted-foreground" />;
   }
@@ -50,6 +68,32 @@ export default function NotificationBell() {
   const { data: profile } = useMyProfile();
   const profileId = profile?.id;
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const stompRef = useRef<Client | null>(null);
+  const { toast } = useToast();
+
+  // WebSocket connection for real-time notifications
+  useEffect(() => {
+    if (!profileId) return;
+
+    const client = createStompClient((notification: NotificationItem) => {
+      // Invalidate queries so UI updates
+      queryClient.invalidateQueries({ queryKey: ['notifications'] });
+
+      // Show toast for real-time notification
+      toast({
+        title: notification.actorName || 'Notification',
+        description: notification.message,
+      });
+    }, profileId);
+
+    client.activate();
+    stompRef.current = client;
+
+    return () => {
+      client.deactivate();
+      stompRef.current = null;
+    };
+  }, [profileId, queryClient, toast]);
 
   // Unread count — poll every 30s
   const { data: unreadCount = 0 } = useQuery({
@@ -264,6 +308,24 @@ function getDefaultAction(type: NotificationType): string {
       return 'saved your content';
     case NotificationType.SHARE:
       return 'shared your content';
+    case NotificationType.BOOKING_REQUEST:
+      return 'sent you a booking request';
+    case NotificationType.BOOKING_CONFIRMED:
+      return 'confirmed your booking';
+    case NotificationType.BOOKING_REJECTED:
+      return 'declined your booking request';
+    case NotificationType.BOOKING_CANCELLED:
+      return 'cancelled the booking';
+    case NotificationType.BOOKING_COMPLETED:
+      return 'marked your booking as completed';
+    case NotificationType.PAYMENT_SUCCESS:
+      return 'payment received';
+    case NotificationType.PAYMENT_FAILED:
+      return 'payment failed';
+    case NotificationType.REFUND_PROCESSED:
+      return 'refund processed';
+    case NotificationType.NEW_MESSAGE:
+      return 'sent you a message';
     default:
       return 'interacted with your content';
   }

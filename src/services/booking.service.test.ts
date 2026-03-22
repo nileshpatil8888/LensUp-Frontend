@@ -111,4 +111,33 @@ describe('BookingService', () => {
       expect(apiClient.put).toHaveBeenCalledWith('/api/bookings/booking-789/complete');
     });
   });
+
+  describe('getPhotographerBookingStats', () => {
+    it('should call GET /api/bookings/photographer/{id}/stats', async () => {
+      const mockStats = {
+        totalBookings: 15,
+        pendingCount: 3,
+        confirmedCount: 2,
+        completedCount: 8,
+        cancelledCount: 1,
+        rejectedCount: 1,
+        totalRevenue: 350000,
+        pendingRevenue: 100000,
+        avgBookingPrice: 43750,
+        monthlyRevenue: [
+          { month: '2026-01', revenue: 150000, count: 4 },
+          { month: '2026-02', revenue: 200000, count: 4 },
+        ],
+      };
+      vi.mocked(apiClient.get).mockResolvedValue({ data: mockStats });
+
+      const result = await bookingService.getPhotographerBookingStats('photo-123');
+
+      expect(apiClient.get).toHaveBeenCalledWith('/api/bookings/photographer/photo-123/stats');
+      expect(result.totalBookings).toBe(15);
+      expect(result.completedCount).toBe(8);
+      expect(result.totalRevenue).toBe(350000);
+      expect(result.monthlyRevenue).toHaveLength(2);
+    });
+  });
 });

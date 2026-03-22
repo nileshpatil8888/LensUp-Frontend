@@ -14,6 +14,8 @@ import messagingService from "@/services/messaging.service";
 import { userProfileService } from "@/services/user-profile.service";
 import type { ConversationResponse, MessageResponse } from "@/types/messaging.types";
 import type { UserProfile } from "@/types/user-profile.types";
+import SockJS from "sockjs-client";
+import { Client } from "@stomp/stompjs";
 
 const Messages = () => {
   const [searchParams] = useSearchParams();
@@ -33,6 +35,7 @@ const Messages = () => {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const pollRef = useRef<ReturnType<typeof setInterval>>();
+  const stompClientRef = useRef<Client | null>(null);
 
   // Fetch user profile by ID (cached)
   const fetchUserProfile = useCallback(async (userId: string) => {
@@ -111,20 +114,50 @@ const Messages = () => {
 
     loadMessages();
 
-    // Poll for new messages every 5 seconds
+    // Connect to WebSocket for real-time messages
+    const wsBaseUrl = import.meta.env.VITE_WS_CHAT_URL || 'http://localhost:8090';
+    const client = new Client({
+      webSocketFactory: () => new SockJS(`${wsBaseUrl}/ws/chat`),
+      reconnectDelay: 5000,
+      debug: () => {},
+      onConnect: () => {
+        client.subscribe(`/topic/chat/${activeChatId}`, (frame) => {
+          try {
+            const incoming: MessageResponse = JSON.parse(frame.body);
+            // Only add if not sent by us (we already add it optimistically)
+            if (String(incoming.senderId) !== String(user?.userId)) {
+              setMessages((prev) => [...prev, incoming]);
+              messagingService.markAsRead(activeChatId);
+              setConversations((prev) =>
+                prev.map((c) => (c.id === activeChatId ? { ...c, unreadCount: 0, lastMessage: incoming.content, lastMessageAt: incoming.createdAt } : c))
+              );
+            }
+          } catch {
+            // ignore parse errors
+          }
+        });
+      },
+    });
+    client.activate();
+    stompClientRef.current = client;
+
+    // Fallback poll every 30s in case WebSocket disconnects
     pollRef.current = setInterval(async () => {
+      if (client.connected) return; // skip if WS is live
       try {
         const page = await messagingService.getMessages(activeChatId, 0, 30);
         setMessages([...page.content].reverse());
       } catch {
         // Silently ignore polling errors
       }
-    }, 5000);
+    }, 30000);
 
     return () => {
       if (pollRef.current) clearInterval(pollRef.current);
+      client.deactivate();
+      stompClientRef.current = null;
     };
-  }, [activeChatId]);
+  }, [activeChatId, user?.userId]);
 
   // Auto-scroll to bottom
   useEffect(() => {
