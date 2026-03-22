@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Calendar, MapPin, MessageCircle, Star, Clock, Loader2, XCircle, CheckCircle, AlertCircle } from "lucide-react";
+import { Calendar, MapPin, MessageCircle, Star, Clock, Loader2, XCircle, CheckCircle, AlertCircle, IndianRupee } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
@@ -11,6 +11,8 @@ import Footer from "@/components/Footer";
 import bookingService from "@/services/booking.service";
 import { reviewService } from "@/services/review.service";
 import { BookingResponse, BookingStatus } from "@/types/booking.types";
+import { useAuth } from "@/contexts/AuthContext";
+import { useRazorpayCheckout } from "@/hooks/useRazorpayCheckout";
 
 const statusStyles = {
   [BookingStatus.CONFIRMED]: "bg-green-500/10 text-green-400 border-green-500/20",
@@ -26,6 +28,17 @@ const Bookings = () => {
   const [error, setError] = useState<string | null>(null);
   const { toast } = useToast();
   const navigate = useNavigate();
+  const { user } = useAuth();
+
+  // Payment state
+  const [payingBookingId, setPayingBookingId] = useState<string | null>(null);
+  const { initiatePayment } = useRazorpayCheckout({
+    onSuccess: () => {
+      setPayingBookingId(null);
+      fetchBookings();
+    },
+    onFailure: () => setPayingBookingId(null),
+  });
 
   // Review dialog state
   const [reviewBooking, setReviewBooking] = useState<BookingResponse | null>(null);
@@ -254,6 +267,25 @@ const Bookings = () => {
                               }}
                             >
                               <Star className="mr-1 h-3 w-3" /> Review
+                            </Button>
+                          )}
+                          {booking.status === BookingStatus.CONFIRMED && (
+                            <Button
+                              size="sm"
+                              className="bg-primary font-body text-xs text-primary-foreground"
+                              onClick={() => {
+                                setPayingBookingId(booking.id);
+                                initiatePayment(
+                                  booking.id,
+                                  booking.price,
+                                  booking.photographerId || 'Photographer',
+                                  user?.email || ''
+                                );
+                              }}
+                              disabled={payingBookingId === booking.id}
+                            >
+                              {payingBookingId === booking.id ? <Loader2 className="mr-1 h-3 w-3 animate-spin" /> : <IndianRupee className="mr-1 h-3 w-3" />}
+                              Pay Now
                             </Button>
                           )}
                           {(booking.status === BookingStatus.PENDING || booking.status === BookingStatus.CONFIRMED) && (

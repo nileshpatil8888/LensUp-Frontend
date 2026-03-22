@@ -111,7 +111,7 @@ apiClient.interceptors.response.use(
         // Use soft navigation via React Router if possible
         // Fall back to window.location only as last resort
         window.dispatchEvent(
-          new CustomEvent('lensup:auth-expired', { detail: { from: currentPath } })
+          new CustomEvent('snapzera:auth-expired', { detail: { from: currentPath } })
         );
 
         // Safety net: if nothing handles the event within 300 ms, hard redirect

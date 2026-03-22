@@ -67,9 +67,9 @@ build/
 spring.log
 
 # Backend environment files
-LensUp-Backend/.env
-LensUp-Backend/*.env
-LensUp-Backend/**/.env
+Snapzera-Backend/.env
+Snapzera-Backend/*.env
+Snapzera-Backend/**/.env
 
 # ===================================
 # IDE / EDITOR
@@ -163,4 +163,4 @@ ehthumbs_vista.db
 bun.lockb
 
 # Service logs from startup scripts
-LensUp-Backend/logs/
+Snapzera-Backend/logs/

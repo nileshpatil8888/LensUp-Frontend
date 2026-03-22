@@ -31,7 +31,7 @@ import feedService from "@/services/feed.service";
 import reelService from "@/services/reel.service";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
-import type { BookingResponse, BookingStatus } from "@/types/booking.types";
+import type { BookingResponse, BookingStatus, BookingStatsResponse } from "@/types/booking.types";
 import type { Review, ReviewStats } from "@/types/review.types";
 import type { UserProfile, UpdateProfileRequest } from "@/types/user-profile.types";
 import type { FeedResponse } from "@/types/feed.types";
@@ -77,6 +77,7 @@ const PhotographerDashboard = () => {
 
   // Data state
   const [bookings, setBookings] = useState<BookingResponse[]>([]);
+  const [bookingStats, setBookingStats] = useState<BookingStatsResponse | null>(null);
   const [reviews, setReviews] = useState<Review[]>([]);
   const [reviewStats, setReviewStats] = useState<ReviewStats | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
@@ -124,7 +125,7 @@ const PhotographerDashboard = () => {
       const resolvedPhotographerId = profileData?.id || '';
       setPhotographerId(resolvedPhotographerId);
 
-      const [bookingsData, reviewsData, statsData] = await Promise.all([
+      const [bookingsData, reviewsData, statsData, bookingStatsData] = await Promise.all([
         bookingService.getMyBookings().catch(() => []),
         resolvedPhotographerId
           ? reviewService.getPhotographerReviews(resolvedPhotographerId).catch(() => [])
@@ -132,8 +133,12 @@ const PhotographerDashboard = () => {
         resolvedPhotographerId
           ? reviewService.getPhotographerStats(resolvedPhotographerId).catch(() => null)
           : Promise.resolve(null),
+        resolvedPhotographerId
+          ? bookingService.getPhotographerBookingStats(resolvedPhotographerId).catch(() => null)
+          : Promise.resolve(null),
       ]);
       setBookings(bookingsData);
+      setBookingStats(bookingStatsData);
       setReviews(reviewsData);
       setReviewStats(statsData);
     } catch (error) {
@@ -222,8 +227,12 @@ const PhotographerDashboard = () => {
     [bookings, bookingFilter],
   );
 
-  const totalRevenue   = useMemo(() => completedBookings.reduce((s, b) => s + (b.price || 0), 0), [completedBookings]);
-  const pendingRevenue = useMemo(() => [...pendingBookings, ...confirmedBookings].reduce((s, b) => s + (b.price || 0), 0), [pendingBookings, confirmedBookings]);
+  // Prefer server-side stats, fall back to client-side computation
+  const totalRevenue   = bookingStats?.totalRevenue ?? completedBookings.reduce((s, b) => s + (b.price || 0), 0);
+  const pendingRevenue = bookingStats?.pendingRevenue ?? [...pendingBookings, ...confirmedBookings].reduce((s, b) => s + (b.price || 0), 0);
+  const avgBookingPrice = bookingStats?.avgBookingPrice ?? (completedBookings.length > 0 ? totalRevenue / completedBookings.length : 0);
+  const totalBookingCount = bookingStats?.totalBookings ?? bookings.length;
+  const pendingCount = bookingStats?.pendingCount ?? pendingBookings.length;
 
   const formatDate     = (d: string) => new Date(d).toLocaleDateString("en-IN", { year: "numeric", month: "short", day: "numeric" });
   const formatCurrency = (n: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(n);
@@ -307,8 +316,8 @@ const PhotographerDashboard = () => {
                             { icon: Image,       label: "Portfolio",   value: posts.length.toString(),                        accent: "text-blue-500",    bg: "bg-blue-500/10" },
                             { icon: Film,        label: "Reels",       value: reels.length.toString(),                        accent: "text-purple-500",  bg: "bg-purple-500/10" },
                             { icon: Star,        label: "Avg Rating",  value: reviewStats?.averageRating?.toFixed(1) || "—",  accent: "text-yellow-500",  bg: "bg-yellow-500/10" },
-                            { icon: FileText,    label: "Bookings",    value: bookings.length.toString(),                     accent: "text-green-500",   bg: "bg-green-500/10" },
-                            { icon: Clock,       label: "Pending",     value: pendingBookings.length.toString(),              accent: "text-orange-500",  bg: "bg-orange-500/10" },
+                            { icon: FileText,    label: "Bookings",    value: totalBookingCount.toString(),                   accent: "text-green-500",   bg: "bg-green-500/10" },
+                            { icon: Clock,       label: "Pending",     value: pendingCount.toString(),                        accent: "text-orange-500",  bg: "bg-orange-500/10" },
                             { icon: IndianRupee, label: "Revenue",     value: formatCurrency(totalRevenue),                   accent: "text-emerald-500", bg: "bg-emerald-500/10" },
                           ].map(s => (
                             <div key={s.label} className="rounded-xl border border-border bg-card p-4 hover:shadow-md transition-shadow">
@@ -371,21 +380,21 @@ const PhotographerDashboard = () => {
                         )}
 
                         {/* Analytics Charts */}
-                        {(bookings.length > 0 || reviews.length > 0) && (
+                        {(bookings.length > 0 || reviews.length > 0 || bookingStats) && (
                           <>
                             <SectionHeader title="Analytics" />
                             <div className="grid gap-6 md:grid-cols-2">
                               {/* Booking Status Breakdown */}
-                              {bookings.length > 0 && (
+                              {(bookings.length > 0 || bookingStats) && (
                                 <AnalyticsCard title="Booking Status">
-                                  <BookingStatusChart bookings={bookings} />
+                                  <BookingStatusChart bookings={bookings} stats={bookingStats} />
                                 </AnalyticsCard>
                               )}
 
                               {/* Monthly Revenue */}
-                              {completedBookings.length > 0 && (
+                              {(completedBookings.length > 0 || (bookingStats?.monthlyRevenue && bookingStats.monthlyRevenue.length > 0)) && (
                                 <AnalyticsCard title="Monthly Revenue">
-                                  <MonthlyRevenueChart bookings={completedBookings} />
+                                  <MonthlyRevenueChart bookings={completedBookings} serverMonthly={bookingStats?.monthlyRevenue} />
                                 </AnalyticsCard>
                               )}
 
@@ -499,9 +508,9 @@ const PhotographerDashboard = () => {
                         </div>
                         {/* Revenue cards */}
                         <div className="grid gap-4 sm:grid-cols-3">
-                          <RevenueCard label="Total Earned" amount={formatCurrency(totalRevenue)} subtitle={`${completedBookings.length} completed`} icon={IndianRupee} accent="emerald" trend={totalRevenue > 0 ? "up" : undefined} />
-                          <RevenueCard label="Pending Revenue" amount={formatCurrency(pendingRevenue)} subtitle={`${confirmedBookings.length} confirmed + pending`} icon={Clock} accent="orange" />
-                          <RevenueCard label="Avg. per Booking" amount={formatCurrency(completedBookings.length > 0 ? totalRevenue / completedBookings.length : 0)} subtitle="Across completed" icon={TrendingUp} accent="blue" />
+                          <RevenueCard label="Total Earned" amount={formatCurrency(totalRevenue)} subtitle={`${bookingStats?.completedCount ?? completedBookings.length} completed`} icon={IndianRupee} accent="emerald" trend={totalRevenue > 0 ? "up" : undefined} />
+                          <RevenueCard label="Pending Revenue" amount={formatCurrency(pendingRevenue)} subtitle={`${bookingStats?.confirmedCount ?? confirmedBookings.length} confirmed + pending`} icon={Clock} accent="orange" />
+                          <RevenueCard label="Avg. per Booking" amount={formatCurrency(avgBookingPrice)} subtitle="Across completed" icon={TrendingUp} accent="blue" />
                         </div>
                         {/* Earnings table */}
                         <SectionHeader title="Completed Bookings" count={completedBookings.length} />
@@ -713,12 +722,22 @@ const STATUS_COLORS: Record<string, string> = {
   CANCELLED: "#ef4444",
 };
 
-function BookingStatusChart({ bookings }: { bookings: BookingResponse[] }) {
+function BookingStatusChart({ bookings, stats }: { bookings: BookingResponse[]; stats?: BookingStatsResponse | null }) {
   const data = useMemo(() => {
+    // Prefer server-side stats
+    if (stats) {
+      const entries: { name: string; value: number }[] = [];
+      if (stats.pendingCount > 0) entries.push({ name: "PENDING", value: stats.pendingCount });
+      if (stats.confirmedCount > 0) entries.push({ name: "CONFIRMED", value: stats.confirmedCount });
+      if (stats.completedCount > 0) entries.push({ name: "COMPLETED", value: stats.completedCount });
+      if (stats.cancelledCount > 0) entries.push({ name: "CANCELLED", value: stats.cancelledCount });
+      if (stats.rejectedCount > 0) entries.push({ name: "REJECTED", value: stats.rejectedCount });
+      return entries;
+    }
     const counts: Record<string, number> = {};
     bookings.forEach(b => { counts[b.status] = (counts[b.status] || 0) + 1; });
     return Object.entries(counts).map(([name, value]) => ({ name, value }));
-  }, [bookings]);
+  }, [bookings, stats]);
 
   return (
     <div className="flex items-center gap-4">
@@ -748,15 +767,23 @@ function BookingStatusChart({ bookings }: { bookings: BookingResponse[] }) {
 
 /* ── Monthly Revenue Bar Chart ── */
 
-function MonthlyRevenueChart({ bookings }: { bookings: BookingResponse[] }) {
+function MonthlyRevenueChart({ bookings, serverMonthly }: { bookings: BookingResponse[]; serverMonthly?: { month: string; revenue: number; count: number }[] }) {
   const data = useMemo(() => {
+    // Prefer server-side monthly data
+    if (serverMonthly && serverMonthly.length > 0) {
+      return serverMonthly.slice(-6).map(m => {
+        const [yr, mo] = m.month.split("-");
+        const d = new Date(parseInt(yr), parseInt(mo) - 1);
+        const label = `${d.toLocaleString("en-IN", { month: "short" })} ${yr.slice(2)}`;
+        return { month: label, revenue: m.revenue };
+      });
+    }
     const months: Record<string, number> = {};
     bookings.forEach(b => {
       const d = new Date(b.eventDate);
       const key = `${d.toLocaleString("en-IN", { month: "short" })} ${d.getFullYear().toString().slice(2)}`;
       months[key] = (months[key] || 0) + (b.price || 0);
     });
-    // Sort chronologically and take last 6 months
     const sorted = Object.entries(months)
       .sort(([a], [b]) => {
         const pa = parseMonthKey(a), pb = parseMonthKey(b);
@@ -764,7 +791,7 @@ function MonthlyRevenueChart({ bookings }: { bookings: BookingResponse[] }) {
       })
       .slice(-6);
     return sorted.map(([month, revenue]) => ({ month, revenue }));
-  }, [bookings]);
+  }, [bookings, serverMonthly]);
 
   return (
     <div className="h-44">

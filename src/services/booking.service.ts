@@ -4,7 +4,8 @@ import {
   BookingWithDetails,
   CreateBookingRequest,
   BookingStatus,
-  BookingQueryParams
+  BookingQueryParams,
+  BookingStatsResponse
 } from "@/types/booking.types";
 
 class BookingService {
@@ -83,6 +84,16 @@ class BookingService {
    */
   async completeBooking(bookingId: string): Promise<void> {
     await apiClient.put(`${this.BASE_PATH}/${bookingId}/complete`);
+  }
+
+  /**
+   * Get booking analytics for a photographer
+   */
+  async getPhotographerBookingStats(photographerId: string): Promise<BookingStatsResponse> {
+    const response = await apiClient.get<BookingStatsResponse>(
+      `${this.BASE_PATH}/photographer/${photographerId}/stats`
+    );
+    return response.data;
   }
 }
 

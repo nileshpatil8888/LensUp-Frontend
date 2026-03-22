@@ -69,7 +69,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
   }, []);
 
   /**
-   * Listen for the custom `lensup:auth-expired` event fired by api-client
+   * Listen for the custom `snapzera:auth-expired` event fired by api-client
    * when a 401 response is received.  This lets us use React Router's
    * navigate() instead of a hard window.location redirect.
    */
@@ -90,8 +90,8 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       });
     };
 
-    window.addEventListener('lensup:auth-expired', handleAuthExpired);
-    return () => window.removeEventListener('lensup:auth-expired', handleAuthExpired);
+    window.addEventListener('snapzera:auth-expired', handleAuthExpired);
+    return () => window.removeEventListener('snapzera:auth-expired', handleAuthExpired);
   }, [navigate, queryClient, toast]);
 
   // Cross-tab session sync: detect logout/login in other browser tabs
