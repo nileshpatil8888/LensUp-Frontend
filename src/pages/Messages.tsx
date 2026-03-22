@@ -115,7 +115,7 @@ const Messages = () => {
     loadMessages();
 
     // Connect to WebSocket for real-time messages
-    const wsBaseUrl = import.meta.env.VITE_WS_CHAT_URL || 'http://localhost:8090';
+    const wsBaseUrl = import.meta.env.VITE_WS_CHAT_URL || import.meta.env.VITE_API_BASE_URL || 'http://localhost:8089';
     const client = new Client({
       webSocketFactory: () => new SockJS(`${wsBaseUrl}/ws/chat`),
       reconnectDelay: 5000,

@@ -1,7 +1,7 @@
 import SockJS from 'sockjs-client';
 import { Client, IMessage } from '@stomp/stompjs';
 
-const WS_BASE_URL = import.meta.env.VITE_WS_URL || 'http://localhost:8082';
+const WS_BASE_URL = import.meta.env.VITE_WS_URL || import.meta.env.VITE_API_BASE_URL || 'http://localhost:8089';
 
 export function createStompClient(
   onNotification: (notification: any) => void,
