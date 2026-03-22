@@ -23,8 +23,8 @@ services:
     region: oregon
     runtime: docker
     branch: main
-    dockerfilePath: ./LensUp-Backend/Dockerfile
-    dockerContext: ./LensUp-Backend
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
     healthCheckPath: /actuator/health
     envVars:
       # --- Database ---
