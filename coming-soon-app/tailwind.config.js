@@ -1,9 +1,10 @@
-import type { Config } from "tailwindcss";
+const path = require('path');
 
-const config: Config = {
+/** @type {import('tailwindcss').Config} */
+module.exports = {
   content: [
-    "./app/**/*.{ts,tsx}",
-    "./components/**/*.{ts,tsx}",
+    path.join(__dirname, 'app/**/*.{js,ts,jsx,tsx}'),
+    path.join(__dirname, 'components/**/*.{js,ts,jsx,tsx}'),
   ],
   theme: {
     container: {
@@ -50,28 +51,7 @@ const config: Config = {
         md: "calc(var(--radius) - 2px)",
         sm: "calc(var(--radius) - 4px)",
       },
-      keyframes: {
-        "fade-up": {
-          "0%": { opacity: "0", transform: "translateY(30px)" },
-          "100%": { opacity: "1", transform: "translateY(0)" },
-        },
-        "fade-in": {
-          "0%": { opacity: "0" },
-          "100%": { opacity: "1" },
-        },
-        shimmer: {
-          "0%": { backgroundPosition: "-200% 0" },
-          "100%": { backgroundPosition: "200% 0" },
-        },
-      },
-      animation: {
-        "fade-up": "fade-up 0.8s ease-out",
-        "fade-in": "fade-in 0.6s ease-out",
-        shimmer: "shimmer 3s linear infinite",
-      },
     },
   },
   plugins: [],
 };
-
-export default config;
