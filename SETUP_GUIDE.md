@@ -1,6 +1,6 @@
 # LensUp CI/CD Setup Guide
 
-This guide will help you complete the setup of your free CI/CD pipeline with GitHub Actions, Render.com, and Netlify.
+This guide will help you complete the setup of your free CI/CD pipeline with GitHub Actions, Docker Compose, and Netlify.
 
 ---
 
@@ -18,7 +18,7 @@ This guide will help you complete the setup of your free CI/CD pipeline with Git
 
 ### Step 1: Configure GitHub Secrets
 
-GitHub Actions needs secrets to deploy to Render and Netlify. These secrets are encrypted and never exposed in logs.
+GitHub Actions needs secrets to deploy via Docker Compose and Netlify. These secrets are encrypted and never exposed in logs.
 
 **How to add secrets:**
 1. Go to your GitHub repository: https://github.com/nileshpatil8888/LensUp-Frontend
@@ -32,8 +32,8 @@ GitHub Actions needs secrets to deploy to Render and Netlify. These secrets are 
 | `NETLIFY_AUTH_TOKEN` | Netlify API token | Netlify Dashboard → User Settings → Applications → Personal Access Tokens → New access token | `nfp_abc123...` (long token) |
 | `NETLIFY_SITE_ID` | Your Netlify site ID | After creating site on Netlify, go to Site Settings → General → Site details → Site ID | `12345678-abcd-1234-abcd-123456789abc` |
 | `JWT_SECRET` | JWT signing secret (create a random 64-char string) | Generate: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` | `a1b2c3d4e5f6...` (64 chars) |
-| `VITE_API_BASE_URL` | Backend API URL (Render will provide this) | After deploying to Render: `https://api-gateway-xxxx.onrender.com` | `https://api-gateway-abcd.onrender.com` |
-| `RENDER_API_KEY` | Render API key for deployments | Render Dashboard → Account Settings → API Keys → Create API Key | `rnd_abc123...` |
+| `VITE_API_BASE_URL` | Backend API URL (Render will provide this) | After deploying via Docker Compose: `http://localhost:8089 | `http://localhost:8089 |
+| `RENDER_API_KEY` | Render API key for deployments | Docker logs → Account Settings → API Keys → Create API Key | `rnd_abc123...` |
 
 **Steps to add each secret:**
 
@@ -50,7 +50,7 @@ node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 # Copy output and add to GitHub Secrets
 
 # 3. RENDER_API_KEY
-# - Go to: https://dashboard.render.com/u/settings#api-keys
+# - Go to: https://dashboard.Docker Compose/u/settings#api-keys
 # - Click "Create API Key"
 # - Name: "GitHub Actions"
 # - Copy key and add to GitHub Secrets
@@ -61,15 +61,15 @@ node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 
 ---
 
-### Step 2: Deploy Backend to Render.com
+### Step 2: Deploy Backend to Docker Compose
 
 **2.1 Create Render Account**
-1. Go to https://render.com
+1. Go to https://Docker Compose
 2. Sign up with GitHub (recommended for easier integration)
 3. Authorize Render to access your GitHub repositories
 
 **2.2 Deploy Using Blueprint (render.yaml)**
-1. In Render Dashboard, click **New** → **Blueprint**
+1. In Docker logs, click **New** → **Blueprint**
 2. Connect your GitHub repository: `nileshpatil8888/LensUp-Frontend`
 3. Render will detect the `render.yaml` file
 4. Click **Apply** to create all services
@@ -82,7 +82,7 @@ This will automatically create:
 
 After blueprint deployment, **IMPORTANT**: Set the `JWT_SECRET` for each service:
 
-1. Go to each service in Render Dashboard
+1. Go to each service in Docker logs
 2. Click **Environment** tab
 3. Add environment variable:
    - **Key:** `JWT_SECRET`
@@ -102,12 +102,12 @@ After blueprint deployment, **IMPORTANT**: Set the `JWT_SECRET` for each service
 **2.4 Get API Gateway URL**
 
 1. Go to `api-gateway` service in Render
-2. Copy the URL (e.g., `https://api-gateway-xxxx.onrender.com`)
+2. Copy the URL (e.g., `http://localhost:8089)
 3. Add this to GitHub Secrets as `VITE_API_BASE_URL`
 
 **2.5 Update CORS Settings**
 
-1. In `api-gateway` service on Render
+1. In `api-gateway` service via Docker
 2. Add environment variable:
    - **Key:** `CORS_ALLOWED_ORIGINS`
    - **Value:** `https://your-netlify-site.netlify.app` (get from Step 3)
@@ -115,7 +115,7 @@ After blueprint deployment, **IMPORTANT**: Set the `JWT_SECRET` for each service
 
 **2.6 Wait for Services to Deploy**
 
-All 9 services will build and deploy (5-10 minutes total). Monitor status in Render dashboard.
+All 9 services will build and deploy (5-10 minutes total). Monitor status in Docker logs.
 
 **Common Issues:**
 - **Service keeps restarting:** Check logs, likely JWT_SECRET is missing
@@ -148,7 +148,7 @@ Before deploying, add environment variable:
 1. In site settings, go to **Site configuration** → **Environment variables**
 2. Add variable:
    - **Key:** `VITE_API_BASE_URL`
-   - **Value:** `https://api-gateway-xxxx.onrender.com` (from Step 2.4)
+   - **Value:** `http://localhost:8089 (from Step 2.4)
 3. Click **Deploy site**
 
 **3.4 Get Netlify Site Details**
@@ -162,7 +162,7 @@ After deployment completes:
 
 **3.5 Update API Gateway CORS**
 
-1. Go back to Render → `api-gateway` service
+1. Go back via Docker Compose → `api-gateway` service
 2. Update `CORS_ALLOWED_ORIGINS` environment variable:
    - **Value:** `https://your-netlify-site.netlify.app` (your actual Netlify URL)
 3. Save (service will redeploy)
@@ -214,28 +214,28 @@ Open these URLs in browser (replace with your actual URLs):
 
 ```bash
 # API Gateway
-https://api-gateway-xxxx.onrender.com/actuator/health
+http://localhost:8089
 
 # Auth Service
-https://auth-service-xxxx.onrender.com/actuator/health
+http://localhost:8089
 
 # User Profile Service
-https://user-profile-service-xxxx.onrender.com/actuator/health
+http://localhost:8089
 
 # Photographer Service
-https://photographer-service-xxxx.onrender.com/actuator/health
+http://localhost:8089
 
 # Booking Service
-https://booking-service-xxxx.onrender.com/actuator/health
+http://localhost:8089
 
 # Feed Service
-https://feed-service-xxxx.onrender.com/actuator/health
+http://localhost:8089
 
 # Reel Service
-https://reel-service-xxxx.onrender.com/actuator/health
+http://localhost:8089
 
 # Review Service
-https://review-service-xxxx.onrender.com/actuator/health
+http://localhost:8089
 ```
 
 Expected response:
@@ -286,9 +286,9 @@ Copy this to track your progress:
     [ ] Add NETLIFY_SITE_ID (after Netlify setup)
     [ ] Add VITE_API_BASE_URL (after Render setup)
 
-[ ] Step 2: Render.com Backend
+[ ] Step 2: Docker Compose Backend
     [ ] Create Render account
-    [ ] Deploy Blueprint from render.yaml
+    [ ] Deploy Blueprint from Docker.yaml
     [ ] Set JWT_SECRET for all 9 services
     [ ] Copy API Gateway URL
     [ ] Wait for all services to deploy
@@ -338,11 +338,11 @@ npm install
 npm run build
 ```
 
-### Render.com Issues
+### Docker Compose Issues
 
 **Problem:** Services keep restarting
 **Solution:** 
-- Check logs in Render dashboard
+- Check logs in Docker logs
 - Verify JWT_SECRET is set for the service
 - Verify DATABASE_URL is properly linked to PostgreSQL
 
@@ -394,12 +394,12 @@ npm run build
 
 All services are on free tiers:
 - ✅ GitHub Actions: 2,000 minutes/month (free for public repos)
-- ✅ Render.com: 750 hours/month per service (free with cold starts)
+- ✅ Docker Compose: 750 hours/month per service (free with cold starts)
 - ✅ Netlify: 100GB bandwidth/month (free tier)
 - ✅ PostgreSQL: 1GB storage, 90-day expiry (free tier)
 
 **Stay within free limits:**
-- Don't create more than 500 builds/month on Render
+- Don't create more than 500 builds/month via Docker
 - Keep Netlify bandwidth under 100GB/month
 - Keep GitHub Actions runtime under 2,000 minutes/month
 
@@ -409,7 +409,7 @@ PostgreSQL free tier expires after 90 days. Before expiry:
 
 ```bash
 # Export database (from local with PostgreSQL installed)
-pg_dump -h oregon-postgres.render.com -U lensup_user -d lensup_db > backup.sql
+pg_dump -h oregon-postgres.Docker Compose -U lensup_user -d lensup_db > backup.sql
 
 # Or use Render's web console to export data
 ```
@@ -423,7 +423,7 @@ Set up basic monitoring:
    - Monitor API Gateway health endpoint
    - Get email alerts if down
 
-2. **Render Dashboards**: Check service metrics weekly
+2. **Docker logss**: Check service metrics weekly
    - CPU usage
    - Memory usage
    - Response times
@@ -472,7 +472,7 @@ Once everything is working:
 
 ## 📞 Support & Resources
 
-- **Render.com Docs:** https://render.com/docs
+- **Docker Compose Docs:** https://Docker Compose/docs
 - **Netlify Docs:** https://docs.netlify.com
 - **GitHub Actions Docs:** https://docs.github.com/en/actions
 - **Project Documentation:**

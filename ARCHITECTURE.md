@@ -2,7 +2,7 @@
 
 ## Overview
 
-LensUp is a full-stack photography marketplace platform built using a microservices architecture with a React frontend. The application is deployed on 100% FREE infrastructure using Render.com (backend) and Netlify (frontend).
+LensUp is a full-stack photography marketplace platform built using a microservices architecture with a React frontend. The backend runs locally via Docker Compose (PostgreSQL + monolith server).
 
 ---
 
@@ -115,11 +115,11 @@ User Browser
 | Component | Technology | Purpose | Cost |
 |-----------|-----------|---------|------|
 | CI/CD | GitHub Actions | Automated testing & deployment | FREE (2000 min/month) |
-| Backend Hosting | Render.com | 8 microservices + DB | FREE (750 hrs/service) |
+| Backend Hosting | Docker Compose | Monolith + PostgreSQL | FREE (local) |
 | Frontend Hosting | Netlify | React SPA with CDN | FREE (100GB bandwidth) |
-| Database | Render PostgreSQL | 1GB storage | FREE (90-day expiry) |
+| Database | PostgreSQL 15 | Docker container | FREE (local) |
 | Version Control | GitHub | Repository hosting | FREE |
-| Monitoring | Render Dashboard + Logs | Service health | FREE |
+| Monitoring | Spring Boot Actuator | Service health | FREE |
 
 **Total Monthly Cost: $0**
 
@@ -324,8 +324,7 @@ spring:
 
 | Environment | Service URLs |
 |-------------|--------------|
-| **Local** | `http://localhost:808X` |
-| **Render** | `https://lensup-{service}.onrender.com` |
+| **Local / Docker** | `http://localhost:8089` (monolith) |
 
 Set via environment variables:
 - `AUTH_SERVICE_URL`
@@ -413,91 +412,31 @@ npm run dev
          │
          ↓
 ┌────────────────────────────────┐
-│     Render.com (Oregon)        │
+│     Docker Compose (Local)     │
 ├────────────────────────────────┤
 │ ┌─────────────────────────┐   │
-│ │  lensup-api-gateway     │   │
+│ │  snapzera-server:8089   │   │
+│ │  (Monolith - all APIs)  │   │
 │ └────────┬────────────────┘   │
 │          │                      │
 │  ┌───────┴──────────────┐     │
-│  │  8 Microservices     │     │
-│  │  (Free tier: 512MB)  │     │
-│  └───────┬──────────────┘     │
-│          │                      │
-│  ┌───────┴──────────────┐     │
-│  │  PostgreSQL (1GB)    │     │
+│  │  PostgreSQL 15:5432  │     │
+│  │  (Persistent volume) │     │
 │  └──────────────────────┘     │
 └────────────────────────────────┘
 ```
 
-**Auto-Deployment:**
-1. Developer pushes to `main` branch
-2. GitHub Actions triggered
-3. Backend: Build → Test → Deploy to Render
-4. Frontend: Build → Test → Deploy to Netlify
-5. Both deployments complete in ~5-10 minutes
-
----
-
-## Service Consolidation Decision
-
-### Current Architecture: 9 Separate Services
-
-**Why we DIDN'T consolidate services:**
-
-1. **Free Tier Capacity:** Each Render service gets 750 hours/month. With inactivity sleep (15 min), 9 services is manageable.
-
-2. **Independent Scaling:** Each service can scale independently in the future.
-
-3. **Separation of Concerns:** Clean domain separation makes code easier to maintain.
-
-4. **Team Structure:** Different developers can own different services.
-
-5. **Deployment Independence:** Can deploy one service without affecting others.
-
-### Future Consolidation Options
-
-If free tier limits become problematic:
-
-**Option 1: Domain-Based Consolidation (4 Services)**
-- **Auth Service** ← auth-service + user-profile-service
-- **Business Service** ← photographer-service + booking-service + review-service
-- **Content Service** ← feed-service + reel-service
-- **API Gateway** ← unchanged
-
-**Option 2: Critical vs. Non-Critical (2 Services)**
-- **Core Service** ← auth + user-profile + photographer + booking
-- **Social Service** ← feed + reel + review
-- **API Gateway** ← unchanged
-
-**Decision Point:**
-- Monitor Render usage dashboard
-- Consolidate if services frequently sleep or exceed 750 hours/month
-- Current usage: ~200 hours/month per service (low traffic)
+**Local Development:**
+1. Run `docker compose up` in `LensUp-Backend/`
+2. PostgreSQL + monolith server start automatically
+3. API available at `http://localhost:8089`
+4. Frontend connects to backend via `VITE_API_BASE_URL=http://localhost:8089`
 
 ---
 
 ## Performance Considerations
 
-### Cold Start Latency
-
-**Issue:** Render free tier sleeps services after 15 minutes of inactivity.
-
-**Impact:**
-- First request after sleep: 30-60 seconds
-- Subsequent requests: ~200ms
-
-**Mitigations:**
-1. **Frontend Loading Indicator:** Show "Waking up services..." message
-2. **Keep-Alive Ping:** External cron job pings API every 14 minutes (controversial, may violate ToS)
-3. **Upgrade to Paid Tier:** Eliminates sleep ($7/month per service)
-
 ### Database Performance
-
-**Free Tier Limitations:**
-- 1GB storage
-- Shared resources
-- No connection pooling optimizations
 
 **Optimizations:**
 - Use pagination for large queries
@@ -515,7 +454,7 @@ Each service exposes Spring Boot Actuator endpoints:
 
 ```bash
 # Check service health
-curl https://lensup-api-gateway.onrender.com/actuator/health
+curl http://localhost:8089/actuator/health
 
 # Response:
 {
@@ -530,25 +469,12 @@ curl https://lensup-api-gateway.onrender.com/actuator/health
 ### Logging
 
 **Backend Logs:**
-- View in Render Dashboard → Service → Logs
+- View via `docker compose logs -f` in `LensUp-Backend/`
 - Real-time streaming
-- Retention: 7 days (free tier)
 
 **Frontend Logs:**
 - Netlify Dashboard → Deploy logs
 - Browser console for client errors
-
-### Metrics
-
-**GitHub Actions:**
-- Build/test success rate
-- Deployment frequency
-- Test coverage trends
-
-**Render:**
-- Service uptime
-- Request count
-- Response time (if available)
 
 ---
 
@@ -558,7 +484,7 @@ curl https://lensup-api-gateway.onrender.com/actuator/health
 - JWT-based authentication
 - Password hashing (BCrypt)
 - CORS configuration
-- HTTPS everywhere (Netlify + Render)
+- HTTPS on frontend (Netlify)
 - Environment variable secrets
 - SQL injection protection (JPA/Hibernate)
 

@@ -13,11 +13,15 @@ import {
   ArrowRight,
   Heart,
   Code2,
+  CheckCircle2,
+  Loader2,
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 
 /* ── Cinematic animations (matching Index.tsx) ── */
 const cinematicEase = [0.22, 1, 0.36, 1] as const;
@@ -143,6 +147,163 @@ function AnimatedCounter({ value }: { value: number }) {
   }, [value]);
 
   return <span>{display.toLocaleString("en-IN")}</span>;
+}
+
+/* ── Lead Capture Form ── */
+const LEAD_SERVICE_URL = import.meta.env.VITE_LEAD_SERVICE_URL || "http://localhost:8090";
+
+function LeadCaptureForm() {
+  const [formData, setFormData] = useState({
+    name: "",
+    email: "",
+    role: "" as "photographer" | "client" | "developer" | "",
+    message: "",
+  });
+  const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
+  const [errorMsg, setErrorMsg] = useState("");
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!formData.name || !formData.email || !formData.role) return;
+
+    setStatus("loading");
+    setErrorMsg("");
+
+    try {
+      const res = await fetch(`${LEAD_SERVICE_URL}/api/leads`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(formData),
+      });
+
+      const data = await res.json();
+
+      if (res.ok) {
+        setStatus("success");
+      } else {
+        setStatus("error");
+        setErrorMsg(data.error || "Something went wrong");
+      }
+    } catch {
+      setStatus("error");
+      setErrorMsg("Unable to connect. Please try again later.");
+    }
+  };
+
+  if (status === "success") {
+    return (
+      <Card className="mx-auto max-w-md border-border/50 bg-card/50 backdrop-blur-sm">
+        <CardContent className="flex flex-col items-center gap-4 p-8">
+          <div className="rounded-full bg-green-500/10 p-3">
+            <CheckCircle2 className="h-8 w-8 text-green-500" />
+          </div>
+          <h3 className="font-display text-xl font-semibold">You're on the list!</h3>
+          <p className="text-center font-body text-sm text-muted-foreground">
+            We'll notify you as soon as Snapzera launches. Stay tuned!
+          </p>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  const roles = [
+    { value: "photographer", label: "📸 Photographer", desc: "Showcase your work & get booked" },
+    { value: "client", label: "🎯 Client", desc: "Find & book photographers" },
+    { value: "developer", label: "💻 Developer", desc: "Build with us" },
+  ] as const;
+
+  return (
+    <Card className="mx-auto max-w-md border-border/50 bg-card/50 backdrop-blur-sm">
+      <CardContent className="p-6">
+        <form onSubmit={handleSubmit} className="space-y-4 text-left">
+          <div>
+            <label htmlFor="lead-name" className="mb-1.5 block font-body text-sm font-medium">
+              Name
+            </label>
+            <Input
+              id="lead-name"
+              placeholder="Your name"
+              value={formData.name}
+              onChange={(e) => setFormData((p) => ({ ...p, name: e.target.value }))}
+              required
+              maxLength={255}
+            />
+          </div>
+
+          <div>
+            <label htmlFor="lead-email" className="mb-1.5 block font-body text-sm font-medium">
+              Email
+            </label>
+            <Input
+              id="lead-email"
+              type="email"
+              placeholder="you@example.com"
+              value={formData.email}
+              onChange={(e) => setFormData((p) => ({ ...p, email: e.target.value }))}
+              required
+              maxLength={255}
+            />
+          </div>
+
+          <div>
+            <label className="mb-1.5 block font-body text-sm font-medium">I am a...</label>
+            <div className="grid gap-2">
+              {roles.map((r) => (
+                <button
+                  key={r.value}
+                  type="button"
+                  onClick={() => setFormData((p) => ({ ...p, role: r.value }))}
+                  className={`flex items-center gap-3 rounded-lg border p-3 text-left transition-colors ${
+                    formData.role === r.value
+                      ? "border-primary bg-primary/5"
+                      : "border-border/50 hover:border-border hover:bg-card"
+                  }`}
+                >
+                  <span className="text-lg">{r.label.split(" ")[0]}</span>
+                  <div>
+                    <p className="font-body text-sm font-medium">{r.label.split(" ").slice(1).join(" ")}</p>
+                    <p className="font-body text-xs text-muted-foreground">{r.desc}</p>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <label htmlFor="lead-message" className="mb-1.5 block font-body text-sm font-medium">
+              Message <span className="text-muted-foreground">(optional)</span>
+            </label>
+            <Textarea
+              id="lead-message"
+              placeholder="What excites you about Snapzera?"
+              value={formData.message}
+              onChange={(e) => setFormData((p) => ({ ...p, message: e.target.value }))}
+              rows={3}
+              maxLength={1000}
+            />
+          </div>
+
+          {status === "error" && (
+            <p className="font-body text-sm text-red-500">{errorMsg}</p>
+          )}
+
+          <Button
+            type="submit"
+            size="lg"
+            className="w-full gap-2"
+            disabled={status === "loading" || !formData.role}
+          >
+            {status === "loading" ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Sparkles className="h-4 w-4" />
+            )}
+            {status === "loading" ? "Submitting..." : "Join Early Access"}
+          </Button>
+        </form>
+      </CardContent>
+    </Card>
+  );
 }
 
 /* ── Main Component ── */
@@ -399,7 +560,7 @@ export default function ComingSoon() {
 
       <Separator className="mx-auto max-w-xs" />
 
-      {/* ═══════ FEEDBACK ═══════ */}
+      {/* ═══════ EARLY ACCESS / LEAD CAPTURE ═══════ */}
       <section className="py-24 md:py-32">
         <div className="container px-4">
           <motion.div
@@ -410,8 +571,8 @@ export default function ComingSoon() {
           >
             <motion.div variants={focusReveal}>
               <Badge variant="secondary" className="mb-6">
-                <MessageSquare className="mr-2 h-3 w-3" />
-                We'd Love Your Input
+                <Sparkles className="mr-2 h-3 w-3" />
+                Get Early Access
               </Badge>
             </motion.div>
 
@@ -419,27 +580,31 @@ export default function ComingSoon() {
               variants={shutterReveal}
               className="font-display text-3xl font-bold tracking-tight md:text-5xl"
             >
-              Help Us Build <span className="text-gradient">Better</span>
+              Be the <span className="text-gradient">First</span> to Know
             </motion.h2>
 
             <motion.p
               variants={focusReveal}
               className="mt-4 font-body text-muted-foreground"
             >
-              Got ideas on how we can make Snapzera more engaging? We're all ears.
-              Share your thoughts and help shape the future of photography connections.
+              Join our early access list and be the first to experience Snapzera when we launch.
+              Tell us who you are so we can tailor the experience for you.
             </motion.p>
 
             <motion.div variants={focusReveal} className="mt-8">
-              <Button asChild size="lg" className="gap-2">
-                <a
-                  href="mailto:nilpatil319@gmail.com?subject=Snapzera%20Feedback&body=Hi%2C%20here's%20my%20suggestion%20for%20Snapzera%3A%0A%0A"
-                >
-                  <Mail className="h-4 w-4" />
-                  Share Your Feedback
-                  <ArrowRight className="h-4 w-4" />
-                </a>
-              </Button>
+              {import.meta.env.VITE_ENABLE_LEAD_CAPTURE === "true" ? (
+                <LeadCaptureForm />
+              ) : (
+                <Button asChild size="lg" className="gap-2">
+                  <a
+                    href="mailto:nilpatil319@gmail.com?subject=Snapzera%20Early%20Access&body=Hi%2C%20I'd%20like%20early%20access%20to%20Snapzera.%0A%0A"
+                  >
+                    <Mail className="h-4 w-4" />
+                    Request Early Access
+                    <ArrowRight className="h-4 w-4" />
+                  </a>
+                </Button>
+              )}
             </motion.div>
           </motion.div>
         </div>

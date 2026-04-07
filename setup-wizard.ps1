@@ -8,7 +8,7 @@ Write-Host "LensUp CI/CD Setup Assistant" -ForegroundColor Cyan
 Write-Host "========================================`n" -ForegroundColor Cyan
 
 Write-Host "This script will guide you through setting up:" -ForegroundColor Green
-Write-Host "  ✓ Render.com (Backend - 9 microservices + PostgreSQL)" -ForegroundColor White
+Write-Host "  ✓ Docker Compose (Backend - 9 microservices + PostgreSQL)" -ForegroundColor White
 Write-Host "  ✓ Netlify (Frontend - React app)" -ForegroundColor White
 Write-Host "  ✓ GitHub Actions (CI/CD automation)" -ForegroundColor White
 Write-Host "  ✓ Total Cost: `$0/month (100% free tier)`n" -ForegroundColor Yellow
@@ -56,22 +56,22 @@ try {
 Write-Host "`n✅ All prerequisites met!`n" -ForegroundColor Green
 
 # ============================================
-# STEP 2: RENDER.COM SETUP
+# STEP 2: Docker Compose SETUP
 # ============================================
 Write-Host "`n========================================" -ForegroundColor Cyan
-Write-Host "[STEP 2] Render.com Backend Setup" -ForegroundColor Cyan
+Write-Host "[STEP 2] Docker Compose Backend Setup" -ForegroundColor Cyan
 Write-Host "========================================`n" -ForegroundColor Cyan
 
 Write-Host "ACTION REQUIRED: Please complete the following steps:`n" -ForegroundColor Yellow
 
-Write-Host "1️⃣  Create Render.com Account:" -ForegroundColor White
+Write-Host "1️⃣  Create Docker Compose Account:" -ForegroundColor White
 Write-Host "   → Open: " -NoNewline
-Write-Host "https://dashboard.render.com/register" -ForegroundColor Blue
+Write-Host "https://dashboard.Docker Compose/register" -ForegroundColor Blue
 Write-Host "   → Sign up with GitHub (recommended)" -ForegroundColor Gray
 Write-Host "   → Authorize Render to access your repositories`n" -ForegroundColor Gray
 
 Write-Host "2️⃣  Deploy Backend Blueprint:" -ForegroundColor White
-Write-Host "   → In Render Dashboard, click 'New' → 'Blueprint'" -ForegroundColor Gray
+Write-Host "   → In Docker logs, click 'New' → 'Blueprint'" -ForegroundColor Gray
 Write-Host "   → Select repository: nileshpatil8888/LensUp-Frontend" -ForegroundColor Gray
 Write-Host "   → Render will detect render.yaml" -ForegroundColor Gray
 Write-Host "   → Click 'Apply' to create all 9 services + PostgreSQL" -ForegroundColor Gray
@@ -81,7 +81,7 @@ Write-Host "3️⃣  Set JWT_SECRET for ALL 9 services:" -ForegroundColor White
 Write-Host "   Your JWT_SECRET: " -NoNewline
 Write-Host "eb70c16ea9eb7c4e1980d4ecd45f929d6bae32a04d1bb725793ae0ab4cf96d3d" -ForegroundColor Yellow
 Write-Host "`n   For each service, do the following:" -ForegroundColor Gray
-Write-Host "   → Open service in Render Dashboard" -ForegroundColor Gray
+Write-Host "   → Open service in Docker logs" -ForegroundColor Gray
 Write-Host "   → Click 'Environment' tab" -ForegroundColor Gray
 Write-Host "   → Add variable: JWT_SECRET = (paste the value above)" -ForegroundColor Gray
 Write-Host "   → Click 'Save Changes' (service will redeploy)`n" -ForegroundColor Gray
@@ -99,7 +99,7 @@ Write-Host "   [9] (PostgreSQL database - no action needed)`n" -ForegroundColor 
 
 Write-Host "4️⃣  Get Render API Key:" -ForegroundColor White
 Write-Host "   → Open: " -NoNewline
-Write-Host "https://dashboard.render.com/u/settings#api-keys" -ForegroundColor Blue
+Write-Host "https://dashboard.Docker Compose/u/settings#api-keys" -ForegroundColor Blue
 Write-Host "   → Click 'Create API Key'" -ForegroundColor Gray
 Write-Host "   → Name: 'GitHub Actions'" -ForegroundColor Gray
 Write-Host "   → Copy the key`n" -ForegroundColor Gray
@@ -111,8 +111,8 @@ if ($renderApiKey) {
 }
 
 Write-Host "`n5️⃣  Get API Gateway URL:" -ForegroundColor White
-Write-Host "   → In Render Dashboard, open 'api-gateway' service" -ForegroundColor Gray
-Write-Host "   → Copy the URL (e.g., https://api-gateway-xxxx.onrender.com)`n" -ForegroundColor Gray
+Write-Host "   → In Docker logs, open 'api-gateway' service" -ForegroundColor Gray
+Write-Host "   → Copy the URL (e.g., http://localhost:8089)`n" -ForegroundColor Gray
 
 $renderApiUrl = Read-Host "   Paste your API Gateway URL here (or press Enter to skip)"
 if ($renderApiUrl) {
@@ -121,7 +121,7 @@ if ($renderApiUrl) {
     Write-Host "   ✅ API Gateway URL saved to .setup-config.env" -ForegroundColor Green
 }
 
-Write-Host "`n✅ Render.com setup instructions provided!`n" -ForegroundColor Green
+Write-Host "`n✅ Docker Compose setup instructions provided!`n" -ForegroundColor Green
 
 # ============================================
 # STEP 3: NETLIFY SETUP
@@ -204,7 +204,7 @@ if ($netlifySiteUrl) {
 
     Write-Host "ACTION REQUIRED:`n" -ForegroundColor Yellow
     Write-Host "Update API Gateway CORS to allow frontend access:" -ForegroundColor White
-    Write-Host "   → In Render Dashboard, open 'api-gateway' service" -ForegroundColor Gray
+    Write-Host "   → In Docker logs, open 'api-gateway' service" -ForegroundColor Gray
     Write-Host "   → Click 'Environment' tab" -ForegroundColor Gray
     Write-Host "   → Add/Update variable:" -ForegroundColor Gray
     Write-Host "     Key: CORS_ALLOWED_ORIGINS" -ForegroundColor Yellow

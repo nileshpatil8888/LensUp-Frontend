@@ -7,7 +7,7 @@
 [![PR Checks](https://github.com/your-username/LensUp-Frontend/actions/workflows/pr-checks.yml/badge.svg)](https://github.com/your-username/LensUp-Frontend/actions/workflows/pr-checks.yml)
 
 **Live Demo:** [https://your-app.netlify.app](https://your-app.netlify.app) (Update with your Netlify URL)  
-**API Status:** [https://lensup-api-gateway.onrender.com/actuator/health](https://lensup-api-gateway.onrender.com/actuator/health)
+**API Status:** [http://localhost:8089)
 
 ---
 
@@ -40,7 +40,7 @@
 - **Framework:** Spring Boot 2.7.18 + Spring Cloud Gateway
 - **Database:** PostgreSQL 15
 - **Security:** Spring Security + JWT
-- **Hosting:** Render.com (FREE tier)
+- **Hosting:** Docker Compose (local)
 
 ### CI/CD
 - **Pipeline:** GitHub Actions
@@ -56,21 +56,21 @@
        │
        ↓
 ┌──────────────────────────────────────────┐
-│   Render.com - API Gateway (Port 8089)   │
+│   Docker Compose - Monolith (Port 8089)  │
 └──────┬───────────────────────────────────┘
        │
-       ├──→ Auth Service (8081)
-       ├──→ User Profile Service (8082)
-       ├──→ Booking Service (8083)
-       ├──→ Feed Service (8084)
-       ├──→ Reel Service (8085)
-       ├──→ Photographer Service (8087)
-       └──→ Review Service (8088)
+       ├──→ Auth Service
+       ├──→ User Profile Service
+       ├──→ Booking Service
+       ├──→ Feed Service
+       ├──→ Reel Service
+       ├──→ Photographer Service
+       └──→ Review Service
               │
               ↓
        ┌─────────────┐
        │ PostgreSQL  │
-       │  (Render)   │
+       │  (Docker)   │
        └─────────────┘
 ```
 
@@ -172,11 +172,11 @@ API Gateway will be available at: `http://localhost:8089`
 
 ### Quick Deploy
 
-1. **Backend (Render.com):**
-   - Connect GitHub repository to Render
-   - Use `render.yaml` blueprint to deploy all services
-   - Configure `JWT_SECRET` environment variable
-   - **Cost: $0/month** (free tier)
+1. **Backend (Docker Compose):**
+   - Install Docker Desktop
+   - Run `docker compose up --build` in `LensUp-Backend/`
+   - API available at `http://localhost:8089`
+   - **Cost: $0** (runs locally)
 
 2. **Frontend (Netlify):**
    - Connect GitHub repository to Netlify
@@ -256,8 +256,8 @@ LensUp-Frontend/
 │   └── common-security/    # Shared security module
 ├── e2e/                     # Playwright E2E tests
 ├── .github/workflows/       # CI/CD pipelines
-├── render.yaml             # Render.com infrastructure
-└── DEPLOYMENT.md           # Deployment guide
+├── docker-compose.yml      # Backend infrastructure (Docker)
+└── Dockerfile              # Monolith server build
 ```
 
 ---
@@ -283,7 +283,7 @@ This project is licensed under the MIT License.
 ## 🔗 Links
 
 - **Live Application**: [https://your-app.netlify.app](https://your-app.netlify.app)
-- **API Documentation**: [Swagger UI](https://lensup-api-gateway.onrender.com/swagger-ui.html) (if configured)
+- **API Documentation**: [Swagger UI](http://localhost:8089) (if configured)
 - **Deployment Guide**: [DEPLOYMENT.md](DEPLOYMENT.md)
 - **Issue Tracker**: [GitHub Issues](https://github.com/your-username/LensUp-Frontend/issues)
 
@@ -295,4 +295,4 @@ For issues, questions, or contributions, please open a GitHub issue or contact t
 
 ---
 
-**Built with ❤️ using 100% FREE infrastructure** (Render.com + Netlify + GitHub Actions)
+**Built with ❤️ using 100% FREE infrastructure** (Docker Compose + Netlify + GitHub Actions)

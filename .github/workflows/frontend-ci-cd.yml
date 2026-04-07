@@ -147,6 +147,9 @@ jobs:
     runs-on: ubuntu-latest
     needs: [build-and-lint, test-unit]
     if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
+    environment:
+      name: production
+      url: https://snapzera.com
     
     steps:
       - name: Checkout code
@@ -162,10 +165,12 @@ jobs:
         run: npm ci
       
       - name: Build for production
-        run: npm run build
+        run: npm run build:production
         env:
-          # Production API Gateway URL on Render
-          VITE_API_BASE_URL: ${{ secrets.VITE_API_BASE_URL || 'https://lensup-api-gateway.onrender.com' }}
+          VITE_API_BASE_URL: ${{ secrets.VITE_API_BASE_URL || 'https://api.snapzera.com' }}
+          VITE_MAINTENANCE_MODE: ${{ secrets.VITE_MAINTENANCE_MODE || 'true' }}
+          VITE_ENABLE_LEAD_CAPTURE: ${{ secrets.VITE_ENABLE_LEAD_CAPTURE || 'true' }}
+          VITE_LEAD_SERVICE_URL: ${{ secrets.VITE_LEAD_SERVICE_URL || 'https://leads.snapzera.com' }}
       
       - name: Deploy to Netlify
         uses: nwtgck/actions-netlify@v3
@@ -191,4 +196,4 @@ jobs:
           echo "✅ Deployed to Netlify" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "🌐 **Live URL**: Check Netlify dashboard for deployment URL" >> $GITHUB_STEP_SUMMARY
-          echo "📊 **API Backend**: Connected to Render services" >> $GITHUB_STEP_SUMMARY
+          echo "📊 **API Backend**: http://localhost:8089 (Docker Compose)" >> $GITHUB_STEP_SUMMARY

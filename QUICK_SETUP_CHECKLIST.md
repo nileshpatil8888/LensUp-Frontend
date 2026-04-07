@@ -10,9 +10,9 @@
 
 ## 📋 Step-by-Step Checklist
 
-### STEP 1: Render.com Setup (Backend)
+### STEP 1: Docker Compose Setup (Backend)
 
-- [ ] **1.1** Sign up at [Render.com](https://dashboard.render.com/register) with GitHub
+- [ ] **1.1** Sign up at [Docker Compose](https://dashboard.Docker Compose/register) with GitHub
 - [ ] **1.2** Authorize Render to access your repositories
 - [ ] **1.3** Create New Blueprint
   - Click "New" → "Blueprint"
@@ -29,8 +29,8 @@
   - [ ] review-service
   - [ ] api-gateway
   - (PostgreSQL - no action needed)
-- [ ] **1.6** Get RENDER_API_KEY from [API Keys](https://dashboard.render.com/u/settings#api-keys)
-- [ ] **1.7** Copy API Gateway URL (e.g., `https://api-gateway-xxxx.onrender.com`)
+- [ ] **1.6** Get RENDER_API_KEY from [API Keys](https://dashboard.Docker Compose/u/settings#api-keys)
+- [ ] **1.7** Copy API Gateway URL (e.g., `http://localhost:8089)
 
 ---
 
@@ -55,7 +55,7 @@
 
 ### STEP 3: Update CORS
 
-- [ ] **3.1** In Render Dashboard, open `api-gateway` service
+- [ ] **3.1** In Docker logs, open `api-gateway` service
 - [ ] **3.2** Click "Environment" tab
 - [ ] **3.3** Add environment variable:
   - Key: `CORS_ALLOWED_ORIGINS`
@@ -78,7 +78,7 @@
 
 ### STEP 5: Verify Everything Works
 
-- [ ] **5.1** Check backend health: `https://api-gateway-xxxx.onrender.com/actuator/health`
+- [ ] **5.1** Check backend health: `http://localhost:8089
   - Should return: `{"status":"UP"}`
 - [ ] **5.2** Check all 8 service health endpoints
 - [ ] **5.3** Open your Netlify site and verify it loads
@@ -96,8 +96,8 @@
 | GitHub Repository | https://github.com/nileshpatil8888/LensUp-Frontend |
 | GitHub Actions | https://github.com/nileshpatil8888/LensUp-Frontend/actions |
 | GitHub Secrets | https://github.com/nileshpatil8888/LensUp-Frontend/settings/secrets/actions |
-| Render Dashboard | https://dashboard.render.com |
-| Render API Keys | https://dashboard.render.com/u/settings#api-keys |
+| Docker logs | https://dashboard.Docker Compose |
+| Render API Keys | https://dashboard.Docker Compose/u/settings#api-keys |
 | Netlify Dashboard | https://app.netlify.com |
 | Netlify Tokens | https://app.netlify.com/user/applications#personal-access-tokens |
 
@@ -105,7 +105,7 @@
 
 ## 📝 Save Your Values Here
 
-**Render.com:**
+**Docker Compose:**
 - API Gateway URL: `_________________________________`
 - Render API Key: `_________________________________`
 

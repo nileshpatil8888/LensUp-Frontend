@@ -230,7 +230,7 @@ The `bookSlot()` endpoint has **no `@PreAuthorize` annotation**, unlike `setAvai
 ```bash
 # No Authorization header — should fail but succeeds
 curl -X POST \
-  https://lensup-api-gateway.onrender.com/api/photographers/{photographerId}/availability/slots/{slotId}/book
+  http://localhost:8089/api/photographers/{photographerId}/availability/slots/{slotId}/book
 ```
 
 **Expected Behavior:**  
@@ -272,7 +272,7 @@ The `createReel()` endpoint accepts `photographerId` from the request body (`Cre
 **Steps to Reproduce:**
 ```bash
 # Photographer A (userId=1) creates a reel under Photographer B's account (userId=2)
-curl -X POST https://lensup-api-gateway.onrender.com/api/v1/reels \
+curl -X POST http://localhost:8089/api/v1/reels \
   -H "Authorization: Bearer <PHOTOGRAPHER_A_TOKEN>" \
   -H "Content-Type: application/json" \
   -d '{
@@ -325,7 +325,7 @@ The `createPost()` endpoint accepts `userId` from the request body (`CreatePostR
 **Steps to Reproduce:**
 ```bash
 # Photographer A (userId=1) creates a post under User B's account (userId=2)
-curl -X POST https://lensup-api-gateway.onrender.com/api/v1/feed \
+curl -X POST http://localhost:8089/api/v1/feed \
   -H "Authorization: Bearer <PHOTOGRAPHER_A_TOKEN>" \
   -H "Content-Type: application/json" \
   -d '{
@@ -376,7 +376,7 @@ The `verifyPhotographerOwnership()` method silently passes authorization when th
 ```bash
 # If a booking exists with photographerEmail=null,
 # ANY photographer can confirm it:
-curl -X PUT https://lensup-api-gateway.onrender.com/api/bookings/{bookingId}/confirm \
+curl -X PUT http://localhost:8089/api/bookings/{bookingId}/confirm \
   -H "Authorization: Bearer <ANY_PHOTOGRAPHER_TOKEN>"
 ```
 
@@ -429,12 +429,12 @@ The review creation only checks for duplicate reviews per `bookingId`. It does *
 ```bash
 # Client with two completed bookings (booking1, booking2) with Photographer X
 # Submit review 1:
-curl -X POST https://lensup-api-gateway.onrender.com/api/reviews \
+curl -X POST http://localhost:8089/api/reviews \
   -H "Authorization: Bearer <CLIENT_TOKEN>" \
   -d '{"photographerId": "X-UUID", "rating": 5, "comment": "Great!", "bookingId": "booking1-UUID"}'
 
 # Submit review 2 (same photographer, different booking):
-curl -X POST https://lensup-api-gateway.onrender.com/api/reviews \
+curl -X POST http://localhost:8089/api/reviews \
   -H "Authorization: Bearer <CLIENT_TOKEN>" \
   -d '{"photographerId": "X-UUID", "rating": 1, "comment": "Terrible!", "bookingId": "booking2-UUID"}'
 
@@ -484,7 +484,7 @@ This endpoint has **no `@PreAuthorize` annotation** and **no ownership validatio
 **Steps to Reproduce:**
 ```bash
 # Any authenticated user can view ANY photographer's bookings:
-curl -X GET https://lensup-api-gateway.onrender.com/api/bookings/photographer/{anyPhotographerId} \
+curl -X GET http://localhost:8089/api/bookings/photographer/{anyPhotographerId} \
   -H "Authorization: Bearer <ANY_USER_TOKEN>"
 ```
 
@@ -523,7 +523,7 @@ The `Conversation` entity stores `participantOneId` and `participantTwoId` as **
 **Steps to Reproduce:**
 ```bash
 # Create a conversation — participantIds stored as String representations of Long
-curl -X POST https://lensup-api-gateway.onrender.com/api/messages/conversations \
+curl -X POST http://localhost:8089/api/messages/conversations \
   -H "Authorization: Bearer <USER_TOKEN>" \
   -d '{"recipientId": "123"}'
 
@@ -567,7 +567,7 @@ The `bookingId` field in `CreateReviewRequest` is **optional**. When provided, t
 **Steps to Reproduce:**
 ```bash
 # Review a photographer without any booking:
-curl -X POST https://lensup-api-gateway.onrender.com/api/reviews \
+curl -X POST http://localhost:8089/api/reviews \
   -H "Authorization: Bearer <CLIENT_TOKEN>" \
   -d '{"photographerId": "some-photographer-uuid", "rating": 1, "comment": "Fake review"}'
 # No bookingId provided — accepted!
@@ -609,7 +609,7 @@ When deleting a post, the service loads the **entire** likes, comments, bookmark
 **Steps to Reproduce:**
 ```bash
 # Delete a post when the database has many records:
-curl -X DELETE https://lensup-api-gateway.onrender.com/api/v1/feed/{postId} \
+curl -X DELETE http://localhost:8089/api/v1/feed/{postId} \
   -H "Authorization: Bearer <PHOTOGRAPHER_TOKEN>"
 # With 100K+ likes in the likes table, this loads all 100K into memory
 ```
@@ -662,12 +662,12 @@ The booking creation uses the default `@Transactional` isolation level (`READ_CO
 ```bash
 # Two concurrent requests for the same photographer + time slot:
 # Request 1 (Thread A):
-curl -X POST https://lensup-api-gateway.onrender.com/api/bookings \
+curl -X POST http://localhost:8089/api/bookings \
   -H "Authorization: Bearer <CLIENT_A_TOKEN>" \
   -d '{"photographerId": "uuid", "eventDate": "2026-04-01", "startTime": "10:00", "endTime": "12:00", ...}'
 
 # Request 2 (Thread B) — sent simultaneously:
-curl -X POST https://lensup-api-gateway.onrender.com/api/bookings \
+curl -X POST http://localhost:8089/api/bookings \
   -H "Authorization: Bearer <CLIENT_B_TOKEN>" \
   -d '{"photographerId": "uuid", "eventDate": "2026-04-01", "startTime": "10:00", "endTime": "12:00", ...}'
 
@@ -718,7 +718,7 @@ The `TimeSlotRequest` DTO only validates that `date`, `startTime`, and `endTime`
 **Steps to Reproduce:**
 ```bash
 # Create availability for a past date:
-curl -X POST https://lensup-api-gateway.onrender.com/api/photographers/{id}/availability \
+curl -X POST http://localhost:8089/api/photographers/{id}/availability \
   -H "Authorization: Bearer <PHOTOGRAPHER_TOKEN>" \
   -d '{"date": "2020-01-01", "slots": [{"date": "2020-01-01", "startTime": "14:00", "endTime": "10:00"}]}'
 # Accepted — past date with endTime before startTime
@@ -810,7 +810,7 @@ The `recipientId` field is typed as `@NotBlank String` with no format validation
 
 **Steps to Reproduce:**
 ```bash
-curl -X POST https://lensup-api-gateway.onrender.com/api/messages/conversations \
+curl -X POST http://localhost:8089/api/messages/conversations \
   -H "Authorization: Bearer <TOKEN>" \
   -d '{"recipientId": "not-a-valid-id-!!!"}'
 # Accepted — creates a conversation with an invalid recipient
@@ -850,7 +850,7 @@ Both `CommentRequest` DTOs have `userId` as `@NotNull Long` but allow zero, nega
 
 **Steps to Reproduce:**
 ```bash
-curl -X POST https://lensup-api-gateway.onrender.com/api/v1/feed/1/comments \
+curl -X POST http://localhost:8089/api/v1/feed/1/comments \
   -H "Authorization: Bearer <TOKEN>" \
   -d '{"userId": -1, "text": "Comment with negative userId"}'
 # Accepted — userId is overridden by controller, but DTO validation doesn't catch it
@@ -889,7 +889,7 @@ There is no `DELETE` endpoint for reels. Photographers cannot delete their own r
 **Steps to Reproduce:**
 ```bash
 # Attempting to delete a reel:
-curl -X DELETE https://lensup-api-gateway.onrender.com/api/v1/reels/{reelId} \
+curl -X DELETE http://localhost:8089/api/v1/reels/{reelId} \
   -H "Authorization: Bearer <PHOTOGRAPHER_TOKEN>"
 # Returns 405 Method Not Allowed — endpoint doesn't exist
 ```

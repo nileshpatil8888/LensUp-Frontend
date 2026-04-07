@@ -2,8 +2,8 @@
 # https://docs.netlify.com/configure-builds/file-based-configuration/
 
 [build]
-  # Build command
-  command = "npm run build"
+  # Build command — uses production mode by default
+  command = "npm run build:production"
   
   # Output directory (Vite default)
   publish = "dist"
@@ -12,8 +12,20 @@
   environment = { NODE_VERSION = "18" }
 
 [build.environment]
-  # Production API Gateway URL (will be overridden by Netlify UI env vars)
-  VITE_API_BASE_URL = "https://lensup-api-gateway.onrender.com"
+  # These are defaults — override in Netlify UI for production
+  VITE_API_BASE_URL = "https://api.snapzera.com"
+  VITE_MAINTENANCE_MODE = "true"
+  VITE_ENABLE_LEAD_CAPTURE = "true"
+  VITE_LEAD_SERVICE_URL = "https://leads.snapzera.com"
+
+# Staging branch deploy context
+[context.staging]
+  command = "npm run build:staging"
+  [context.staging.environment]
+    VITE_API_BASE_URL = "https://api-staging.snapzera.com"
+    VITE_MAINTENANCE_MODE = "true"
+    VITE_ENABLE_LEAD_CAPTURE = "true"
+    VITE_LEAD_SERVICE_URL = "https://leads-staging.snapzera.com"
 
 # Single Page Application redirect rules
 # Redirect all traffic to index.html for client-side routing

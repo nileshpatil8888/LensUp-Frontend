@@ -1,14 +1,14 @@
 # Fix Render Environment Variables for Database Connection
 
 ## Problem
-All services were trying to connect to `localhost:5432` instead of your Render PostgreSQL database because they weren't reading the environment variables correctly.
+All services were trying to connect to `localhost:5432` instead of your PostgreSQL (Docker) database because they weren't reading the environment variables correctly.
 
 ## Solution
-Updated all 7 services to use Spring Boot environment variables. Now you need to update the environment variables on Render.
+Updated all 7 services to use Spring Boot environment variables. Now you need to update the environment variables via Docker.
 
 ---
 
-## For Each Service on Render (Do this for all 7 services)
+## For Each Service via Docker (Do this for all 7 services)
 
 1. Go to service dashboard (e.g., `lensup-review-service`)
 2. Click **Environment** in the left sidebar
@@ -37,7 +37,7 @@ Updated all 7 services to use Spring Boot environment variables. Now you need to
 SPRING_DATASOURCE_URL=jdbc:postgresql://lensup:cblBaVRm9ZuZ4ynVQwcX0HJK4M9kXzMW@dpg-d6tsjlndiees73d5krfg-a/lensup
 JWT_SECRET=eb70c16ea9eb7c4e1980d4ecd45f929d6bae32a04d1bb725793ae0ab4cf96d3d
 SPRING_PROFILES_ACTIVE=prod
-CORS_ALLOWED_ORIGINS=https://lensup-api-gateway.onrender.com
+CORS_ALLOWED_ORIGINS=http://localhost:8089
 ```
 
 ---
@@ -74,7 +74,7 @@ spring.datasource.password=${SPRING_DATASOURCE_PASSWORD:password}
 
 ## After Updating
 
-Each service will automatically redeploy and connect to your Render PostgreSQL database. The build should succeed and services should go **Live** with green status.
+Each service will automatically redeploy and connect to your PostgreSQL (Docker) database. The build should succeed and services should go **Live** with green status.
 
 ---
 
@@ -82,7 +82,7 @@ Each service will automatically redeploy and connect to your Render PostgreSQL d
 
 Once a service is live, test it:
 ```
-https://lensup-review-service.onrender.com/actuator/health
+http://localhost:8089/actuator/health
 ```
 
 Expected response: `{"status":"UP"}`

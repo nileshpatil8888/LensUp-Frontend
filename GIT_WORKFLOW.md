@@ -13,7 +13,7 @@ This document outlines the Git workflow, branching strategy, and commit conventi
 **`main`** - Production-ready code
 - Protected branch
 - Requires pull request reviews
-- Auto-deploys to Render.com (backend) and Netlify (frontend)
+- Auto-deploys to Docker Compose (backend) and Netlify (frontend)
 - All CI/CD checks must pass before merge
 
 ### Feature Branches
@@ -62,7 +62,7 @@ git checkout -b ci/add-security-scanning
                      ↓ Auto-Deploy
             ┌────────────────────┐
             │   Production       │
-            │  - Render.com      │
+            │  - Docker Compose      │
             │  - Netlify         │
             └────────────────────┘
 ```
@@ -113,7 +113,7 @@ Common scopes for this project:
 ```bash
 feat(auth): Implement OAuth2 social login
 fix(booking): Prevent race condition in availability check
-docs(deployment): Add Render PostgreSQL backup guide
+docs(deployment): Add PostgreSQL (Docker) backup guide
 ci(frontend): Add Playwright E2E tests to PR validation
 refactor(photographer): Extract portfolio logic to service layer
 test(feed): Add integration tests for post creation
@@ -441,7 +441,7 @@ git branch feature/recovered-work
 Pushing to GitHub triggers workflows:
 
 ### On `push` to `main`:
-1. **Backend CI/CD** - Build, test, deploy all 9 services to Render
+1. **Backend CI/CD** - Build, test, deploy all 9 services via Docker Compose
 2. **Frontend CI/CD** - Build, test, deploy to Netlify
 
 ### On `pull_request`:

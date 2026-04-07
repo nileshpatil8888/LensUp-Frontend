@@ -14,9 +14,9 @@ Complete guide to deploy your React + Vite frontend to Vercel's free tier.
 ## ✅ Pre-Deployment Checklist
 
 Before deploying, ensure:
-- ✅ All 8 backend services are deployed and live on Render
+- ✅ All 8 backend services are deployed and live via Docker Compose
 - ✅ API Gateway is configured with all service URLs
-- ✅ Backend health checks pass: https://lensup-api-gateway.onrender.com/actuator/health
+- ✅ Backend health checks pass: http://localhost:8089/actuator/health
 - ✅ Code is committed and pushed to GitHub
 
 ---
@@ -72,7 +72,7 @@ Before deploying, expand **"Environment Variables"**:
 1. Click **"Add"**
 2. Enter:
    - **Name:** `VITE_API_BASE_URL`
-   - **Value:** `https://lensup-api-gateway.onrender.com`
+   - **Value:** `http://localhost:8089`
    - **Environments:** Select all (Production, Preview, Development)
 3. Click **"Add"**
 
@@ -121,7 +121,7 @@ https://[project-name].vercel.app
 
 Your backend needs to allow requests from Vercel:
 
-1. Go to **Render Dashboard** → **lensup-api-gateway** → **Environment**
+1. Go to **Docker logs** → **lensup-api-gateway** → **Environment**
 2. Find or add `CORS_ALLOWED_ORIGINS`
 3. Set value to your Vercel URL:
    ```
@@ -151,7 +151,7 @@ Visit: `https://[your-project].vercel.app`
 ### 3. Verify API Connection
 Open browser console and test:
 ```javascript
-fetch('https://lensup-api-gateway.onrender.com/api/auth/health')
+fetch('http://localhost:8089/api/auth/health')
   .then(r => r.json())
   .then(console.log)
 ```
@@ -221,7 +221,7 @@ Made a mistake? Click **"Rollback"** on any previous deployment!
 **Symptom:** `Access to fetch at '...' has been blocked by CORS policy`
 
 **Fix:**
-1. Verify `CORS_ALLOWED_ORIGINS` in Render API Gateway
+1. Verify `CORS_ALLOWED_ORIGINS` in Docker API Gateway
 2. Include your exact Vercel URL (no trailing slash)
 3. Restart API Gateway service
 
@@ -243,7 +243,7 @@ Made a mistake? Click **"Rollback"** on any previous deployment!
 1. Open DevTools → Console tab
 2. Check for errors
 3. Verify `VITE_API_BASE_URL` is set in Vercel project settings
-4. Test backend: `curl https://lensup-api-gateway.onrender.com/actuator/health`
+4. Test backend: `curl http://localhost:8089/actuator/health`
 
 ---
 
@@ -286,7 +286,7 @@ Made a mistake? Click **"Rollback"** on any previous deployment!
 
 | Variable | Value | Purpose |
 |----------|-------|---------|
-| `VITE_API_BASE_URL` | `https://lensup-api-gateway.onrender.com` | Backend API endpoint |
+| `VITE_API_BASE_URL` | `http://localhost:8089` | Backend API endpoint |
 
 ---
 
@@ -335,7 +335,7 @@ If deployment fails or you see errors:
 1. Check Vercel build logs
 2. Verify environment variables are set correctly
 3. Test `npm run build` locally
-4. Ensure backend services are running on Render
+4. Ensure backend services are running via Docker Compose
 
 **Share the error message if you need assistance!** 💬
 

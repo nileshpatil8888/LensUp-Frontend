@@ -18,10 +18,10 @@ I'll guide you through each step. Just follow the links and I'll help whenever y
 
 ---
 
-### **STEP 1: Deploy Backend to Render.com** ⏱️ 15 minutes
+### **STEP 1: Deploy Backend to Docker Compose** ⏱️ 15 minutes
 
 #### 1.1 Create Render Account
-👉 **Click here now:** [Sign up to Render](https://dashboard.render.com/register)
+👉 **Click here now:** [Sign up via Docker Compose](https://dashboard.Docker Compose/register)
 
 - Click "Sign up with GitHub"
 - Authorize Render to access your repositories
@@ -45,7 +45,7 @@ eb70c16ea9eb7c4e1980d4ecd45f929d6bae32a04d1bb725793ae0ab4cf96d3d
 ```
 
 For **EACH** service in the list below:
-1. Click on service name in Render Dashboard
+1. Click on service name in Docker logs
 2. Click "Environment" tab
 3. Click "Add Environment Variable"
 4. Key: `JWT_SECRET`
@@ -66,11 +66,11 @@ For **EACH** service in the list below:
 #### 1.4 Get Your API URLs
 After all services are deployed:
 1. Click on `api-gateway` service
-2. **Copy the URL** (looks like: `https://api-gateway-abcd.onrender.com`)
+2. **Copy the URL** (looks like: `http://localhost:8089)
 3. **Tell me this URL** - I'll use it for next steps!
 
 #### 1.5 Get Render API Key
-👉 [Click here to get API Key](https://dashboard.render.com/u/settings#api-keys)
+👉 [Click here to get API Key](https://dashboard.Docker Compose/u/settings#api-keys)
 1. Click "Create API Key"
 2. Name: `GitHub Actions`
 3. **Copy the key and tell me** - I'll need it for GitHub Secrets!
@@ -100,7 +100,7 @@ After all services are deployed:
 ⚠️ **IMPORTANT:** Click "Show advanced" → "New variable"
 - Key: `VITE_API_BASE_URL`
 - Value: (The API Gateway URL you got from Step 1.4)
-  - Example: `https://api-gateway-abcd.onrender.com`
+  - Example: `http://localhost:8089
 
 #### 2.4 Deploy!
 Click "Deploy site" button and wait 2-3 minutes.
@@ -142,7 +142,7 @@ Once you give me the values from Steps 1 & 2, I'll help you:
 ### **Right Now, Do This:**
 
 **Option A: Start with Render (Recommended)**
-Click this link to begin: [Sign up to Render.com](https://dashboard.render.com/register)
+Click this link to begin: [Sign up to Docker Compose](https://dashboard.Docker Compose/register)
 
 **Option B: Start with Netlify**
 Click this link to begin: [Sign up to Netlify](https://app.netlify.com/signup)
@@ -169,7 +169,7 @@ Click this link to begin: [Sign up to Netlify](https://app.netlify.com/signup)
 ## 📞 **Need Help?**
 
 Just say:
-- "I'm stuck on Render step 1.3" - I'll walk you through
+- "I'm stuck via Docker step 1.3" - I'll walk you through
 - "Services are taking too long" - I'll check if it's normal
 - "I don't see the Environment tab" - I'll send you screenshots URLs
 - "Can you check if it's working?" - I'll verify for you
@@ -203,7 +203,7 @@ Netlify Auth Token = ________________________________
 # 👉 **START HERE:** Which would you like to set up first?
 
 **Reply with:**
-- **"A"** - Start with Render.com (I recommend this)
+- **"A"** - Start with Docker Compose (I recommend this)
 - **"B"** - Start with Netlify
 - **"C"** - I have questions first
 

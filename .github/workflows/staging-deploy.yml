@@ -1,0 +1,59 @@
+name: Staging Deploy
+
+on:
+  push:
+    branches: [ staging ]
+  workflow_dispatch:
+
+env:
+  NODE_VERSION: '18'
+
+jobs:
+  build-and-test:
+    name: Build & Test (Staging)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js ${{ env.NODE_VERSION }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run ESLint
+        run: npm run lint
+        continue-on-error: true
+
+      - name: Run unit tests
+        run: npm run test
+
+      - name: Build for staging
+        run: npm run build:staging
+        env:
+          VITE_API_BASE_URL: ${{ secrets.STAGING_API_URL || 'https://api-staging.snapzera.com' }}
+          VITE_MAINTENANCE_MODE: 'true'
+          VITE_ENABLE_LEAD_CAPTURE: 'true'
+          VITE_LEAD_SERVICE_URL: ${{ secrets.STAGING_LEAD_SERVICE_URL || 'https://leads-staging.snapzera.com' }}
+
+      - name: Upload staging build
+        uses: actions/upload-artifact@v4
+        with:
+          name: staging-dist
+          path: dist/
+          retention-days: 7
+
+      - name: Staging Summary
+        run: |
+          echo "## Staging Build Summary" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "- Branch: staging" >> $GITHUB_STEP_SUMMARY
+          echo "- Maintenance Mode: ON" >> $GITHUB_STEP_SUMMARY
+          echo "- Lead Capture: ENABLED" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "Build artifact uploaded as **staging-dist**" >> $GITHUB_STEP_SUMMARY

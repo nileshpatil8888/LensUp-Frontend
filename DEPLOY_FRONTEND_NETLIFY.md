@@ -7,9 +7,9 @@ Complete guide to deploy your React + Vite frontend to Netlify's free tier.
 ## ✅ Pre-Deployment Checklist
 
 Before deploying, ensure:
-- ✅ All 8 backend services are deployed and live on Render
+- ✅ All 8 backend services are deployed and live via Docker Compose
 - ✅ API Gateway is configured with all service URLs
-- ✅ Backend health checks pass: https://lensup-api-gateway.onrender.com/actuator/health
+- ✅ Backend health checks pass: http://localhost:8089/actuator/health
 - ✅ Code is committed and pushed to GitHub
 
 ---
@@ -67,7 +67,7 @@ Netlify should auto-detect Vite configuration. Verify these settings:
 2. Click **"Add environment variables"**
 3. Add:
    - **Key:** `VITE_API_BASE_URL`
-   - **Value:** `https://lensup-api-gateway.onrender.com`
+   - **Value:** `http://localhost:8089`
 4. Click **"Add"**
 
 ---
@@ -108,7 +108,7 @@ Once deployed, you'll see:
 
 Your API Gateway needs to allow requests from your Netlify frontend:
 
-1. Go to **Render Dashboard** → **lensup-api-gateway** → **Environment**
+1. Go to **Docker logs** → **lensup-api-gateway** → **Environment**
 2. Find `CORS_ALLOWED_ORIGINS` (or add it if missing)
 3. Update the value to:
    ```
@@ -134,7 +134,7 @@ Open: `https://[your-site].netlify.app`
 ### 3. Test API Connection
 Open browser console and run:
 ```javascript
-fetch('https://lensup-api-gateway.onrender.com/api/auth/health')
+fetch('http://localhost:8089/api/auth/health')
   .then(r => r.json())
   .then(console.log)
 ```
@@ -199,7 +199,7 @@ After deployment, verify:
 
 | Variable | Value | Purpose |
 |----------|-------|---------|
-| `VITE_API_BASE_URL` | `https://lensup-api-gateway.onrender.com` | Backend API Gateway URL |
+| `VITE_API_BASE_URL` | `http://localhost:8089` | Backend API Gateway URL |
 
 ---
 
@@ -227,7 +227,7 @@ After deployment, verify:
 1. Open browser DevTools → Console
 2. Check for JavaScript errors
 3. Verify `VITE_API_BASE_URL` environment variable is set
-4. Test API endpoint manually: `curl https://lensup-api-gateway.onrender.com/actuator/health`
+4. Test API endpoint manually: `curl http://localhost:8089/actuator/health`
 
 ---
 
@@ -248,6 +248,6 @@ If deployment fails:
 1. Check Netlify deploy logs
 2. Run `npm run build` locally to verify it works
 3. Verify all environment variables are set
-4. Check backend services are still running on Render
+4. Check backend services are still running via Docker Compose
 
 **Share the deploy log if you need assistance!**

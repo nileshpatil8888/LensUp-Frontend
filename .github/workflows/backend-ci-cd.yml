@@ -80,11 +80,11 @@ jobs:
           retention-days: 7
   
   # ============================================================
-  # DEPLOY TO RENDER (Production)
+  # BUILD DOCKER IMAGE (Production)
   # Only on push to main/master branch
   # ============================================================
   deploy:
-    name: Deploy to Render
+    name: Build Docker Image
     runs-on: ubuntu-latest
     needs: build-and-test
     if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
@@ -93,49 +93,20 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
       
-      - name: Deploy to Render via GitHub Integration
+      - name: Build Docker Image
         run: |
-          echo "🚀 Deployment triggered via Render GitHub integration"
-          echo "Render will automatically detect this push and deploy all services"
-          echo "Monitor deployment at: https://dashboard.render.com"
-      
-      - name: Trigger Render Deploy Hooks (if configured)
-        if: env.RENDER_DEPLOY_HOOK_AUTH != ''
-        env:
-          RENDER_DEPLOY_HOOK_AUTH: ${{ secrets.RENDER_DEPLOY_HOOK_AUTH }}
-          RENDER_DEPLOY_HOOK_USER_PROFILE: ${{ secrets.RENDER_DEPLOY_HOOK_USER_PROFILE }}
-          RENDER_DEPLOY_HOOK_PHOTOGRAPHER: ${{ secrets.RENDER_DEPLOY_HOOK_PHOTOGRAPHER }}
-          RENDER_DEPLOY_HOOK_BOOKING: ${{ secrets.RENDER_DEPLOY_HOOK_BOOKING }}
-          RENDER_DEPLOY_HOOK_FEED: ${{ secrets.RENDER_DEPLOY_HOOK_FEED }}
-          RENDER_DEPLOY_HOOK_REEL: ${{ secrets.RENDER_DEPLOY_HOOK_REEL }}
-          RENDER_DEPLOY_HOOK_REVIEW: ${{ secrets.RENDER_DEPLOY_HOOK_REVIEW }}
-          RENDER_DEPLOY_HOOK_API_GATEWAY: ${{ secrets.RENDER_DEPLOY_HOOK_API_GATEWAY }}
-        run: |
-          echo "Triggering Render deploy hooks..."
-          for hook in "$RENDER_DEPLOY_HOOK_AUTH" "$RENDER_DEPLOY_HOOK_USER_PROFILE" \
-                      "$RENDER_DEPLOY_HOOK_PHOTOGRAPHER" "$RENDER_DEPLOY_HOOK_BOOKING" \
-                      "$RENDER_DEPLOY_HOOK_FEED" "$RENDER_DEPLOY_HOOK_REEL" \
-                      "$RENDER_DEPLOY_HOOK_REVIEW" "$RENDER_DEPLOY_HOOK_API_GATEWAY"; do
-            if [ ! -z "$hook" ]; then
-              curl -X POST "$hook" || echo "Failed to trigger hook"
-            fi
-          done
+          cd LensUp-Backend
+          docker compose build
+          echo "Docker image built successfully"
       
       - name: Deployment Summary
         run: |
-          echo "## 🚀 Deployment Summary" >> $GITHUB_STEP_SUMMARY
+          echo "## Build Summary" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
-          echo "✅ All services built and tested successfully" >> $GITHUB_STEP_SUMMARY
-          echo "📦 Deployment triggered to Render.com" >> $GITHUB_STEP_SUMMARY
+          echo "All services built and tested successfully" >> $GITHUB_STEP_SUMMARY
+          echo "Docker image built and ready" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
-          echo "### Services:" >> $GITHUB_STEP_SUMMARY
-          echo "- Auth Service" >> $GITHUB_STEP_SUMMARY
-          echo "- User Profile Service" >> $GITHUB_STEP_SUMMARY
-          echo "- Photographer Service" >> $GITHUB_STEP_SUMMARY
-          echo "- Booking Service" >> $GITHUB_STEP_SUMMARY
-          echo "- Feed Service" >> $GITHUB_STEP_SUMMARY
-          echo "- Reel Service" >> $GITHUB_STEP_SUMMARY
-          echo "- Review Service" >> $GITHUB_STEP_SUMMARY
-          echo "- API Gateway" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "Monitor deployment status at [Render Dashboard](https://dashboard.render.com)" >> $GITHUB_STEP_SUMMARY
+          echo "### To run locally:" >> $GITHUB_STEP_SUMMARY
+          echo '```' >> $GITHUB_STEP_SUMMARY
+          echo "cd LensUp-Backend && docker compose up --build" >> $GITHUB_STEP_SUMMARY
+          echo '```' >> $GITHUB_STEP_SUMMARY
