@@ -1,4 +1,4 @@
-import { Suspense, lazy } from "react";
+import { Suspense, lazy, useEffect } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -13,6 +13,14 @@ import MobileNav from "./components/MobileNav";
 import { UserRole } from "./types/auth.types";
 
 const isMaintenanceMode = import.meta.env.VITE_MAINTENANCE_MODE === "true";
+
+// Ping backend on load to wake Render free-tier from sleep
+const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8089';
+function useBackendWakeUp() {
+  useEffect(() => {
+    fetch(`${API_BASE}/actuator/health`, { method: 'GET', mode: 'cors' }).catch(() => {});
+  }, []);
+}
 
 const ComingSoon = lazy(() => import("./pages/ComingSoon"));
 const Index = lazy(() => import("./pages/Index"));
@@ -63,6 +71,7 @@ const LoadingFallback = () => (
 
 const AnimatedRoutes = () => {
   const location = useLocation();
+  useBackendWakeUp();
 
   return (
     <ApertureReveal key={location.pathname}>
