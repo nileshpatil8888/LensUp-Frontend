@@ -61,7 +61,7 @@ const SignIn = forwardRef<HTMLDivElement>((_, ref) => {
 
   return (
     <>
-    <PageMeta title="Sign In" description="Sign in to your Snapzera account." />
+    <PageMeta title="Sign In" description="Sign in to your SnapzEra account." />
     <div className="flex min-h-screen">
       <div className="hidden lg:flex lg:w-1/2 items-center justify-center bg-gradient-warm relative overflow-hidden">
         <div className="absolute inset-0 bg-primary-foreground/20" />
@@ -85,7 +85,7 @@ const SignIn = forwardRef<HTMLDivElement>((_, ref) => {
         >
           <Link to="/Home" className="mb-8 flex items-center gap-2 lg:hidden">
             <Camera className="h-6 w-6 text-primary" />
-            <span className="font-display text-xl font-semibold text-foreground">Snapzera</span>
+            <span className="font-display text-xl font-semibold text-foreground">SnapzEra</span>
           </Link>
 
           <h1 className="font-display text-3xl font-bold text-foreground">Sign In</h1>

@@ -199,7 +199,7 @@ function LeadCaptureForm() {
           </div>
           <h3 className="font-display text-xl font-semibold">You're on the list!</h3>
           <p className="text-center font-body text-sm text-muted-foreground">
-            We'll notify you as soon as Snapzera launches. Stay tuned!
+            We'll notify you as soon as SnapzEra launches. Stay tuned!
           </p>
         </CardContent>
       </Card>
@@ -275,7 +275,7 @@ function LeadCaptureForm() {
             </label>
             <Textarea
               id="lead-message"
-              placeholder="What excites you about Snapzera?"
+              placeholder="What excites you about SnapzEra?"
               value={formData.message}
               onChange={(e) => setFormData((p) => ({ ...p, message: e.target.value }))}
               rows={3}
@@ -368,7 +368,7 @@ export default function ComingSoon() {
             animate="visible"
             className="mx-auto mt-6 max-w-2xl font-body text-lg text-muted-foreground md:text-xl"
           >
-            Snapzera is reimagining how you discover, connect with, and book photographers.
+            SnapzEra is reimagining how you discover, connect with, and book photographers.
             A platform built for creatives, by creatives.
           </motion.p>
 
@@ -402,7 +402,7 @@ export default function ComingSoon() {
             <motion.div variants={focusReveal}>
               <Badge variant="secondary" className="mb-6">
                 <Camera className="mr-2 h-3 w-3" />
-                What is Snapzera?
+                What is SnapzEra?
               </Badge>
             </motion.div>
 
@@ -417,7 +417,7 @@ export default function ComingSoon() {
               variants={focusReveal}
               className="mt-6 font-body text-lg leading-relaxed text-muted-foreground"
             >
-              Snapzera bridges the gap between talented photographers and clients looking for the
+              SnapzEra bridges the gap between talented photographers and clients looking for the
               perfect visual storytelling. Whether you're planning a wedding, launching a brand, or
               capturing life's moments — we connect you with photographers who bring your vision to life.
             </motion.p>
@@ -542,7 +542,7 @@ export default function ComingSoon() {
                     <AnimatedCounter value={visitorCount} />
                   </p>
                   <p className="mt-3 font-body text-muted-foreground">
-                    unique visitors are excited about Snapzera
+                    unique visitors are excited about SnapzEra
                   </p>
                 </div>
               ) : (
@@ -587,7 +587,7 @@ export default function ComingSoon() {
               variants={focusReveal}
               className="mt-4 font-body text-muted-foreground"
             >
-              Join our early access list and be the first to experience Snapzera when we launch.
+              Join our early access list and be the first to experience SnapzEra when we launch.
               Tell us who you are so we can tailor the experience for you.
             </motion.p>
 
@@ -597,7 +597,7 @@ export default function ComingSoon() {
               ) : (
                 <Button asChild size="lg" className="gap-2">
                   <a
-                    href="mailto:nilpatil319@gmail.com?subject=Snapzera%20Early%20Access&body=Hi%2C%20I'd%20like%20early%20access%20to%20Snapzera.%0A%0A"
+                    href="mailto:nilpatil319@gmail.com?subject=SnapzEra%20Early%20Access&body=Hi%2C%20I'd%20like%20early%20access%20to%20SnapzEra.%0A%0A"
                   >
                     <Mail className="h-4 w-4" />
                     Request Early Access
@@ -640,7 +640,7 @@ export default function ComingSoon() {
                   variants={focusReveal}
                   className="mt-4 font-body text-muted-foreground"
                 >
-                  Snapzera is an ambitious project and we're looking for passionate developers,
+                  SnapzEra is an ambitious project and we're looking for passionate developers,
                   designers, and photography enthusiasts to join the journey. If you love building
                   beautiful products, let's talk.
                 </motion.p>
@@ -648,7 +648,7 @@ export default function ComingSoon() {
                 <motion.div variants={focusReveal} className="mt-8">
                   <Button asChild variant="outline" size="lg" className="gap-2">
                     <a
-                      href="mailto:nilpatil319@gmail.com?subject=Snapzera%20Collaboration&body=Hi%2C%20I'd%20like%20to%20contribute%20to%20Snapzera.%0A%0AMy%20skills%3A%20"
+                      href="mailto:nilpatil319@gmail.com?subject=SnapzEra%20Collaboration&body=Hi%2C%20I'd%20like%20to%20contribute%20to%20SnapzEra.%0A%0AMy%20skills%3A%20"
                     >
                       <Mail className="h-4 w-4" />
                       Get in Touch
@@ -665,12 +665,12 @@ export default function ComingSoon() {
       {/* ═══════ FOOTER ═══════ */}
       <footer className="border-t border-border/50 py-12">
         <div className="container px-4 text-center">
-          <p className="font-display text-lg font-semibold tracking-tight">Snapzera</p>
+          <p className="font-display text-lg font-semibold tracking-tight">SnapzEra</p>
           <p className="mt-2 font-body text-sm text-muted-foreground">
             Connecting visions with visionaries.
           </p>
           <p className="mt-4 font-body text-xs text-muted-foreground/60">
-            &copy; {new Date().getFullYear()} Snapzera. All rights reserved.
+            &copy; {new Date().getFullYear()} SnapzEra. All rights reserved.
           </p>
         </div>
       </footer>

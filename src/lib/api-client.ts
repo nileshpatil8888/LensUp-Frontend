@@ -1,5 +1,6 @@
 import axios, { AxiosInstance, InternalAxiosRequestConfig, AxiosResponse, AxiosError } from 'axios';
 import { isTokenExpired } from '@/utils/tokenUtils';
+import { tokenStore } from '@/lib/token-store';
 
 // Base API URL from environment variables - Use API Gateway
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8089';
@@ -23,15 +24,25 @@ const apiClient: AxiosInstance = axios.create({
   maxRedirects: 0,
 });
 
-/* ── guard: only ONE 401 redirect per session ──────────────────────── */
-let redirecting401 = false;
+/* ── Refresh token queue ────────────────────────────────────────────── */
+let isRefreshing = false;
+let refreshSubscribers: Array<(token: string) => void> = [];
+
+function onRefreshResult(newToken: string) {
+  refreshSubscribers.forEach(cb => cb(newToken));
+  refreshSubscribers = [];
+}
+
+function subscribeToRefresh(cb: (token: string) => void) {
+  refreshSubscribers.push(cb);
+}
 
 /**
  * Request interceptor - Add JWT token to requests
  */
 apiClient.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
-    const token = localStorage.getItem('auth_token');
+    const token = tokenStore.get();
     
     // Auth endpoints never carry a token
     const isAuthEndpoint = config.url?.includes('/api/v1/auth/signin') || 
@@ -49,7 +60,7 @@ apiClient.interceptors.request.use(
     if (token) {
       if (isTokenExpired(token)) {
         // Clear expired token — components will see isAuthenticated=false
-        localStorage.removeItem('auth_token');
+        tokenStore.clear();
         localStorage.removeItem('auth_user');
         
         // Reject this request so callers get an error instead of a 401
@@ -97,30 +108,50 @@ apiClient.interceptors.response.use(
       // Just propagate — callers show a toast or redirect to /access-denied
     }
 
-    /* ── 401 Unauthorized — token truly invalid ────────────────── */
+    /* ── 401 Unauthorized — attempt token refresh, then replay ──── */
     if (status === 401) {
+      const isAuthEndpoint = error.config?.url?.includes('/api/v1/auth/');
       const currentPath = window.location.pathname;
       const isAuthPage = ['/signin', '/signup'].includes(currentPath);
 
-      // Only clear & redirect once, and never from auth pages
-      if (!isAuthPage && !redirecting401) {
-        redirecting401 = true;
-        localStorage.removeItem('auth_token');
-        localStorage.removeItem('auth_user');
-
-        // Use soft navigation via React Router if possible
-        // Fall back to window.location only as last resort
-        window.dispatchEvent(
-          new CustomEvent('snapzera:auth-expired', { detail: { from: currentPath } })
-        );
-
-        // Safety net: if nothing handles the event within 300 ms, hard redirect
-        setTimeout(() => {
-          if (redirecting401) {
-            window.location.replace('/signin?reason=unauthorized');
-          }
-        }, 300);
+      // Never refresh-loop on auth endpoints or auth pages
+      if (isAuthEndpoint || isAuthPage) {
+        return Promise.reject(error);
       }
+
+      if (!isRefreshing) {
+        isRefreshing = true;
+        axios
+          .post(`${API_BASE_URL}/api/v1/auth/refresh`, {}, { withCredentials: true })
+          .then(res => {
+            const newToken: string = res.data.token;
+            tokenStore.set(newToken);
+            isRefreshing = false;
+            onRefreshResult(newToken);
+          })
+          .catch(() => {
+            isRefreshing = false;
+            onRefreshResult('');
+            tokenStore.clear();
+            localStorage.removeItem('auth_user');
+            window.dispatchEvent(
+              new CustomEvent('snapzera:auth-expired', { detail: { from: currentPath } })
+            );
+            setTimeout(() => window.location.replace('/signin?reason=session-expired'), 300);
+          });
+      }
+
+      return new Promise((resolve, reject) => {
+        subscribeToRefresh(newToken => {
+          if (!newToken) {
+            return reject(error);
+          }
+          if (error.config?.headers) {
+            error.config.headers.Authorization = `Bearer ${newToken}`;
+          }
+          resolve(apiClient(error.config!));
+        });
+      });
     }
     
     // Network errors
@@ -157,7 +188,7 @@ apiClient.interceptors.response.use(undefined, async (error: AxiosError) => {
   return Promise.reject(error);
 });
 
-/** Reset the redirect guard (call after successful login) */
-export const resetAuthRedirectGuard = () => { redirecting401 = false; };
+/** No-op kept for backward compatibility with AuthContext imports. */
+export const resetAuthRedirectGuard = () => { isRefreshing = false; };
 
 export default apiClient;

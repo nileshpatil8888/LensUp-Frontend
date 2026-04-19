@@ -47,6 +47,12 @@ export const userProfileService = {
     return response.data;
   },
 
+  // Check whether the currently-authenticated user follows a given user (O(1))
+  isFollowingUser: async (targetId: string): Promise<{ isFollowing: boolean }> => {
+    const response = await apiClient.get<{ isFollowing: boolean }>(`/api/users/${targetId}/follow-status`);
+    return response.data;
+  },
+
   // Get following list
   getFollowing: async (userId: string): Promise<UserProfile[]> => {
     const response = await apiClient.get<UserProfile[]>(`/api/users/${userId}/following`);

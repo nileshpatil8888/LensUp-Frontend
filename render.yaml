@@ -1,0 +1,99 @@
+# render.yaml — SnapzEra Infrastructure as Code
+# Render reads this file automatically when the repo is connected.
+# Docs: https://render.com/docs/infrastructure-as-code
+
+databases:
+  - name: snapzera-db
+    databaseName: snapzera
+    user: snapzera
+    plan: free
+    region: singapore       # closest to India; change to frankfurt if EU preferred
+    ipAllowList: []         # allow all — tighten after launch
+
+services:
+  - type: web
+    name: snapzera-backend
+    runtime: docker
+    dockerfilePath: ./LensUp-Backend/Dockerfile
+    dockerContext: ./LensUp-Backend
+    plan: free
+    region: singapore
+    healthCheckPath: /actuator/health
+
+    envVars:
+      # ── Server ────────────────────────────────────────────────────────
+      - key: PORT
+        value: 8089
+
+      - key: SPRING_PROFILES_ACTIVE
+        value: production
+
+      # ── Database (auto-wired from the Render Postgres service above) ──
+      - key: DB_HOST
+        fromDatabase:
+          name: snapzera-db
+          property: host
+
+      - key: DB_PORT
+        fromDatabase:
+          name: snapzera-db
+          property: port
+
+      - key: DB_NAME
+        fromDatabase:
+          name: snapzera-db
+          property: database
+
+      - key: SPRING_DATASOURCE_USERNAME
+        fromDatabase:
+          name: snapzera-db
+          property: user
+
+      - key: SPRING_DATASOURCE_PASSWORD
+        fromDatabase:
+          name: snapzera-db
+          property: password
+
+      # ── First deploy: let Hibernate create tables ──────────────────────
+      # After first successful deploy, change this to "validate" in the
+      # Render dashboard (Environment tab) and redeploy.
+      - key: JPA_DDL_AUTO
+        value: update
+
+      # ── Auth ───────────────────────────────────────────────────────────
+      # Render will auto-generate a cryptographically random value.
+      - key: JWT_SECRET
+        generateValue: true
+
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+
+      # ── CORS ───────────────────────────────────────────────────────────
+      # Set to your actual Vercel URL after first deploy.
+      - key: FRONTEND_URL
+        value: https://snapzera.vercel.app
+
+      - key: CORS_ALLOWED_ORIGINS
+        value: https://snapzera.vercel.app,https://www.snapzera.com
+
+      # ── Email (optional — leave blank to disable password-reset emails) ─
+      - key: MAIL_HOST
+        value: smtp.gmail.com
+      - key: MAIL_PORT
+        value: "587"
+      - key: MAIL_USERNAME
+        value: ""        # set in Render dashboard: your Gmail address
+      - key: MAIL_PASSWORD
+        value: ""        # set in Render dashboard: Gmail App Password
+
+      # ── Razorpay ───────────────────────────────────────────────────────
+      - key: RAZORPAY_KEY_ID
+        value: ""        # set in Render dashboard: rzp_live_XXXX
+      - key: RAZORPAY_KEY_SECRET
+        value: ""        # set in Render dashboard
+      - key: RAZORPAY_WEBHOOK_SECRET
+        value: ""        # set in Render dashboard
+
+      # ── Logging ────────────────────────────────────────────────────────
+      - key: LOG_LEVEL_APP
+        value: INFO

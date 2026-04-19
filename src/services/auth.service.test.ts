@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { UserRole } from '@/types/auth.types';
 
 // Mock api-client before importing the service
 vi.mock('@/lib/api-client', () => ({
@@ -12,10 +13,12 @@ vi.mock('@/lib/api-client', () => ({
 
 import apiClient from '@/lib/api-client';
 import { authService } from '@/services/auth.service';
+import { tokenStore } from '@/lib/token-store';
 
 describe('AuthService', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    tokenStore.clear();
     localStorage.clear();
   });
 
@@ -38,12 +41,13 @@ describe('AuthService', () => {
         password: 'Pass123!',
         firstName: 'John',
         lastName: 'Doe',
-        role: 'CLIENT',
+        role: UserRole.CLIENT,
       });
 
-      expect(apiClient.post).toHaveBeenCalledWith('/api/v1/auth/signup', expect.any(Object));
+      expect(apiClient.post).toHaveBeenCalledWith('/api/v1/auth/signup', expect.any(Object), { withCredentials: true });
       expect(result.token).toBe('test-jwt-token');
-      expect(localStorage.getItem('auth_token')).toBe('test-jwt-token');
+      expect(tokenStore.get()).toBe('test-jwt-token');  // token stored in memory, not localStorage
+      expect(localStorage.getItem('auth_token')).toBeNull();
       expect(localStorage.getItem('auth_user')).not.toBeNull();
     });
 
@@ -56,7 +60,7 @@ describe('AuthService', () => {
         password: 'Pass123!',
         firstName: 'John',
         lastName: 'Doe',
-        role: 'CLIENT',
+        role: UserRole.CLIENT,
       });
 
       expect(localStorage.getItem('auth_token')).toBeNull();
@@ -82,15 +86,16 @@ describe('AuthService', () => {
         password: 'Pass123!',
       });
 
-      expect(apiClient.post).toHaveBeenCalledWith('/api/v1/auth/signin', expect.any(Object));
+      expect(apiClient.post).toHaveBeenCalledWith('/api/v1/auth/signin', expect.any(Object), { withCredentials: true });
       expect(result.token).toBe('signin-token');
-      expect(localStorage.getItem('auth_token')).toBe('signin-token');
+      expect(tokenStore.get()).toBe('signin-token');  // token in memory, not localStorage
+      expect(localStorage.getItem('auth_token')).toBeNull();
     });
   });
 
   describe('validateToken', () => {
     it('should call validate endpoint when token exists', async () => {
-      localStorage.setItem('auth_token', 'valid-token');
+      tokenStore.set('valid-token');
       const mockResponse = { data: { valid: true, email: 'user@test.com' } };
       vi.mocked(apiClient.get).mockResolvedValue(mockResponse);
 
@@ -107,7 +112,7 @@ describe('AuthService', () => {
 
   describe('getUserProfile', () => {
     it('should fetch user profile', async () => {
-      localStorage.setItem('auth_token', 'valid-token');
+      tokenStore.set('valid-token');
       const mockProfile = {
         data: {
           firstName: 'John',
@@ -132,31 +137,31 @@ describe('AuthService', () => {
   });
 
   describe('signOut', () => {
-    it('should clear localStorage', () => {
-      localStorage.setItem('auth_token', 'token');
+    it('should clear the in-memory token and user data from localStorage', () => {
+      tokenStore.set('token');
       localStorage.setItem('auth_user', '{"email":"test@test.com"}');
 
       authService.signOut();
 
-      expect(localStorage.getItem('auth_token')).toBeNull();
+      expect(tokenStore.get()).toBeNull();
       expect(localStorage.getItem('auth_user')).toBeNull();
     });
   });
 
   describe('isAuthenticated', () => {
-    it('should return true when token and user exist', () => {
-      localStorage.setItem('auth_token', 'token');
+    it('should return true when token (in-memory) and user (localStorage) exist', () => {
+      tokenStore.set('token');
       localStorage.setItem('auth_user', JSON.stringify({ email: 'test@test.com' }));
 
       expect(authService.isAuthenticated()).toBe(true);
     });
 
-    it('should return false when no token', () => {
+    it('should return false when no in-memory token', () => {
       expect(authService.isAuthenticated()).toBe(false);
     });
 
-    it('should return false when no user', () => {
-      localStorage.setItem('auth_token', 'token');
+    it('should return false when token exists but no user in localStorage', () => {
+      tokenStore.set('token');
       expect(authService.isAuthenticated()).toBe(false);
     });
   });
@@ -183,24 +188,172 @@ describe('AuthService', () => {
 
   describe('changePassword', () => {
     it('should call change-password endpoint', async () => {
-      localStorage.setItem('auth_token', 'valid-token');
+      tokenStore.set('valid-token');
       vi.mocked(apiClient.post).mockResolvedValue({ data: {} });
 
       await authService.changePassword({
-        currentPassword: 'OldPass1!',
+        oldPassword: 'OldPass1!',
         newPassword: 'NewPass1!',
       });
 
       expect(apiClient.post).toHaveBeenCalledWith(
         '/api/v1/auth/change-password',
-        expect.objectContaining({ currentPassword: 'OldPass1!' })
+        expect.objectContaining({ oldPassword: 'OldPass1!' })
       );
     });
 
     it('should throw when not authenticated', async () => {
       await expect(
-        authService.changePassword({ currentPassword: 'old', newPassword: 'new' })
+        authService.changePassword({ oldPassword: 'old', newPassword: 'new' })
       ).rejects.toThrow('No authentication token found');
+    });
+  });
+
+  describe('signIn — error paths', () => {
+    it('should propagate network errors from signIn', async () => {
+      vi.mocked(apiClient.post).mockRejectedValue(new Error('Network Error'));
+
+      await expect(
+        authService.signIn({ email: 'user@test.com', password: 'Pass123!' })
+      ).rejects.toThrow('Network Error');
+    });
+
+    it('should pass withCredentials: true to signIn so the refresh cookie is received', async () => {
+      vi.mocked(apiClient.post).mockResolvedValue({
+        data: { token: 't', email: 'u@t.com', firstName: 'A', lastName: 'B', role: 'CLIENT' },
+      });
+
+      await authService.signIn({ email: 'u@t.com', password: 'Pass1!' });
+
+      expect(apiClient.post).toHaveBeenCalledWith(
+        '/api/v1/auth/signin',
+        expect.any(Object),
+        { withCredentials: true }
+      );
+    });
+  });
+
+  describe('signUp — error paths', () => {
+    it('should propagate 409 conflict when email is already registered', async () => {
+      const conflict = Object.assign(new Error('Email already registered'), { response: { status: 409 } });
+      vi.mocked(apiClient.post).mockRejectedValue(conflict);
+
+      await expect(
+        authService.signUp({ email: 'dup@test.com', password: 'Pass123!', firstName: 'A', lastName: 'B', role: 'CLIENT' as any })
+      ).rejects.toMatchObject({ response: { status: 409 } });
+    });
+
+    it('should pass withCredentials: true to signUp so the refresh cookie is received', async () => {
+      vi.mocked(apiClient.post).mockResolvedValue({
+        data: { token: 't', email: 'u@t.com', firstName: 'A', lastName: 'B', role: 'CLIENT' },
+      });
+
+      await authService.signUp({ email: 'u@t.com', password: 'Pass123!', firstName: 'A', lastName: 'B', role: 'CLIENT' as any });
+
+      expect(apiClient.post).toHaveBeenCalledWith(
+        '/api/v1/auth/signup',
+        expect.any(Object),
+        { withCredentials: true }
+      );
+    });
+  });
+
+  describe('logout', () => {
+    it('should clear in-memory token and localStorage even when backend call fails', async () => {
+      tokenStore.set('token');
+      localStorage.setItem('auth_user', JSON.stringify({ email: 'a@b.com' }));
+      vi.mocked(apiClient.post).mockRejectedValue(new Error('401 Unauthorized'));
+
+      await authService.logout();
+
+      expect(tokenStore.get()).toBeNull();
+      expect(localStorage.getItem('auth_user')).toBeNull();
+    });
+
+    it('should call logout endpoint with withCredentials so the HttpOnly refresh cookie is cleared', async () => {
+      tokenStore.set('token');
+      vi.mocked(apiClient.post).mockResolvedValue({ data: {} });
+
+      await authService.logout();
+
+      expect(apiClient.post).toHaveBeenCalledWith(
+        '/api/v1/auth/logout',
+        undefined,
+        { withCredentials: true }
+      );
+    });
+  });
+
+  describe('forgotPassword', () => {
+    it('should call forgot-password endpoint and return message', async () => {
+      vi.mocked(apiClient.post).mockResolvedValue({ data: 'Reset email sent' });
+
+      const result = await authService.forgotPassword('user@test.com');
+
+      expect(apiClient.post).toHaveBeenCalledWith(
+        '/api/v1/auth/forgot-password',
+        { email: 'user@test.com' }
+      );
+      expect(result).toBe('Reset email sent');
+    });
+
+    it('should propagate 404 when email is not found', async () => {
+      const notFound = Object.assign(new Error('Not found'), { response: { status: 404 } });
+      vi.mocked(apiClient.post).mockRejectedValue(notFound);
+
+      await expect(authService.forgotPassword('nobody@test.com'))
+        .rejects.toMatchObject({ response: { status: 404 } });
+    });
+  });
+
+  describe('resetPassword', () => {
+    it('should call reset-password endpoint and return success message', async () => {
+      vi.mocked(apiClient.post).mockResolvedValue({ data: 'Password reset successfully' });
+
+      const result = await authService.resetPassword('reset-token-abc', 'NewPass1!', 'NewPass1!');
+
+      expect(apiClient.post).toHaveBeenCalledWith(
+        '/api/v1/auth/reset-password',
+        { token: 'reset-token-abc', newPassword: 'NewPass1!', confirmPassword: 'NewPass1!' }
+      );
+      expect(result).toBe('Password reset successfully');
+    });
+
+    it('should propagate 400 when reset token is invalid or expired', async () => {
+      const badRequest = Object.assign(new Error('Invalid token'), { response: { status: 400 } });
+      vi.mocked(apiClient.post).mockRejectedValue(badRequest);
+
+      await expect(authService.resetPassword('expired-token', 'NewPass1!', 'NewPass1!'))
+        .rejects.toMatchObject({ response: { status: 400 } });
+    });
+  });
+
+  // ── silentRefresh ──────────────────────────────────────────────────
+  describe('silentRefresh', () => {
+    it('should POST /api/v1/auth/refresh with withCredentials and return new token', async () => {
+      vi.mocked(apiClient.post).mockResolvedValue({ data: { token: 'new-access-token' } });
+
+      const result = await authService.silentRefresh();
+
+      expect(apiClient.post).toHaveBeenCalledWith(
+        '/api/v1/auth/refresh',
+        {},
+        { withCredentials: true }
+      );
+      expect(result.token).toBe('new-access-token');
+    });
+
+    it('should propagate 401 when the refresh cookie is expired or missing', async () => {
+      const unauthorized = Object.assign(new Error('Unauthorized'), { response: { status: 401 } });
+      vi.mocked(apiClient.post).mockRejectedValue(unauthorized);
+
+      await expect(authService.silentRefresh()).rejects.toMatchObject({ response: { status: 401 } });
+    });
+
+    it('should propagate network errors without masking them', async () => {
+      vi.mocked(apiClient.post).mockRejectedValue(new Error('Network Error'));
+
+      await expect(authService.silentRefresh()).rejects.toThrow('Network Error');
     });
   });
 });

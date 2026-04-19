@@ -33,14 +33,9 @@ const FollowButton = ({ photographerId }: { photographerId: string }) => {
       return;
     }
     const userId = String(user.userId);
-    // Check if current user is in the photographer's followers
-    userProfileService.getFollowers(photographerId)
-      .then((followers) => {
-        const isFollowing = followers.some(
-          (f) => String(f.id) === userId || f.email === user.email
-        );
-        setFollowing(isFollowing);
-      })
+    // Check follow status with a single O(1) API call
+    userProfileService.isFollowingUser(photographerId)
+      .then(({ isFollowing }) => setFollowing(isFollowing))
       .catch(() => { /* silently default to not following */ })
       .finally(() => setInitialLoading(false));
   }, [photographerId, user, isAuthenticated]);
@@ -106,6 +101,7 @@ const PhotographerProfile = () => {
   const [reviewsLoading, setReviewsLoading] = useState(true);
   const [portfolioLoading, setPortfolioLoading] = useState(true);
   const [error, setError] = useState(false);
+  const [bookingDate, setBookingDate] = useState<string | null>(null);
 
   useEffect(() => {
     const fetchPhotographer = async () => {
@@ -210,7 +206,7 @@ const PhotographerProfile = () => {
             >
               <div className="overflow-hidden rounded-lg border border-border bg-card">
                 <div className="aspect-square overflow-hidden">
-                  <img src={photographer.profileImageUrl} alt={photographer.name} className="h-full w-full object-cover" />
+                  <img src={photographer.profileImageUrl} alt={photographer.name} className="h-full w-full object-cover" loading="lazy" />
                 </div>
                 <div className="p-6">
                   <h1 className="font-display text-2xl font-bold text-foreground">{photographer.name}</h1>
@@ -254,10 +250,10 @@ const PhotographerProfile = () => {
                     </div>
                   </div>
                   <div className="mt-5 flex flex-col gap-3">
-                    <Link to={`/book/${photographer.id}`}>
-                      <Button className="w-full bg-gradient-warm font-body font-medium text-primary-foreground hover:opacity-90">
-                        <Calendar className="mr-2 h-4 w-4" />
-                        Book Now
+                  <Link to={bookingDate ? `/book/${photographer.id}?date=${bookingDate}` : `/book/${photographer.id}`}>
+                    <Button className="w-full bg-gradient-warm font-body font-medium text-primary-foreground hover:opacity-90">
+                      <Calendar className="mr-2 h-4 w-4" />
+                      {bookingDate ? 'Book This Date' : 'Book Now'}
                       </Button>
                     </Link>
                     <FollowButton photographerId={photographer.id} />
@@ -346,7 +342,7 @@ const PhotographerProfile = () => {
                   <h2 className="font-display text-xl font-semibold text-foreground">Availability</h2>
                 </div>
                 <div className="mt-5">
-                  <AvailabilityCalendar photographerId={photographer.id} />
+                  <AvailabilityCalendar photographerId={photographer.id} onDateSelect={(d) => setBookingDate(d)} />
                 </div>
               </div>
 

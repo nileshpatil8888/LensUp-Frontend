@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useParams, Link, useSearchParams } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { format, startOfMonth, endOfMonth, addMonths, subMonths } from "date-fns";
 import RedirectOverlay from "@/components/RedirectOverlay";
@@ -35,25 +35,39 @@ const STEPS = [
 
 const WEEKDAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
+// Midpoint estimates per budget tier (used only for the price-summary display)
+const BUDGET_ESTIMATES: Record<string, number> = {
+  "under-15k": 10000,
+  "15k-50k":   32500,
+  "50k-1l":    75000,
+  "1l-plus":   125000,
+};
+
 /* ─── BookingRequest Page ────────────────────────────────────────── */
 
 const BookingRequest = () => {
   const { id } = useParams();
   const { toast } = useToast();
   const { user } = useAuth();
+  const [searchParams] = useSearchParams();
+
+  // URL-based pre-fill (date, start, end) set by PhotographerProfile when a slot is clicked
+  const prefillDate  = searchParams.get('date');
+  const prefillStart = searchParams.get('start');
+  const prefillEnd   = searchParams.get('end');
 
   // Page-level state
   const [photographer, setPhotographer] = useState<PhotographerCardResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
-  const [step, setStep] = useState(1);
+  const [step, setStep] = useState(prefillDate ? 2 : 1);
 
   // ─── Step 1: Availability state ────────────────────────────────
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [availability, setAvailability] = useState<Record<string, DayAvailabilityResponse>>({});
   const [availLoading, setAvailLoading] = useState(true);
-  const [selectedDate, setSelectedDate] = useState<string | null>(null);
+  const [selectedDate, setSelectedDate] = useState<string | null>(prefillDate || null);
   const [selectedSlot, setSelectedSlot] = useState<TimeSlotResponse | null>(null);
 
   // ─── Step 2-3: Form state ──────────────────────────────────────
@@ -61,9 +75,9 @@ const BookingRequest = () => {
     clientName: user?.firstName && user?.lastName ? `${user.firstName} ${user.lastName}` : "",
     clientEmail: user?.email || "",
     clientPhone: "",
-    eventDate: "",
-    startTime: "09:00",
-    endTime: "17:00",
+    eventDate: prefillDate  || "",
+    startTime: prefillStart || "09:00",
+    endTime:   prefillEnd   || "17:00",
     eventType: "",
     budget: "",
     location: "",
@@ -224,7 +238,12 @@ const BookingRequest = () => {
     return `${hr % 12 || 12}:${m} ${hr >= 12 ? "PM" : "AM"}`;
   };
 
-  // ─── Render ───────────────────────────────────────────────────
+  // ─── Price summary ────────────────────────────────────────────
+  const baseBudget = formData.budget
+    ? (BUDGET_ESTIMATES[formData.budget] ?? photographer?.startingPrice ?? 0)
+    : (photographer?.startingPrice ?? 0);
+  const platformFee   = Math.round(baseBudget * 0.15);
+  const totalEstimate = baseBudget + platformFee;
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
@@ -245,6 +264,43 @@ const BookingRequest = () => {
               <span className="flex items-center gap-1"><Star className="h-3.5 w-3.5 fill-primary text-primary" />{photographer.rating.toFixed(1)}</span>
               <span className="flex items-center gap-1"><IndianRupee className="h-3.5 w-3.5" />Starting at ₹{photographer.startingPrice.toLocaleString()}</span>
             </div>
+          </motion.div>
+
+          {/* ── Price Summary Bar ─────────────────────────────────────── */}
+          <motion.div
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.15 }}
+            className="mt-5 rounded-xl border border-border bg-card px-5 py-4"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="font-body text-xs text-muted-foreground uppercase tracking-wide">
+                Booking Summary
+              </div>
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-1 font-body text-sm">
+                <span className="text-muted-foreground">
+                  Base:{" "}
+                  <span className="font-medium text-foreground">
+                    ₹{baseBudget.toLocaleString("en-IN")}
+                    {!formData.budget && (
+                      <span className="ml-1 font-normal text-muted-foreground text-xs">(starting)</span>
+                    )}
+                  </span>
+                </span>
+                <span className="text-muted-foreground">
+                  + Platform fee (15%):{" "}
+                  <span className="font-medium text-foreground">₹{platformFee.toLocaleString("en-IN")}</span>
+                </span>
+                <span className="rounded-lg bg-primary/10 px-3 py-0.5 font-semibold text-primary">
+                  Total est. ₹{totalEstimate.toLocaleString("en-IN")}
+                </span>
+              </div>
+            </div>
+            {!formData.budget && (
+              <p className="mt-1.5 font-body text-xs text-muted-foreground">
+                Select a budget in step 2 to refine the estimate.
+              </p>
+            )}
           </motion.div>
 
           {/* Step indicator */}
@@ -575,6 +631,11 @@ const BookingRequest = () => {
                           : `₹${photographer.startingPrice.toLocaleString()} (starting)`
                         }
                       />
+                      <ReviewRow label="Platform fee (15%)" value={`₹${platformFee.toLocaleString('en-IN')}`} />
+                      <div className="flex items-start justify-between gap-4 pt-1 border-t border-border">
+                        <span className="font-body text-xs font-semibold text-foreground">Estimated Total</span>
+                        <span className="font-body text-sm font-bold text-primary">₹{totalEstimate.toLocaleString('en-IN')}</span>
+                      </div>
                       {formData.message && <ReviewRow label="Message" value={formData.message} />}
                     </div>
 

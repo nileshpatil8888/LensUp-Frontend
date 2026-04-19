@@ -76,14 +76,14 @@ const SignUp = forwardRef<HTMLDivElement>((_, ref) => {
 
   return (
     <>
-    <PageMeta title="Sign Up" description="Create your Snapzera account and start booking photographers." />
+    <PageMeta title="Sign Up" description="Create your SnapzEra account and start booking photographers." />
     <div className="flex min-h-screen">
       <div className="hidden lg:flex lg:w-1/2 items-center justify-center bg-gradient-warm relative overflow-hidden">
         <div className="absolute inset-0 bg-primary-foreground/20" />
         <div className="relative z-10 max-w-md px-12 text-center">
           <Camera className="mx-auto h-16 w-16 text-primary-foreground" />
           <h2 className="mt-6 font-display text-4xl font-bold text-primary-foreground">
-            Join Snapzera
+            Join SnapzEra
           </h2>
           <p className="mt-4 font-body text-primary-foreground/80">
             Whether you're hiring or shooting — your journey starts here.
@@ -100,7 +100,7 @@ const SignUp = forwardRef<HTMLDivElement>((_, ref) => {
         >
           <Link to="/Home" className="mb-8 flex items-center gap-2 lg:hidden">
             <Camera className="h-6 w-6 text-primary" />
-            <span className="font-display text-xl font-semibold text-foreground">Snapzera</span>
+            <span className="font-display text-xl font-semibold text-foreground">SnapzEra</span>
           </Link>
 
           <h1 className="font-display text-3xl font-bold text-foreground">Create Account</h1>

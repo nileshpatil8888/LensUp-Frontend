@@ -1,4 +1,5 @@
 import apiClient from '@/lib/api-client';
+import { tokenStore } from '@/lib/token-store';
 import {
   SignUpRequest,
   SignInRequest,
@@ -23,7 +24,8 @@ class AuthService {
   async signUp(data: SignUpRequest): Promise<AuthResponse> {
     const response: AxiosResponse<AuthResponse> = await apiClient.post(
       `${this.AUTH_BASE_PATH}/signup`,
-      data
+      data,
+      { withCredentials: true }
     );
     
     // Store token and user data in localStorage
@@ -40,7 +42,8 @@ class AuthService {
   async signIn(data: SignInRequest): Promise<AuthResponse> {
     const response: AxiosResponse<AuthResponse> = await apiClient.post(
       `${this.AUTH_BASE_PATH}/signin`,
-      data
+      data,
+      { withCredentials: true }
     );
     
     // Store token and user data in localStorage
@@ -123,8 +126,8 @@ class AuthService {
     // Call backend logout endpoint if token exists
     if (token) {
       try {
-        // apiClient automatically adds Bearer token via request interceptor
-        await apiClient.post(`${this.AUTH_BASE_PATH}/logout`);
+        // Send credentials so the refresh-token HttpOnly cookie is cleared server-side
+        await apiClient.post(`${this.AUTH_BASE_PATH}/logout`, undefined, { withCredentials: true });
       } catch (error) {
         console.error('Logout API call failed:', error);
         // Continue with local cleanup even if API call fails
@@ -187,18 +190,18 @@ class AuthService {
   }
 
   /**
-   * Sign out user - clear local storage
+   * Sign out user - clear in-memory token and local storage
    */
   signOut(): void {
-    localStorage.removeItem('auth_token');
+    tokenStore.clear();
     localStorage.removeItem('auth_user');
   }
 
   /**
-   * Store authentication data in localStorage
+   * Store authentication data: token in-memory, user metadata in localStorage
    */
   private storeAuthData(authResponse: AuthResponse): void {
-    localStorage.setItem('auth_token', authResponse.token);
+    tokenStore.set(authResponse.token);
     
     const user: User = {
       userId: authResponse.userId,
@@ -212,10 +215,10 @@ class AuthService {
   }
 
   /**
-   * Get stored JWT token
+   * Get stored JWT token (from in-memory store)
    */
   getToken(): string | null {
-    return localStorage.getItem('auth_token');
+    return tokenStore.get();
   }
 
   /**
@@ -231,6 +234,19 @@ class AuthService {
       console.error('Failed to parse user data:', error);
       return null;
     }
+  }
+
+  /**
+   * Silent refresh — reissue an access token using the HttpOnly refresh cookie.
+   * Called on page load when user metadata exists but the in-memory token is gone.
+   */
+  async silentRefresh(): Promise<{ token: string }> {
+    const response = await apiClient.post<{ token: string }>(
+      `${this.AUTH_BASE_PATH}/refresh`,
+      {},
+      { withCredentials: true }
+    );
+    return response.data;
   }
 
   /**

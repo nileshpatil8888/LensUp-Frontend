@@ -6,7 +6,7 @@ import PageMeta from "@/components/PageMeta";
 
 const PrivacyPolicy = () => (
   <div className="min-h-screen bg-background">
-    <PageMeta title="Privacy Policy" description="Learn how Snapzera collects, uses, and protects your data." />
+    <PageMeta title="Privacy Policy" description="Learn how SnapzEra collects, uses, and protects your data." />
     <Navbar />
 
     <section className="pt-24 pb-16">
@@ -79,7 +79,7 @@ const PrivacyPolicy = () => (
 
           <section>
             <h2 className="font-display text-lg font-semibold text-foreground">8. Children's Privacy</h2>
-            <p>Snapzera is not intended for users under 18 years of age. We do not knowingly collect data from minors.</p>
+            <p>SnapzEra is not intended for users under 18 years of age. We do not knowingly collect data from minors.</p>
           </section>
 
           <section>

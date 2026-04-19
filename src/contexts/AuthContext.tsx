@@ -2,6 +2,7 @@ import { createContext, useContext, ReactNode, useState, useEffect, useCallback 
 import { flushSync } from 'react-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { authService } from '@/services/auth.service';
+import { tokenStore } from '@/lib/token-store';
 import { resetAuthRedirectGuard } from '@/lib/api-client';
 import {
   User,
@@ -45,33 +46,49 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
    * Determine redirect path after successful login.
    * Uses intended page from ProtectedRoute's state.from if available,
    * otherwise falls back to role-based defaults.
+   * Validates the path is a same-origin relative path to prevent open-redirect.
    */
   const getPostLoginRedirect = (role: string): string => {
     // Check if there's a saved intended destination from ProtectedRoute
     const intendedPath = (location.state as any)?.from;
-    if (intendedPath && intendedPath !== '/signin' && intendedPath !== '/signup') {
+    // Only accept well-formed relative paths (start with /, no protocol, no double-slash)
+    const isSafeRelative =
+      typeof intendedPath === 'string' &&
+      intendedPath.startsWith('/') &&
+      !intendedPath.startsWith('//') &&
+      !intendedPath.includes(':') &&
+      intendedPath !== '/signin' &&
+      intendedPath !== '/signup';
+    if (isSafeRelative) {
       return intendedPath;
     }
     const normalizedRole = String(role).toUpperCase();
     return normalizedRole === 'PHOTOGRAPHER' ? '/photographer-dashboard' : '/bookings';
   };
 
-  // Initialize user from localStorage on mount
+  // Initialize auth state via silent refresh — the JWT is in-memory only
   useEffect(() => {
-    const storedUser = authService.getUser();
-    const storedToken = authService.getToken();
-    
-    if (storedUser && storedToken) {
-      setUser(storedUser);
-    }
-    
-    setIsInitializing(false);
+    const initAuth = async () => {
+      const storedUser = authService.getUser();
+      if (storedUser) {
+        try {
+          const refreshed = await authService.silentRefresh();
+          tokenStore.set(refreshed.token);
+          setUser(storedUser);
+        } catch {
+          // Refresh cookie is invalid or expired — clear stale user metadata
+          authService.signOut();
+          setUser(null);
+        }
+      }
+      setIsInitializing(false);
+    };
+    initAuth();
   }, []);
 
   /**
    * Listen for the custom `snapzera:auth-expired` event fired by api-client
-   * when a 401 response is received.  This lets us use React Router's
-   * navigate() instead of a hard window.location redirect.
+   * when a 401 response cannot be recovered via token refresh.
    */
   useEffect(() => {
     const handleAuthExpired = (e: Event) => {
@@ -148,7 +165,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       
       toast({
         title: 'Account created!',
-        description: 'Welcome to Snapzera!',
+        description: 'Welcome to SnapzEra!',
       });
       
       navigate(redirectPath, { replace: true });

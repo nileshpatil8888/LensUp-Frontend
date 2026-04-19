@@ -9,6 +9,7 @@ import { AuthProvider } from "./contexts/AuthContext";
 import ProtectedRoute from "./components/auth/ProtectedRoute";
 import RoleGuard from "./components/auth/RoleGuard";
 import ErrorBoundary from "./components/ErrorBoundary";
+import MobileNav from "./components/MobileNav";
 import { UserRole } from "./types/auth.types";
 
 const isMaintenanceMode = import.meta.env.VITE_MAINTENANCE_MODE === "true";
@@ -135,6 +136,7 @@ const App = () => (
           ) : (
             <AuthProvider>
               <AnimatedRoutes />
+              <MobileNav />
             </AuthProvider>
           )}
         </BrowserRouter>

@@ -12,6 +12,8 @@ interface AvailabilityCalendarProps {
   photographerId: string;
   /** If true, shows edit controls (photographer view). Otherwise read-only (user view). */
   editable?: boolean;
+  /** Called when the user selects a date in read-only mode. Useful for pre-filling booking forms. */
+  onDateSelect?: (date: string) => void;
 }
 
 const TIME_PRESETS = [
@@ -23,7 +25,7 @@ const TIME_PRESETS = [
 
 const WEEKDAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
-export default function AvailabilityCalendar({ photographerId, editable = false }: AvailabilityCalendarProps) {
+export default function AvailabilityCalendar({ photographerId, editable = false, onDateSelect }: AvailabilityCalendarProps) {
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [availability, setAvailability] = useState<Record<string, DayAvailabilityResponse>>({});
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
@@ -211,7 +213,11 @@ export default function AvailabilityCalendar({ photographerId, editable = false 
               return (
                 <button
                   key={key}
-                  onClick={() => setSelectedDate(isSelected ? null : key)}
+                  onClick={() => {
+                    const newDate = isSelected ? null : key;
+                    setSelectedDate(newDate);
+                    if (!editable && newDate) onDateSelect?.(newDate);
+                  }}
                   disabled={past && !editable}
                   className={`
                     aspect-square rounded-lg border text-center font-body text-sm transition-all relative

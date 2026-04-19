@@ -219,7 +219,7 @@ const Messages = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      <PageMeta title="Messages" description="Your conversations on Snapzera." />
+      <PageMeta title="Messages" description="Your conversations on SnapzEra." />
       <Navbar />
 
       <section className="pt-16 h-screen">
