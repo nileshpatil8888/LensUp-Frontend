@@ -4,6 +4,7 @@
 export enum UserRole {
   CLIENT = 'CLIENT',
   PHOTOGRAPHER = 'PHOTOGRAPHER',
+  ADMIN = 'ADMIN',
 }
 
 /**

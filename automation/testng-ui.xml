@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+
+<!--
+    UI Test Suite (Selenium)
+    Run: mvn test -pl ui-tests  (uses this file by default)
+    Parallel: class-level (one browser per test class), 2 threads.
+    Each class gets its own WebDriver via ThreadLocal in DriverFactory.
+-->
+<suite name="LensUp UI Tests" verbose="1" parallel="classes" thread-count="2">
+
+    <parameter name="env" value="${env}"/>
+
+    <listeners>
+        <!-- RetryAnalyzer is applied per @Test; no global listener needed -->
+    </listeners>
+
+    <!-- Smoke: fast happy-path UI checks -->
+    <test name="Auth UI - Smoke">
+        <groups>
+            <run>
+                <include name="smoke"/>
+            </run>
+        </groups>
+        <classes>
+            <class name="com.lensup.automation.ui.tests.AuthUiTests"/>
+        </classes>
+    </test>
+
+    <!-- Regression: full UI test coverage -->
+    <test name="Auth UI - Regression">
+        <groups>
+            <run>
+                <include name="regression"/>
+            </run>
+        </groups>
+        <classes>
+            <class name="com.lensup.automation.ui.tests.AuthUiTests"/>
+        </classes>
+    </test>
+
+    <test name="Booking Flow UI - Regression">
+        <groups>
+            <run>
+                <include name="regression"/>
+            </run>
+        </groups>
+        <classes>
+            <class name="com.lensup.automation.ui.tests.BookingFlowUiTests"/>
+        </classes>
+    </test>
+
+    <!-- Hybrid: API + UI combined flows -->
+    <test name="Hybrid Tests - Regression">
+        <groups>
+            <run>
+                <include name="regression"/>
+            </run>
+        </groups>
+        <classes>
+            <class name="com.lensup.automation.ui.tests.HybridTests"/>
+        </classes>
+    </test>
+
+    <!-- Full E2E: complete user workflow top-to-bottom -->
+    <test name="Full E2E Workflow">
+        <groups>
+            <run>
+                <include name="e2e"/>
+            </run>
+        </groups>
+        <classes>
+            <class name="com.lensup.automation.ui.tests.FullE2EWorkflowTest"/>
+        </classes>
+    </test>
+
+</suite>

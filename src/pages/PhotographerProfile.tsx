@@ -185,7 +185,13 @@ const PhotographerProfile = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      <PageMeta title={photographer?.name || "Photographer"} description={`View ${photographer?.name || "photographer"}'s portfolio and book a session.`} />
+      <PageMeta
+        title={photographer?.name ? `${photographer.name} — Photographer in ${photographer.city}` : "Photographer"}
+        description={photographer ? `Book ${photographer.name}, a ${photographer.categories.length > 0 ? photographer.categories[0].replace(/_/g,' ') : 'professional'} photographer based in ${photographer.city}, ${photographer.state}. ${photographer.bio?.substring(0, 120) ?? ''}` : ''}
+        image={photographer?.profileImageUrl}
+        url={typeof window !== 'undefined' ? window.location.href : undefined}
+        type="profile"
+      />
       <Navbar />
 
       <section className="pt-24 pb-16">
@@ -211,6 +217,11 @@ const PhotographerProfile = () => {
                 </div>
                 <div className="p-6">
                   <h1 className="font-display text-2xl font-bold text-foreground">{photographer.name}</h1>
+                  {photographer.isVerified && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-blue-500/10 px-2 py-0.5 text-xs font-medium text-blue-400 border border-blue-500/20 mt-1">
+                      ✓ Verified Photographer
+                    </span>
+                  )}
                   <p className="mt-1 font-body text-sm text-primary">{photographer.categories.length > 0 ? formatCategory(photographer.categories[0]) : "Photography"}</p>
                   <div className="mt-3 flex items-center gap-1.5 text-muted-foreground">
                     <MapPin className="h-4 w-4" />

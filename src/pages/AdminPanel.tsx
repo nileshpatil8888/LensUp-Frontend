@@ -1,0 +1,311 @@
+import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import { motion } from "framer-motion";
+import { Users, Camera, TrendingUp, IndianRupee, ShieldCheck, Ban, CheckCircle, Loader2, RefreshCw } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import Navbar from "@/components/Navbar";
+import PageMeta from "@/components/PageMeta";
+import Footer from "@/components/Footer";
+import { useAuth } from "@/contexts/AuthContext";
+import { useToast } from "@/hooks/use-toast";
+import { UserRole } from "@/types/auth.types";
+import apiClient from "@/services/api-client";
+
+interface PlatformStats {
+  totalUsers: number;
+  totalPhotographers: number;
+  verifiedPhotographers: number;
+  totalClients: number;
+  totalBookings: number;
+  completedBookings: number;
+  pendingBookings: number;
+  cancelledBookings: number;
+  totalGmv: number;
+  totalCommission: number;
+}
+
+interface UserRecord {
+  id: number;
+  email: string;
+  firstName?: string;
+  lastName?: string;
+  role: string;
+  isActive: boolean;
+  createdAt: string;
+}
+
+interface PhotographerRecord {
+  id: string;
+  name: string;
+  email?: string;
+  city: string;
+  state: string;
+  isVerified: boolean;
+  completenessScore: number;
+  rating: number;
+  totalReviews: number;
+}
+
+const formatCurrency = (val: number) => {
+  if (!val) return "₹0";
+  if (val >= 100000) return `₹${(val / 100000).toFixed(1)}L`;
+  if (val >= 1000) return `₹${(val / 1000).toFixed(0)}K`;
+  return `₹${val}`;
+};
+
+export default function AdminPanel() {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const { toast } = useToast();
+
+  const [stats, setStats] = useState<PlatformStats | null>(null);
+  const [users, setUsers] = useState<UserRecord[]>([]);
+  const [photographers, setPhotographers] = useState<PhotographerRecord[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState<"overview" | "users" | "photographers">("overview");
+
+  // Guard: ADMIN only
+  useEffect(() => {
+    if (user && user.role !== UserRole.ADMIN) {
+      navigate("/", { replace: true });
+    }
+  }, [user, navigate]);
+
+  useEffect(() => {
+    loadData();
+  }, []);
+
+  const loadData = async () => {
+    setLoading(true);
+    try {
+      const [statsRes, photographersRes] = await Promise.all([
+        apiClient.get<PlatformStats>("/api/admin/stats"),
+        apiClient.get<{ content: PhotographerRecord[] }>("/api/photographers?size=50"),
+      ]);
+      setStats(statsRes.data);
+      setPhotographers(photographersRes.data.content || []);
+    } catch (err) {
+      toast({ title: "Error loading admin data", variant: "destructive" });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const loadUsers = async () => {
+    try {
+      const res = await apiClient.get<{ content: UserRecord[] }>("/api/admin/users?size=50");
+      setUsers(res.data.content || []);
+    } catch {
+      toast({ title: "Error loading users", variant: "destructive" });
+    }
+  };
+
+  useEffect(() => {
+    if (activeTab === "users" && users.length === 0) loadUsers();
+  }, [activeTab]);
+
+  const verifyPhotographer = async (id: string) => {
+    try {
+      await apiClient.post(`/api/photographers/${id}/verify`);
+      setPhotographers(prev => prev.map(p => p.id === id ? { ...p, isVerified: true } : p));
+      toast({ title: "Photographer verified ✓" });
+    } catch {
+      toast({ title: "Failed to verify", variant: "destructive" });
+    }
+  };
+
+  const toggleUserActive = async (userId: number, currentState: boolean) => {
+    const action = currentState ? "deactivate" : "activate";
+    try {
+      await apiClient.patch(`/api/admin/users/${userId}/${action}`);
+      setUsers(prev => prev.map(u => u.id === userId ? { ...u, isActive: !currentState } : u));
+      toast({ title: `User ${action}d` });
+    } catch {
+      toast({ title: `Failed to ${action} user`, variant: "destructive" });
+    }
+  };
+
+  if (!user || user.role !== UserRole.ADMIN) return null;
+
+  return (
+    <>
+      <PageMeta title="Admin Panel" />
+      <Navbar />
+      <main className="min-h-screen bg-background pt-20 pb-16">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          {/* Header */}
+          <div className="flex items-center justify-between mb-8">
+            <div>
+              <h1 className="font-display text-2xl font-bold text-foreground">Admin Panel</h1>
+              <p className="font-body text-sm text-muted-foreground mt-1">Platform overview and moderation</p>
+            </div>
+            <Button variant="outline" size="sm" onClick={loadData} disabled={loading}>
+              <RefreshCw className={`h-4 w-4 mr-2 ${loading ? "animate-spin" : ""}`} />
+              Refresh
+            </Button>
+          </div>
+
+          {/* Tabs */}
+          <div className="flex gap-1 mb-6 border-b border-border">
+            {(["overview", "users", "photographers"] as const).map(tab => (
+              <button
+                key={tab}
+                onClick={() => setActiveTab(tab)}
+                className={`px-4 py-2 text-sm font-medium capitalize transition-colors ${
+                  activeTab === tab
+                    ? "text-primary border-b-2 border-primary"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {tab}
+              </button>
+            ))}
+          </div>
+
+          {loading ? (
+            <div className="flex items-center justify-center py-24">
+              <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            </div>
+          ) : (
+            <>
+              {/* ═══ OVERVIEW ═══ */}
+              {activeTab === "overview" && stats && (
+                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
+                  <div className="grid gap-4 grid-cols-2 sm:grid-cols-3 lg:grid-cols-5">
+                    {[
+                      { icon: IndianRupee, label: "Total GMV", value: formatCurrency(stats.totalGmv), accent: "text-emerald-400", bg: "bg-emerald-500/10" },
+                      { icon: TrendingUp,  label: "Commission",  value: formatCurrency(stats.totalCommission), accent: "text-primary", bg: "bg-primary/10" },
+                      { icon: Users,       label: "Total Users", value: stats.totalUsers.toString(), accent: "text-blue-400", bg: "bg-blue-500/10" },
+                      { icon: Camera,      label: "Photographers", value: stats.totalPhotographers.toString(), accent: "text-purple-400", bg: "bg-purple-500/10" },
+                      { icon: ShieldCheck, label: "Verified",    value: stats.verifiedPhotographers.toString(), accent: "text-green-400", bg: "bg-green-500/10" },
+                    ].map(s => (
+                      <div key={s.label} className="rounded-xl border border-border bg-card p-4">
+                        <div className={`inline-flex items-center justify-center rounded-lg p-2 ${s.bg}`}>
+                          <s.icon className={`h-4 w-4 ${s.accent}`} />
+                        </div>
+                        <p className="mt-3 font-display text-2xl font-bold text-foreground">{s.value}</p>
+                        <p className="mt-1 font-body text-xs text-muted-foreground">{s.label}</p>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="grid gap-4 sm:grid-cols-3">
+                    {[
+                      { label: "Completed Bookings", value: stats.completedBookings, color: "text-green-400" },
+                      { label: "Pending Bookings",   value: stats.pendingBookings,   color: "text-yellow-400" },
+                      { label: "Cancelled Bookings", value: stats.cancelledBookings, color: "text-red-400" },
+                    ].map(b => (
+                      <div key={b.label} className="rounded-xl border border-border bg-card p-4 text-center">
+                        <p className={`font-display text-3xl font-bold ${b.color}`}>{b.value}</p>
+                        <p className="font-body text-sm text-muted-foreground mt-1">{b.label}</p>
+                      </div>
+                    ))}
+                  </div>
+                </motion.div>
+              )}
+
+              {/* ═══ PHOTOGRAPHERS ═══ */}
+              {activeTab === "photographers" && (
+                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+                  <div className="overflow-x-auto rounded-xl border border-border">
+                    <table className="w-full text-sm">
+                      <thead className="bg-muted/50 text-muted-foreground text-xs uppercase">
+                        <tr>
+                          <th className="px-4 py-3 text-left">Name</th>
+                          <th className="px-4 py-3 text-left">City</th>
+                          <th className="px-4 py-3 text-left">Score</th>
+                          <th className="px-4 py-3 text-left">Rating</th>
+                          <th className="px-4 py-3 text-left">Status</th>
+                          <th className="px-4 py-3 text-left">Action</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-border">
+                        {photographers.map(p => (
+                          <tr key={p.id} className="bg-card hover:bg-muted/30 transition-colors">
+                            <td className="px-4 py-3 font-medium text-foreground">{p.name}</td>
+                            <td className="px-4 py-3 text-muted-foreground">{p.city}, {p.state}</td>
+                            <td className="px-4 py-3">
+                              <div className="flex items-center gap-2">
+                                <div className="w-20 bg-muted rounded-full h-1.5">
+                                  <div className="h-1.5 rounded-full bg-primary" style={{ width: `${p.completenessScore ?? 0}%` }} />
+                                </div>
+                                <span className="text-xs text-muted-foreground">{p.completenessScore ?? 0}%</span>
+                              </div>
+                            </td>
+                            <td className="px-4 py-3 text-muted-foreground">{p.rating?.toFixed(1) ?? "—"} ({p.totalReviews ?? 0})</td>
+                            <td className="px-4 py-3">
+                              {p.isVerified ? (
+                                <span className="inline-flex items-center gap-1 text-xs text-blue-400 bg-blue-500/10 border border-blue-500/20 rounded-full px-2 py-0.5">
+                                  <ShieldCheck className="h-3 w-3" /> Verified
+                                </span>
+                              ) : (
+                                <span className="text-xs text-muted-foreground">Unverified</span>
+                              )}
+                            </td>
+                            <td className="px-4 py-3">
+                              {!p.isVerified && (
+                                <Button size="sm" variant="outline" onClick={() => verifyPhotographer(p.id)} className="h-7 text-xs">
+                                  <ShieldCheck className="h-3 w-3 mr-1" /> Verify
+                                </Button>
+                              )}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </motion.div>
+              )}
+
+              {/* ═══ USERS ═══ */}
+              {activeTab === "users" && (
+                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+                  <div className="overflow-x-auto rounded-xl border border-border">
+                    <table className="w-full text-sm">
+                      <thead className="bg-muted/50 text-muted-foreground text-xs uppercase">
+                        <tr>
+                          <th className="px-4 py-3 text-left">Email</th>
+                          <th className="px-4 py-3 text-left">Role</th>
+                          <th className="px-4 py-3 text-left">Status</th>
+                          <th className="px-4 py-3 text-left">Action</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-border">
+                        {users.map(u => (
+                          <tr key={u.id} className="bg-card hover:bg-muted/30 transition-colors">
+                            <td className="px-4 py-3 text-foreground">{u.email}</td>
+                            <td className="px-4 py-3 text-muted-foreground capitalize">{u.role?.toLowerCase()}</td>
+                            <td className="px-4 py-3">
+                              {u.isActive ? (
+                                <span className="text-xs text-green-400 bg-green-500/10 border border-green-500/20 rounded-full px-2 py-0.5">Active</span>
+                              ) : (
+                                <span className="text-xs text-red-400 bg-red-500/10 border border-red-500/20 rounded-full px-2 py-0.5">Inactive</span>
+                              )}
+                            </td>
+                            <td className="px-4 py-3">
+                              <Button
+                                size="sm" variant="outline"
+                                onClick={() => toggleUserActive(u.id, u.isActive)}
+                                className="h-7 text-xs"
+                              >
+                                {u.isActive ? <><Ban className="h-3 w-3 mr-1" /> Deactivate</> : <><CheckCircle className="h-3 w-3 mr-1" /> Activate</>}
+                              </Button>
+                            </td>
+                          </tr>
+                        ))}
+                        {users.length === 0 && (
+                          <tr><td colSpan={4} className="px-4 py-8 text-center text-muted-foreground">No users found</td></tr>
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                </motion.div>
+              )}
+            </>
+          )}
+        </div>
+      </main>
+      <Footer />
+    </>
+  );
+}

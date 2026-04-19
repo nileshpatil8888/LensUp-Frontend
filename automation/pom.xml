@@ -1,0 +1,224 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0
+             http://maven.apache.org/xsd/maven-4.0.0.xsd">
+
+    <modelVersion>4.0.0</modelVersion>
+    <groupId>com.lensup.automation</groupId>
+    <artifactId>lensup-automation</artifactId>
+    <version>1.0.0</version>
+    <packaging>pom</packaging>
+    <name>LensUp Enterprise Automation Framework</name>
+    <description>
+        Multi-module automation framework for the LensUp platform.
+        Covers Selenium UI, REST Assured API, hybrid (API+UI), AI self-healing
+        locators, TestNG parallel execution, and ExtentReports.
+    </description>
+
+    <modules>
+        <module>common</module>
+        <module>api-tests</module>
+        <module>ui-tests</module>
+    </modules>
+
+    <properties>
+        <java.version>17</java.version>
+        <maven.compiler.source>${java.version}</maven.compiler.source>
+        <maven.compiler.target>${java.version}</maven.compiler.target>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+
+        <!-- Core Test Stack -->
+        <testng.version>7.9.0</testng.version>
+        <selenium.version>4.20.0</selenium.version>
+        <webdrivermanager.version>5.9.1</webdrivermanager.version>
+        <restassured.version>5.4.0</restassured.version>
+
+        <!-- Reporting -->
+        <extentreports.version>5.1.2</extentreports.version>
+
+        <!-- Logging -->
+        <log4j2.version>2.23.1</log4j2.version>
+
+        <!-- Utilities -->
+        <jackson.version>2.17.0</jackson.version>
+        <assertj.version>3.25.3</assertj.version>
+        <javafaker.version>1.0.2</javafaker.version>
+
+        <!-- Plugin Versions -->
+        <maven-surefire.version>3.2.5</maven-surefire.version>
+        <maven-compiler.version>3.13.0</maven-compiler.version>
+    </properties>
+
+    <dependencyManagement>
+        <dependencies>
+            <!-- Common shared module -->
+            <dependency>
+                <groupId>com.lensup.automation</groupId>
+                <artifactId>common</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+
+            <!-- API tests module (AuthApiClient reused by ui-tests) -->
+            <dependency>
+                <groupId>com.lensup.automation</groupId>
+                <artifactId>api-tests</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+
+            <!-- Selenium WebDriver -->
+            <dependency>
+                <groupId>org.seleniumhq.selenium</groupId>
+                <artifactId>selenium-java</artifactId>
+                <version>${selenium.version}</version>
+            </dependency>
+
+            <!-- WebDriverManager (auto-manages browser drivers) -->
+            <dependency>
+                <groupId>io.github.bonigarcia</groupId>
+                <artifactId>webdrivermanager</artifactId>
+                <version>${webdrivermanager.version}</version>
+            </dependency>
+
+            <!-- REST Assured -->
+            <dependency>
+                <groupId>io.rest-assured</groupId>
+                <artifactId>rest-assured</artifactId>
+                <version>${restassured.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.rest-assured</groupId>
+                <artifactId>json-schema-validator</artifactId>
+                <version>${restassured.version}</version>
+            </dependency>
+
+            <!-- TestNG -->
+            <dependency>
+                <groupId>org.testng</groupId>
+                <artifactId>testng</artifactId>
+                <version>${testng.version}</version>
+            </dependency>
+
+            <!-- ExtentReports -->
+            <dependency>
+                <groupId>com.aventstack</groupId>
+                <artifactId>extentreports</artifactId>
+                <version>${extentreports.version}</version>
+            </dependency>
+
+            <!-- Log4j2 -->
+            <dependency>
+                <groupId>org.apache.logging.log4j</groupId>
+                <artifactId>log4j-core</artifactId>
+                <version>${log4j2.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.apache.logging.log4j</groupId>
+                <artifactId>log4j-api</artifactId>
+                <version>${log4j2.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.apache.logging.log4j</groupId>
+                <artifactId>log4j-slf4j2-impl</artifactId>
+                <version>${log4j2.version}</version>
+            </dependency>
+
+            <!-- Jackson -->
+            <dependency>
+                <groupId>com.fasterxml.jackson.core</groupId>
+                <artifactId>jackson-databind</artifactId>
+                <version>${jackson.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.fasterxml.jackson.datatype</groupId>
+                <artifactId>jackson-datatype-jsr310</artifactId>
+                <version>${jackson.version}</version>
+            </dependency>
+
+            <!-- AssertJ -->
+            <dependency>
+                <groupId>org.assertj</groupId>
+                <artifactId>assertj-core</artifactId>
+                <version>${assertj.version}</version>
+            </dependency>
+
+            <!-- JavaFaker (test data generation) -->
+            <dependency>
+                <groupId>com.github.javafaker</groupId>
+                <artifactId>javafaker</artifactId>
+                <version>${javafaker.version}</version>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
+    <build>
+        <pluginManagement>
+            <plugins>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-compiler-plugin</artifactId>
+                    <version>${maven-compiler.version}</version>
+                    <configuration>
+                        <source>${java.version}</source>
+                        <target>${java.version}</target>
+                        <encoding>UTF-8</encoding>
+                    </configuration>
+                </plugin>
+
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-surefire-plugin</artifactId>
+                    <version>${maven-surefire.version}</version>
+                    <configuration>
+                        <forkCount>1</forkCount>
+                        <reuseForks>true</reuseForks>
+                        <systemPropertyVariables>
+                            <!-- Pass -Denv=dev|staging|ci at runtime -->
+                            <env>${env}</env>
+                            <!-- Pass -Dgrid.enabled=true to use Remote Grid -->
+                            <grid.enabled>${grid.enabled}</grid.enabled>
+                            <grid.url>${grid.url}</grid.url>
+                        </systemPropertyVariables>
+                        <argLine>-Dfile.encoding=UTF-8</argLine>
+                    </configuration>
+                </plugin>
+            </plugins>
+        </pluginManagement>
+    </build>
+
+    <profiles>
+        <!-- Smoke: fast critical paths only -->
+        <profile>
+            <id>smoke</id>
+            <properties>
+                <testng.groups>smoke</testng.groups>
+            </properties>
+        </profile>
+
+        <!-- Full regression -->
+        <profile>
+            <id>regression</id>
+            <properties>
+                <testng.groups>smoke,regression</testng.groups>
+            </properties>
+        </profile>
+
+        <!-- Security-only scan -->
+        <profile>
+            <id>security</id>
+            <properties>
+                <testng.groups>security</testng.groups>
+            </properties>
+        </profile>
+
+        <!-- Grid execution (CI) -->
+        <profile>
+            <id>grid</id>
+            <properties>
+                <grid.enabled>true</grid.enabled>
+                <grid.url>http://selenium-hub:4444/wd/hub</grid.url>
+                <env>ci</env>
+            </properties>
+        </profile>
+    </profiles>
+</project>

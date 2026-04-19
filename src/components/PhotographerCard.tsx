@@ -14,6 +14,7 @@ interface PhotographerCardProps {
   startingPrice: number;
   maxPrice: number;
   categories: Category[];
+  isVerified?: boolean;
 }
 
 const cardReveal = {
@@ -49,6 +50,7 @@ const PhotographerCard = ({
   startingPrice,
   maxPrice,
   categories,
+  isVerified,
 }: PhotographerCardProps) => {
   const location = `${city}, ${state}`;
   const specialty = categories.length > 0 ? formatCategory(categories[0]) : "Photography";
@@ -76,6 +78,11 @@ const PhotographerCard = ({
         </div>
         <div className="p-4 transition-transform duration-500 ease-cinematic group-hover:translate-y-[-2px]">
           <h3 className="font-display text-lg font-semibold text-foreground">{name}</h3>
+          {isVerified && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-blue-500/10 px-1.5 py-0.5 text-[10px] font-medium text-blue-400 border border-blue-500/20 mt-0.5">
+              ✓ Verified
+            </span>
+          )}
           <p className="mt-0.5 font-body text-sm text-primary">{specialty}</p>
           <div className="mt-2 flex items-center gap-1 text-muted-foreground">
             <MapPin className="h-3.5 w-3.5" />

@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+
+<!--
+    Full Regression Suite — runs ALL tests (API + UI + Hybrid) in one mvn invocation.
+    Run: mvn test -Pregression  OR  mvn test -pl api-tests,ui-tests
+    Parallel: class-level, 4 threads.
+-->
+<suite name="LensUp Full Regression" verbose="1" parallel="classes" thread-count="4">
+
+    <parameter name="env" value="${env}"/>
+
+    <!-- ======= API Tests ======= -->
+    <test name="Auth API">
+        <classes>
+            <class name="com.lensup.automation.api.tests.AuthApiTests"/>
+        </classes>
+    </test>
+
+    <test name="Booking API">
+        <classes>
+            <class name="com.lensup.automation.api.tests.BookingApiTests"/>
+        </classes>
+    </test>
+
+    <test name="Payment API">
+        <classes>
+            <class name="com.lensup.automation.api.tests.PaymentApiTests"/>
+        </classes>
+    </test>
+
+    <test name="Security API">
+        <classes>
+            <class name="com.lensup.automation.api.tests.SecurityApiTests"/>
+        </classes>
+    </test>
+
+    <!-- ======= UI Tests ======= -->
+    <test name="Auth UI">
+        <classes>
+            <class name="com.lensup.automation.ui.tests.AuthUiTests"/>
+        </classes>
+    </test>
+
+    <test name="Booking Flow UI">
+        <classes>
+            <class name="com.lensup.automation.ui.tests.BookingFlowUiTests"/>
+        </classes>
+    </test>
+
+    <!-- ======= Hybrid Tests ======= -->
+    <test name="Hybrid Tests">
+        <classes>
+            <class name="com.lensup.automation.ui.tests.HybridTests"/>
+        </classes>
+    </test>
+
+</suite>

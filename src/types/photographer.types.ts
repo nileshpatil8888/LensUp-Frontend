@@ -28,6 +28,10 @@ export interface PhotographerCardResponse {
   startingPrice: number;
   maxPrice: number;
   categories: Category[];
+  email?: string;
+  isVerified?: boolean;
+  completenessScore?: number;
+  isVisible?: boolean;
 }
 
 export interface StatsResponse {

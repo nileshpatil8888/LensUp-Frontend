@@ -1,0 +1,243 @@
+name: LensUp Automation CI
+
+on:
+  push:
+    branches: [main, develop]
+    paths:
+      - 'automation/**'
+      - 'src/**'
+      - 'LensUp-Backend/src/**'
+      - '.github/workflows/automation-ci.yml'
+  pull_request:
+    branches: [main, develop]
+  workflow_dispatch:
+    inputs:
+      suite:
+        description: 'Test suite to run'
+        required: false
+        default: 'regression'
+        type: choice
+        options:
+          - smoke
+          - regression
+          - security
+
+env:
+  JAVA_VERSION: '17'
+  MAVEN_OPTS: '-Xmx1024m'
+
+jobs:
+  # ============================================================
+  # Job 1: API Tests (no browser — runs only the api-tests module)
+  # ============================================================
+  api-tests:
+    name: API Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: lensup_db
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java ${{ env.JAVA_VERSION }}
+        uses: actions/setup-java@v4
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
+          distribution: temurin
+          cache: maven
+
+      - name: Start LensUp Backend (Spring Boot)
+        working-directory: LensUp-Backend
+        run: |
+          chmod +x gradlew
+          ./gradlew bootJar --no-daemon -q
+          java -jar build/libs/*.jar \
+            --spring.datasource.url=jdbc:postgresql://localhost:5432/lensup_db \
+            --spring.datasource.username=postgres \
+            --spring.datasource.password=postgres \
+            --server.port=8089 &
+          echo "Waiting for backend to start..."
+          timeout 90 bash -c 'until curl -sf http://localhost:8089/actuator/health; do sleep 3; done'
+          echo "Backend ready"
+
+      - name: Seed test users
+        run: |
+          PGPASSWORD=postgres psql -h localhost -U postgres -d lensup_db \
+            -c "INSERT INTO users (first_name, last_name, email, password, role) VALUES
+                ('Test', 'Client', '${{ secrets.CI_CLIENT_EMAIL }}', '${{ secrets.CI_CLIENT_PASSWORD_HASH }}', 'CLIENT'),
+                ('Test', 'Photographer', '${{ secrets.CI_PHOTOGRAPHER_EMAIL }}', '${{ secrets.CI_PHOTOGRAPHER_PASSWORD_HASH }}', 'PHOTOGRAPHER')
+                ON CONFLICT (email) DO NOTHING;" || true
+
+      - name: Build common module
+        working-directory: automation
+        run: mvn install -pl common -am -DskipTests -q
+
+      - name: Run API Tests
+        working-directory: automation
+        env:
+          CI_CLIENT_EMAIL: ${{ secrets.CI_CLIENT_EMAIL }}
+          CI_CLIENT_PASSWORD: ${{ secrets.CI_CLIENT_PASSWORD }}
+          CI_PHOTOGRAPHER_EMAIL: ${{ secrets.CI_PHOTOGRAPHER_EMAIL }}
+          CI_PHOTOGRAPHER_PASSWORD: ${{ secrets.CI_PHOTOGRAPHER_PASSWORD }}
+          CI_PHOTOGRAPHER_ID: ${{ secrets.CI_PHOTOGRAPHER_ID }}
+        run: |
+          # Substitute env vars into ci properties (config-ci.properties uses ${} placeholders)
+          sed -i "s|\${CI_CLIENT_EMAIL}|$CI_CLIENT_EMAIL|g" config/config-ci.properties
+          sed -i "s|\${CI_CLIENT_PASSWORD}|$CI_CLIENT_PASSWORD|g" config/config-ci.properties
+          sed -i "s|\${CI_PHOTOGRAPHER_EMAIL}|$CI_PHOTOGRAPHER_EMAIL|g" config/config-ci.properties
+          sed -i "s|\${CI_PHOTOGRAPHER_PASSWORD}|$CI_PHOTOGRAPHER_PASSWORD|g" config/config-ci.properties
+          sed -i "s|\${CI_PHOTOGRAPHER_ID}|$CI_PHOTOGRAPHER_ID|g" config/config-ci.properties
+          # Override base URL for CI (no Grid for API tests)
+          sed -i "s|grid.enabled=true|grid.enabled=false|g" config/config-ci.properties
+          sed -i "s|base.url=http://frontend:5173|base.url=http://localhost:5173|g" config/config-ci.properties
+          sed -i "s|api.base.url=http://snapzera-server:8089|api.base.url=http://localhost:8089|g" config/config-ci.properties
+          mvn test -pl api-tests -Denv=ci -Dgroups=${{ github.event.inputs.suite || 'regression' }} -q
+
+      - name: Upload API test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: api-test-results
+          path: |
+            automation/api-tests/target/surefire-reports/
+            automation/target/logs/
+
+  # ============================================================
+  # Job 2: UI Tests (Selenium + Chrome via Selenium Grid)
+  # ============================================================
+  ui-tests:
+    name: UI Tests (Selenium Grid)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    needs: api-tests   # Run UI tests only after API tests pass
+
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: lensup_db
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java ${{ env.JAVA_VERSION }}
+        uses: actions/setup-java@v4
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
+          distribution: temurin
+          cache: maven
+
+      - name: Set up Node.js (for Vite frontend)
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: package.json
+
+      - name: Start Selenium Grid
+        run: |
+          docker compose -f automation/docker/docker-compose-grid.yml up -d
+          echo "Waiting for Selenium Hub..."
+          timeout 60 bash -c 'until curl -sf http://localhost:4444/wd/hub/status; do sleep 3; done'
+          echo "Selenium Grid ready"
+
+      - name: Start LensUp Backend
+        working-directory: LensUp-Backend
+        run: |
+          chmod +x gradlew
+          ./gradlew bootJar --no-daemon -q
+          java -jar build/libs/*.jar \
+            --spring.datasource.url=jdbc:postgresql://localhost:5432/lensup_db \
+            --spring.datasource.username=postgres \
+            --spring.datasource.password=postgres \
+            --server.port=8089 &
+          timeout 90 bash -c 'until curl -sf http://localhost:8089/actuator/health; do sleep 3; done'
+
+      - name: Start LensUp Frontend (Vite)
+        run: |
+          npm ci --prefer-offline
+          npx vite --host 0.0.0.0 --port 5173 &
+          timeout 60 bash -c 'until curl -sf http://localhost:5173; do sleep 3; done'
+          echo "Frontend ready"
+
+      - name: Seed test users
+        run: |
+          PGPASSWORD=postgres psql -h localhost -U postgres -d lensup_db \
+            -c "INSERT INTO users (first_name, last_name, email, password, role) VALUES
+                ('Test', 'Client', '${{ secrets.CI_CLIENT_EMAIL }}', '${{ secrets.CI_CLIENT_PASSWORD_HASH }}', 'CLIENT'),
+                ('Test', 'Photographer', '${{ secrets.CI_PHOTOGRAPHER_EMAIL }}', '${{ secrets.CI_PHOTOGRAPHER_PASSWORD_HASH }}', 'PHOTOGRAPHER')
+                ON CONFLICT (email) DO NOTHING;" || true
+
+      - name: Build automation modules
+        working-directory: automation
+        run: mvn install -pl common,api-tests -am -DskipTests -q
+
+      - name: Configure CI properties
+        working-directory: automation
+        env:
+          CI_CLIENT_EMAIL: ${{ secrets.CI_CLIENT_EMAIL }}
+          CI_CLIENT_PASSWORD: ${{ secrets.CI_CLIENT_PASSWORD }}
+          CI_PHOTOGRAPHER_EMAIL: ${{ secrets.CI_PHOTOGRAPHER_EMAIL }}
+          CI_PHOTOGRAPHER_PASSWORD: ${{ secrets.CI_PHOTOGRAPHER_PASSWORD }}
+          CI_PHOTOGRAPHER_ID: ${{ secrets.CI_PHOTOGRAPHER_ID }}
+        run: |
+          sed -i "s|\${CI_CLIENT_EMAIL}|$CI_CLIENT_EMAIL|g" config/config-ci.properties
+          sed -i "s|\${CI_CLIENT_PASSWORD}|$CI_CLIENT_PASSWORD|g" config/config-ci.properties
+          sed -i "s|\${CI_PHOTOGRAPHER_EMAIL}|$CI_PHOTOGRAPHER_EMAIL|g" config/config-ci.properties
+          sed -i "s|\${CI_PHOTOGRAPHER_PASSWORD}|$CI_PHOTOGRAPHER_PASSWORD|g" config/config-ci.properties
+          sed -i "s|\${CI_PHOTOGRAPHER_ID}|$CI_PHOTOGRAPHER_ID|g" config/config-ci.properties
+          # Point frontend/backend to localhost since we're not in Docker network
+          sed -i "s|base.url=http://frontend:5173|base.url=http://localhost:5173|g" config/config-ci.properties
+          sed -i "s|api.base.url=http://snapzera-server:8089|api.base.url=http://localhost:8089|g" config/config-ci.properties
+          # Keep Grid enabled (Hub running in Docker, accessible from host)
+          sed -i "s|grid.url=http://selenium-hub:4444|grid.url=http://localhost:4444|g" config/config-ci.properties
+
+      - name: Run UI Tests
+        working-directory: automation
+        run: |
+          mvn test -pl ui-tests -Denv=ci \
+            -Dgrid.enabled=true \
+            -Dgrid.url=http://localhost:4444/wd/hub \
+            -Dheadless=true \
+            -Dgroups=${{ github.event.inputs.suite || 'smoke' }} \
+            -q
+
+      - name: Upload UI test artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-test-results
+          path: |
+            automation/ui-tests/target/extent-reports/
+            automation/ui-tests/target/screenshots/
+            automation/ui-tests/target/surefire-reports/
+            automation/target/logs/
+
+      - name: Stop Selenium Grid
+        if: always()
+        run: docker compose -f automation/docker/docker-compose-grid.yml down -v

@@ -379,6 +379,48 @@ const PhotographerDashboard = () => {
                           </div>
                         )}
 
+                        {/* ── Profile Completeness Widget ── */}
+                        {profile && (
+                          <div className="rounded-xl border border-border bg-card p-5">
+                            <div className="flex items-center justify-between mb-3">
+                              <h3 className="font-display text-sm font-semibold text-foreground">Profile Strength</h3>
+                              <span className={`font-display text-sm font-bold ${
+                                (profile as any).completenessScore >= 80 ? 'text-green-400' :
+                                (profile as any).completenessScore >= 60 ? 'text-yellow-400' : 'text-red-400'
+                              }`}>{(profile as any).completenessScore ?? 0}%</span>
+                            </div>
+                            <div className="w-full bg-muted rounded-full h-2 mb-3">
+                              <div
+                                className={`h-2 rounded-full transition-all duration-500 ${
+                                  (profile as any).completenessScore >= 80 ? 'bg-green-500' :
+                                  (profile as any).completenessScore >= 60 ? 'bg-yellow-500' : 'bg-red-500'
+                                }`}
+                                style={{ width: `${Math.min((profile as any).completenessScore ?? 0, 100)}%` }}
+                              />
+                            </div>
+                            {(profile as any).completenessScore < 60 && (
+                              <p className="font-body text-xs text-yellow-400">
+                                ⚠️ Your profile needs at least 60% to appear in search results. Add a bio, profile photo, starting price and portfolio to get discovered.
+                              </p>
+                            )}
+                            {(profile as any).completenessScore >= 60 && (profile as any).completenessScore < 80 && (
+                              <p className="font-body text-xs text-muted-foreground">
+                                You're visible in search! Add more details to stand out.
+                              </p>
+                            )}
+                            {(profile as any).completenessScore >= 80 && (
+                              <p className="font-body text-xs text-green-400">
+                                ✓ Strong profile! You're fully visible and discoverable in search.
+                              </p>
+                            )}
+                            {(profile as any).isVerified && (
+                              <div className="mt-2 inline-flex items-center gap-1 rounded-full bg-blue-500/10 px-2 py-0.5 text-xs font-medium text-blue-400 border border-blue-500/20">
+                                ✓ Verified Photographer
+                              </div>
+                            )}
+                          </div>
+                        )}
+
                         {/* Analytics Charts */}
                         {(bookings.length > 0 || reviews.length > 0 || bookingStats) && (
                           <>

@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+
+<!--
+    API Test Suite
+    Run: mvn test -pl api-tests  (uses this file by default)
+    Parallel: method-level, 6 threads (safe for independent REST Assured calls)
+-->
+<suite name="LensUp API Tests" verbose="1" parallel="methods" thread-count="6">
+
+    <parameter name="env" value="${env}"/>
+
+    <!-- Smoke: subset of fast happy-path checks -->
+    <test name="Auth API - Smoke" groups="smoke">
+        <classes>
+            <class name="com.lensup.automation.api.tests.AuthApiTests"/>
+        </classes>
+    </test>
+
+    <test name="Booking API - Smoke" groups="smoke">
+        <classes>
+            <class name="com.lensup.automation.api.tests.BookingApiTests"/>
+        </classes>
+    </test>
+
+    <!-- Regression: full coverage -->
+    <test name="Auth API - Regression" groups="regression">
+        <classes>
+            <class name="com.lensup.automation.api.tests.AuthApiTests"/>
+        </classes>
+    </test>
+
+    <test name="Booking API - Regression" groups="regression">
+        <classes>
+            <class name="com.lensup.automation.api.tests.BookingApiTests"/>
+        </classes>
+    </test>
+
+    <test name="Payment API - Regression" groups="regression">
+        <classes>
+            <class name="com.lensup.automation.api.tests.PaymentApiTests"/>
+        </classes>
+    </test>
+
+    <!-- Security: OWASP-aligned API security checks -->
+    <test name="API Security Tests" groups="security">
+        <classes>
+            <class name="com.lensup.automation.api.tests.AuthApiTests"/>
+            <class name="com.lensup.automation.api.tests.SecurityApiTests"/>
+            <class name="com.lensup.automation.api.tests.BookingApiTests"/>
+            <class name="com.lensup.automation.api.tests.PaymentApiTests"/>
+        </classes>
+    </test>
+
+</suite>

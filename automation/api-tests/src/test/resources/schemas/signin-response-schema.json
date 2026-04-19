@@ -1,0 +1,32 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "title": "LensUp Sign-In Response Schema",
+  "required": ["token", "userId", "email", "role"],
+  "properties": {
+    "token": {
+      "type": "string",
+      "minLength": 10,
+      "description": "JWT access token"
+    },
+    "userId": {
+      "description": "Unique user identifier",
+      "oneOf": [{"type": "string"}, {"type": "integer"}]
+    },
+    "email": {
+      "type": "string",
+      "format": "email"
+    },
+    "firstName": {
+      "type": "string"
+    },
+    "lastName": {
+      "type": "string"
+    },
+    "role": {
+      "type": "string",
+      "enum": ["CLIENT", "PHOTOGRAPHER", "ADMIN"]
+    }
+  },
+  "additionalProperties": true
+}
