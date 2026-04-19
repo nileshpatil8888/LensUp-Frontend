@@ -62,6 +62,7 @@ const BookingRequest = () => {
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [step, setStep] = useState(prefillDate ? 2 : 1);
+  const [hasAvailability, setHasAvailability] = useState(false);
 
   // ─── Step 1: Availability state ────────────────────────────────
   const [currentMonth, setCurrentMonth] = useState(new Date());
@@ -100,7 +101,7 @@ const BookingRequest = () => {
   }, [id, toast]);
 
   // ─── Fetch availability for current month ──────────────────────
-  const fetchAvailability = useCallback(async (month: Date) => {
+    const fetchAvailability = useCallback(async (month: Date) => {
     if (!id) return;
     try {
       setAvailLoading(true);
@@ -110,6 +111,9 @@ const BookingRequest = () => {
       const map: Record<string, DayAvailabilityResponse> = {};
       data.forEach((d) => { map[d.date] = d; });
       setAvailability(map);
+      // Track whether this photographer has any availability set up at all
+      const anySlots = data.some(d => d.slots && d.slots.length > 0);
+      setHasAvailability(anySlots);
     } catch {
       toast({ title: "Error", description: "Failed to load availability", variant: "destructive" });
     } finally {
@@ -163,7 +167,8 @@ const BookingRequest = () => {
   };
 
   // ─── Step navigation ──────────────────────────────────────────
-  const canProceedStep1 = !!selectedDate && !!selectedSlot;
+  // If photographer has no availability slots, skip Step 1 — let the client manually type date/time
+  const canProceedStep1 = hasAvailability ? (!!selectedDate && !!selectedSlot) : !!formData.eventDate;
   const canProceedStep2 = !!formData.eventType && !!formData.eventDate && !!formData.location;
   const canProceedStep3 = !!formData.clientName && !!formData.clientEmail;
 
@@ -189,7 +194,7 @@ const BookingRequest = () => {
         startTime: formData.startTime,
         endTime: formData.endTime,
         location: formData.location,
-        price: budgetValue,
+        price: budgetValue ?? photographer.startingPrice ?? 1000,
         clientName: formData.clientName,
         clientEmail: formData.clientEmail,
         clientPhone: formData.clientPhone || undefined,
@@ -348,12 +353,36 @@ const BookingRequest = () => {
                   <div>
                     <h2 className="font-display text-xl font-semibold text-foreground">Check Availability</h2>
                     <p className="mt-1 font-body text-sm text-muted-foreground">
-                      Select a date to see available time slots, then pick a slot for your shoot.
+                      {hasAvailability
+                        ? "Select a date to see available time slots, then pick a slot for your shoot."
+                        : availLoading
+                          ? "Loading availability…"
+                          : "This photographer hasn't set up a schedule yet. Enter your preferred date to send a booking request."}
                     </p>
                   </div>
 
-                  {/* Mini calendar */}
-                  <div className="rounded-xl border border-border bg-card p-5">
+                  {/* When no availability is configured, show a simple date picker */}
+                  {!availLoading && !hasAvailability && (
+                    <div className="rounded-xl border border-border bg-card p-5 space-y-4">
+                      <div className="flex items-center gap-3 text-muted-foreground">
+                        <AlertCircle className="h-5 w-5 shrink-0" />
+                        <p className="font-body text-sm">No time slots have been configured. You can still send a booking request with your preferred date.</p>
+                      </div>
+                      <div className="space-y-2">
+                        <label className="font-body text-sm font-medium text-foreground">Preferred Date</label>
+                        <input
+                          type="date"
+                          min={format(new Date(), "yyyy-MM-dd")}
+                          value={formData.eventDate}
+                          onChange={(e) => setFormData((prev) => ({ ...prev, eventDate: e.target.value }))}
+                          className="block w-full rounded-lg border border-border bg-background px-3 py-2 font-body text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Mini calendar — only shown when availability data exists */}
+                  {(availLoading || hasAvailability) && <div className="rounded-xl border border-border bg-card p-5">
                     <div className="flex items-center justify-between mb-4">
                       <h3 className="font-display text-base font-semibold text-foreground">{format(currentMonth, "MMMM yyyy")}</h3>
                       <div className="flex items-center gap-2">
@@ -416,7 +445,7 @@ const BookingRequest = () => {
                         })}
                       </div>
                     )}
-                  </div>
+                  </div>}
 
                   {/* Time slots for selected date */}
                   <AnimatePresence>

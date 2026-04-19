@@ -149,7 +149,8 @@ const PhotographerProfile = () => {
       .finally(() => setPortfolioLoading(false));
   }, [id]);
 
-  const formatPrice = (price: number) => {
+  const formatPrice = (price: number | null | undefined) => {
+    if (price == null) return null;
     if (price >= 100000) return `₹${(price / 100000).toFixed(1)}L`;
     if (price >= 1000) return `₹${(price / 1000).toFixed(0)}K`;
     return `₹${price}`;
@@ -246,7 +247,14 @@ const PhotographerProfile = () => {
                   <div className="mt-4 border-t border-border pt-4">
                     <div className="flex items-center justify-between">
                       <span className="font-body text-sm text-muted-foreground">Starting at</span>
-                      <span className="font-display text-xl font-bold text-foreground">{formatPrice(photographer.startingPrice)} - {formatPrice(photographer.maxPrice)}</span>
+                      {(photographer.startingPrice != null || photographer.maxPrice != null) ? (
+                        <span className="font-display text-xl font-bold text-foreground">
+                          {formatPrice(photographer.startingPrice) ?? "–"}
+                          {photographer.maxPrice != null && ` - ${formatPrice(photographer.maxPrice)}`}
+                        </span>
+                      ) : (
+                        <span className="font-display text-base font-medium text-muted-foreground">Contact for pricing</span>
+                      )}
                     </div>
                   </div>
                   <div className="mt-5 flex flex-col gap-3">

@@ -31,14 +31,14 @@ export const userProfileService = {
     await apiClient.delete('/api/users/me');
   },
 
-  // Follow a user
-  followUser: async (userId: string): Promise<void> => {
-    await apiClient.post(`/api/users/${userId}/follow`);
+  // Follow a photographer by photographer UUID (resolves user_profiles UUID server-side)
+  followUser: async (photographerId: string): Promise<void> => {
+    await apiClient.post(`/api/photographers/${photographerId}/follow`);
   },
 
-  // Unfollow a user
-  unfollowUser: async (userId: string): Promise<void> => {
-    await apiClient.delete(`/api/users/${userId}/follow`);
+  // Unfollow a photographer by photographer UUID
+  unfollowUser: async (photographerId: string): Promise<void> => {
+    await apiClient.delete(`/api/photographers/${photographerId}/follow`);
   },
 
   // Get followers list
@@ -47,9 +47,9 @@ export const userProfileService = {
     return response.data;
   },
 
-  // Check whether the currently-authenticated user follows a given user (O(1))
-  isFollowingUser: async (targetId: string): Promise<{ isFollowing: boolean }> => {
-    const response = await apiClient.get<{ isFollowing: boolean }>(`/api/users/${targetId}/follow-status`);
+  // Check whether the currently-authenticated user follows a photographer (O(1))
+  isFollowingUser: async (photographerId: string): Promise<{ isFollowing: boolean }> => {
+    const response = await apiClient.get<{ isFollowing: boolean }>(`/api/photographers/${photographerId}/follow-status`);
     return response.data;
   },
 
