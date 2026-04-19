@@ -9,14 +9,14 @@ const IS_DEV = import.meta.env.DEV;
 
 const MAX_RETRIES = 3;
 const RETRY_DELAY_BASE = 1000; // 1 second
-const RETRYABLE_STATUS_CODES = [502, 503, 504];
+const RETRYABLE_STATUS_CODES = [408, 502, 503, 504];
 
 /**
  * Create axios instance with default configuration
  */
 const apiClient: AxiosInstance = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 30000,
+  timeout: 60000, // 60s to handle Render cold starts
   headers: {
     'Content-Type': 'application/json',
     'X-Requested-With': 'XMLHttpRequest',
@@ -164,18 +164,23 @@ apiClient.interceptors.response.use(
 );
 
 /**
- * Retry interceptor: retries GET requests on network errors and 502/503/504
- * with exponential backoff (1s → 2s → 4s).
+ * Retry interceptor: retries GET requests and auth POST endpoints on network
+ * errors / 408 / 502-504 with exponential backoff (1s → 2s → 4s).
  */
 apiClient.interceptors.response.use(undefined, async (error: AxiosError) => {
   const config = error.config;
   if (!config) return Promise.reject(error);
 
   const retryCount = ((config as unknown as Record<string, unknown>).__retryCount as number) || 0;
-  const isGet = config.method?.toUpperCase() === 'GET';
-  const isRetryable = !error.response || RETRYABLE_STATUS_CODES.includes(error.response.status);
+  const method = config.method?.toUpperCase();
+  const isGet = method === 'GET';
+  // Auth endpoints are idempotent-safe to retry (signup returns 409 on duplicate, not duplicate records)
+  const isAuthPost = method === 'POST' && !!config.url?.includes('/api/v1/auth/');
+  // Network timeout has no response; also retry known transient status codes
+  const isNetworkError = !error.response;
+  const isRetryable = isNetworkError || RETRYABLE_STATUS_CODES.includes(error.response?.status ?? 0);
 
-  if (isGet && isRetryable && retryCount < MAX_RETRIES) {
+  if ((isGet || isAuthPost) && isRetryable && retryCount < MAX_RETRIES) {
     (config as unknown as Record<string, unknown>).__retryCount = retryCount + 1;
     const delay = RETRY_DELAY_BASE * Math.pow(2, retryCount);
     if (IS_DEV) {
