@@ -298,7 +298,7 @@ const Bookings = () => {
                             <Button
                               size="sm"
                               className="bg-amber-500 hover:bg-amber-600 font-body text-xs text-white"
-                              onClick={() => navigate(`/pay/${booking.id}`)}
+                              onClick={() => navigate(`/payment/upi/${booking.id}`)}
                             >
                               <IndianRupee className="mr-1 h-3 w-3" /> Complete Payment
                             </Button>
