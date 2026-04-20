@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { useParams, Link, useSearchParams } from "react-router-dom";
+import { useParams, Link, useSearchParams, useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { format, startOfMonth, endOfMonth, addMonths, subMonths } from "date-fns";
 import RedirectOverlay from "@/components/RedirectOverlay";
@@ -53,6 +53,7 @@ const BookingRequest = () => {
   const { toast } = useToast();
   const { user } = useAuth();
   const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
 
   // URL-based pre-fill (date, start, end) set by PhotographerProfile when a slot is clicked
   const prefillDate  = searchParams.get('date');
@@ -178,7 +179,7 @@ const BookingRequest = () => {
   const goNext = () => setStep((s) => Math.min(s + 1, 4));
   const goPrev = () => setStep((s) => Math.max(s - 1, 1));
 
-  // ─── Submit booking ───────────────────────────────────────────
+  // ─── Submit booking → UPI Payment ───────────────────────────
   const handleSubmit = async () => {
     if (!photographer || !id) return;
 
@@ -190,7 +191,7 @@ const BookingRequest = () => {
         : formData.budget === "under-15k" ? 10000
         : photographer.startingPrice;
 
-      await bookingService.createBooking({
+      const initiateResponse = await bookingService.initiateBooking({
         photographerId: id,
         serviceType: formData.eventType,
         eventDate: formData.eventDate,
@@ -204,13 +205,21 @@ const BookingRequest = () => {
         message: formData.message || undefined,
       });
 
-      log.info("Booking created", { photographerId: id });
-      toast({ title: "Booking Request Sent!", description: `Your request has been sent to ${photographer.name}` });
-      setSubmitted(true);
-    } catch (error: any) {
-      log.error("Booking failed", error);
-      const status = error.response?.status;
-      const serverMsg = error.response?.data?.message;
+      log.info("Booking initiated", { bookingId: initiateResponse.bookingId });
+
+      // Persist payment data for the UPI payment page via sessionStorage.
+      // Never stored server-side on the client; cleared after UTR submission.
+      sessionStorage.setItem(
+        `upi_payment_${initiateResponse.bookingId}`,
+        JSON.stringify(initiateResponse)
+      );
+
+      navigate(`/payment/upi/${initiateResponse.bookingId}`);
+    } catch (error: unknown) {
+      log.error("Booking initiation failed", error);
+      const err = error as { response?: { status?: number; data?: { error?: { message?: string }; message?: string } } };
+      const status = err.response?.status;
+      const serverMsg = err.response?.data?.error?.message || err.response?.data?.message;
       let description = "Failed to send booking request. Please try again.";
       if (status === 409) description = serverMsg || "This time slot is already booked. Please choose another.";
       else if (status === 403) description = "You don't have permission to book. Only clients can make bookings.";

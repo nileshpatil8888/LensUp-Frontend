@@ -44,6 +44,7 @@ const AccessDenied = lazy(() => import("./pages/AccessDenied"));
 const TermsOfService = lazy(() => import("./pages/TermsOfService"));
 const PrivacyPolicy = lazy(() => import("./pages/PrivacyPolicy"));
 const AdminPanel = lazy(() => import("./pages/AdminPanel"));
+const UpiPayment = lazy(() => import("./pages/UpiPayment"));
 
 
 const queryClient = new QueryClient({
@@ -114,6 +115,14 @@ const AnimatedRoutes = () => {
             </ProtectedRoute>
           } />
           <Route path="/messages" element={<ProtectedRoute><Messages /></ProtectedRoute>} />
+          {/* UPI Payment — protected, client only. bookingId used to load QR from sessionStorage */}
+          <Route path="/payment/upi/:bookingId" element={
+            <ProtectedRoute>
+              <RoleGuard allowedRoles={[UserRole.CLIENT]}>
+                <UpiPayment />
+              </RoleGuard>
+            </ProtectedRoute>
+          } />
           <Route path="/photographer-dashboard" element={
             <ProtectedRoute>
               <RoleGuard allowedRoles={[UserRole.PHOTOGRAPHER]}>

@@ -1,7 +1,10 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Users, Camera, TrendingUp, IndianRupee, ShieldCheck, Ban, CheckCircle, Loader2, RefreshCw } from "lucide-react";
+import {
+  Users, Camera, TrendingUp, IndianRupee, ShieldCheck, Ban,
+  CheckCircle, Loader2, RefreshCw, CreditCard, XCircle, Clock,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Navbar from "@/components/Navbar";
 import PageMeta from "@/components/PageMeta";
@@ -9,7 +12,9 @@ import Footer from "@/components/Footer";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { UserRole } from "@/types/auth.types";
+import { AdminBookingPaymentView } from "@/types/booking.types";
 import apiClient from "@/lib/api-client";
+import bookingService from "@/services/booking.service";
 
 interface PlatformStats {
   totalUsers: number;
@@ -61,8 +66,10 @@ export default function AdminPanel() {
   const [stats, setStats] = useState<PlatformStats | null>(null);
   const [users, setUsers] = useState<UserRecord[]>([]);
   const [photographers, setPhotographers] = useState<PhotographerRecord[]>([]);
+  const [pendingPayments, setPendingPayments] = useState<AdminBookingPaymentView[]>([]);
+  const [paymentLoading, setPaymentLoading] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<"overview" | "users" | "photographers">("overview");
+  const [activeTab, setActiveTab] = useState<"overview" | "users" | "photographers" | "payments">("overview");
 
   // Guard: ADMIN only
   useEffect(() => {
@@ -102,7 +109,41 @@ export default function AdminPanel() {
 
   useEffect(() => {
     if (activeTab === "users" && users.length === 0) loadUsers();
+    if (activeTab === "payments") loadPendingPayments();
   }, [activeTab]);
+
+  const loadPendingPayments = async () => {
+    setPaymentLoading(true);
+    try {
+      const data = await bookingService.adminGetPendingPayments();
+      setPendingPayments(data);
+    } catch {
+      toast({ title: "Error loading pending payments", variant: "destructive" });
+    } finally {
+      setPaymentLoading(false);
+    }
+  };
+
+  const handleConfirmPayment = async (bookingId: string) => {
+    try {
+      await bookingService.adminConfirmPayment(bookingId);
+      setPendingPayments(prev => prev.filter(p => p.bookingId !== bookingId));
+      toast({ title: "Payment confirmed", description: `Booking ${bookingId.substring(0, 8).toUpperCase()} confirmed` });
+    } catch {
+      toast({ title: "Failed to confirm payment", variant: "destructive" });
+    }
+  };
+
+  const handleRejectPayment = async (bookingId: string) => {
+    const reason = window.prompt("Rejection reason (optional):");
+    try {
+      await bookingService.adminRejectPayment(bookingId, reason || undefined);
+      setPendingPayments(prev => prev.filter(p => p.bookingId !== bookingId));
+      toast({ title: "Payment rejected" });
+    } catch {
+      toast({ title: "Failed to reject payment", variant: "destructive" });
+    }
+  };
 
   const verifyPhotographer = async (id: string) => {
     try {
@@ -147,17 +188,22 @@ export default function AdminPanel() {
 
           {/* Tabs */}
           <div className="flex gap-1 mb-6 border-b border-border">
-            {(["overview", "users", "photographers"] as const).map(tab => (
+            {(["overview", "users", "photographers", "payments"] as const).map(tab => (
               <button
                 key={tab}
                 onClick={() => setActiveTab(tab)}
-                className={`px-4 py-2 text-sm font-medium capitalize transition-colors ${
+                className={`px-4 py-2 text-sm font-medium capitalize transition-colors relative ${
                   activeTab === tab
                     ? "text-primary border-b-2 border-primary"
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >
                 {tab}
+                {tab === "payments" && pendingPayments.length > 0 && (
+                  <span className="ml-1.5 rounded-full bg-amber-500 text-white text-[10px] px-1.5 py-0.5 font-bold">
+                    {pendingPayments.length}
+                  </span>
+                )}
               </button>
             ))}
           </div>
@@ -299,6 +345,102 @@ export default function AdminPanel() {
                       </tbody>
                     </table>
                   </div>
+                </motion.div>
+              )}
+
+              {/* ═══ UPI PAYMENT VERIFICATION ═══ */}
+              {activeTab === "payments" && (
+                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h2 className="font-display text-base font-semibold text-foreground">Pending Payment Verification</h2>
+                      <p className="font-body text-xs text-muted-foreground mt-0.5">
+                        Verify UTR numbers in your UPI app or bank statement before confirming.
+                      </p>
+                    </div>
+                    <Button variant="outline" size="sm" onClick={loadPendingPayments} disabled={paymentLoading}>
+                      <RefreshCw className={`h-3.5 w-3.5 mr-1.5 ${paymentLoading ? "animate-spin" : ""}`} />
+                      Refresh
+                    </Button>
+                  </div>
+
+                  {paymentLoading ? (
+                    <div className="flex items-center justify-center py-12">
+                      <Loader2 className="h-7 w-7 animate-spin text-primary" />
+                    </div>
+                  ) : pendingPayments.length === 0 ? (
+                    <div className="rounded-xl border border-border bg-card p-12 text-center text-muted-foreground">
+                      <CreditCard className="mx-auto h-8 w-8 mb-3 opacity-40" />
+                      <p className="font-body text-sm">No payments pending verification</p>
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      {pendingPayments.map(payment => (
+                        <div
+                          key={payment.bookingId}
+                          className="rounded-xl border border-border bg-card p-4 space-y-3"
+                        >
+                          <div className="flex items-start justify-between gap-4 flex-wrap">
+                            <div className="space-y-0.5">
+                              <div className="flex items-center gap-2">
+                                <span className="font-mono text-xs text-muted-foreground">
+                                  {payment.bookingId.substring(0, 8).toUpperCase()}
+                                </span>
+                                <span className="inline-flex items-center gap-1 text-[10px] text-amber-600 bg-amber-500/10 border border-amber-500/20 rounded-full px-2 py-0.5">
+                                  <Clock className="h-2.5 w-2.5" /> Pending
+                                </span>
+                              </div>
+                              <p className="font-body text-sm font-semibold text-foreground">
+                                {payment.clientName || payment.clientEmail}
+                              </p>
+                              <p className="font-body text-xs text-muted-foreground">
+                                {payment.serviceType} · {payment.eventDate} · {payment.photographerName}
+                              </p>
+                            </div>
+                            <div className="text-right">
+                              <p className="font-display text-lg font-bold text-foreground">
+                                ₹{Number(payment.amount).toLocaleString("en-IN")}
+                              </p>
+                              <p className="font-body text-xs text-muted-foreground">
+                                Submitted: {payment.utrSubmittedAt
+                                  ? new Date(payment.utrSubmittedAt).toLocaleString("en-IN", { dateStyle: "short", timeStyle: "short" })
+                                  : "—"}
+                              </p>
+                            </div>
+                          </div>
+
+                          {/* UTR display */}
+                          <div className="flex items-center gap-2 rounded-lg bg-muted/50 px-3 py-2">
+                            <CreditCard className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                            <span className="font-body text-xs text-muted-foreground">UTR:</span>
+                            <span className="font-mono text-sm font-semibold text-foreground">
+                              {payment.maskedUtr || "—"}
+                            </span>
+                          </div>
+
+                          <div className="flex gap-2">
+                            <Button
+                              size="sm"
+                              className="flex-1 gap-1.5 bg-green-600 hover:bg-green-700 text-white"
+                              onClick={() => handleConfirmPayment(payment.bookingId)}
+                            >
+                              <CheckCircle className="h-3.5 w-3.5" />
+                              Confirm Payment
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className="flex-1 gap-1.5 border-red-300 text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20"
+                              onClick={() => handleRejectPayment(payment.bookingId)}
+                            >
+                              <XCircle className="h-3.5 w-3.5" />
+                              Reject
+                            </Button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </motion.div>
               )}
             </>
