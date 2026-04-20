@@ -9,7 +9,8 @@ import type { PhotographerCardResponse } from '@/types/photographer.types';
 import { CATEGORY_LABELS as categoryLabels } from '@/constants';
 
 function PhotographerMiniCard({ p }: { p: PhotographerCardResponse }) {
-  const initials = p.name
+  const displayName = p.name || 'Photographer';
+  const initials = displayName
     .split(' ')
     .map((w) => w[0])
     .join('')
@@ -20,36 +21,36 @@ function PhotographerMiniCard({ p }: { p: PhotographerCardResponse }) {
     <Link to={`/photographer/${p.id}`} className="block">
       <div className="group relative flex min-w-[220px] flex-col items-center rounded-2xl border border-border/50 bg-card p-5 text-center transition-all duration-300 hover:shadow-lg hover:border-primary/30 hover:-translate-y-1">
         <Avatar className="h-16 w-16 ring-2 ring-primary/20 transition-all group-hover:ring-primary/50">
-          <AvatarImage src={p.profileImageUrl} alt={p.name} className="object-cover" />
+          <AvatarImage src={p.profileImageUrl} alt={displayName} className="object-cover" />
           <AvatarFallback className="bg-primary/10 text-primary text-lg font-semibold">
             {initials}
           </AvatarFallback>
         </Avatar>
 
         <h4 className="mt-3 font-display text-sm font-semibold text-foreground truncate max-w-full">
-          {p.name}
+          {displayName}
         </h4>
 
         <div className="mt-1 flex items-center gap-1 text-muted-foreground">
           <MapPin className="h-3 w-3" />
-          <span className="font-body text-xs">{p.city}</span>
+          <span className="font-body text-xs">{p.city || '—'}</span>
         </div>
 
         <div className="mt-2 flex items-center gap-1">
           <Star className="h-3.5 w-3.5 fill-amber-500 text-amber-500" />
-          <span className="font-body text-xs font-medium text-foreground">{p.rating.toFixed(1)}</span>
-          {p.totalReviews > 0 && (
+          <span className="font-body text-xs font-medium text-foreground">{(p.rating ?? 0).toFixed(1)}</span>
+          {(p.totalReviews ?? 0) > 0 && (
             <span className="font-body text-xs text-muted-foreground">({p.totalReviews})</span>
           )}
         </div>
 
         <div className="mt-3 flex flex-wrap justify-center gap-1">
-          {p.categories.slice(0, 3).map((cat) => (
+          {(p.categories ?? []).slice(0, 3).map((cat) => (
             <Badge key={cat} variant="secondary" className="px-1.5 py-0 text-[10px]">
               {categoryLabels[cat] || cat}
             </Badge>
           ))}
-          {p.categories.length > 3 && (
+          {(p.categories ?? []).length > 3 && (
             <Badge variant="secondary" className="px-1.5 py-0 text-[10px]">
               +{p.categories.length - 3}
             </Badge>
@@ -57,7 +58,10 @@ function PhotographerMiniCard({ p }: { p: PhotographerCardResponse }) {
         </div>
 
         <p className="mt-3 font-body text-xs text-muted-foreground">
-          From <strong className="text-foreground">₹{p.startingPrice.toLocaleString('en-IN')}</strong>
+          {p.startingPrice != null
+            ? <>From <strong className="text-foreground">₹{p.startingPrice.toLocaleString('en-IN')}</strong></>
+            : <span className="text-muted-foreground/60">Price on request</span>
+          }
         </p>
       </div>
     </Link>
