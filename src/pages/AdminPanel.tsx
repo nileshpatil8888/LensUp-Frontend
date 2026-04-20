@@ -9,7 +9,7 @@ import Footer from "@/components/Footer";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { UserRole } from "@/types/auth.types";
-import apiClient from "@/services/api-client";
+import apiClient from "@/lib/api-client";
 
 interface PlatformStats {
   totalUsers: number;
