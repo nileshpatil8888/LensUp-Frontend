@@ -118,15 +118,32 @@ apiClient.interceptors.response.use(
             isRefreshing = false;
             onRefreshResult(newToken);
           })
-          .catch(() => {
+          .catch((refreshErr: unknown) => {
             isRefreshing = false;
-            onRefreshResult('');
-            tokenStore.clear();
-            localStorage.removeItem('auth_user');
-            window.dispatchEvent(
-              new CustomEvent('snapzera:auth-expired', { detail: { from: currentPath } })
-            );
-            setTimeout(() => window.location.replace('/signin?reason=session-expired'), 300);
+            // Only sign out if the refresh call got a 4xx back.
+            // Network failures / 5xx (backend sleeping) should not sign the user out.
+            const refreshStatus = (refreshErr as { response?: { status?: number } })?.response?.status;
+            const isNetworkFailure = !(refreshErr as { response?: unknown })?.response;
+            if (refreshStatus === 401 || refreshStatus === 403) {
+              onRefreshResult('');
+              tokenStore.clear();
+              localStorage.removeItem('auth_user');
+              window.dispatchEvent(
+                new CustomEvent('snapzera:auth-expired', { detail: { from: currentPath } })
+              );
+              setTimeout(() => window.location.replace('/signin?reason=session-expired'), 300);
+            } else if (isNetworkFailure || (refreshStatus && refreshStatus >= 500)) {
+              // Backend unreachable — let the request fail gracefully (toast will show)
+              onRefreshResult('');
+            } else {
+              onRefreshResult('');
+              tokenStore.clear();
+              localStorage.removeItem('auth_user');
+              window.dispatchEvent(
+                new CustomEvent('snapzera:auth-expired', { detail: { from: currentPath } })
+              );
+              setTimeout(() => window.location.replace('/signin?reason=session-expired'), 300);
+            }
           });
       }
 

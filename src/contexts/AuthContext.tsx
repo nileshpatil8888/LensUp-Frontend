@@ -75,10 +75,26 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
           const refreshed = await authService.silentRefresh();
           tokenStore.set(refreshed.token);
           setUser(storedUser);
-        } catch {
-          // Refresh cookie is invalid or expired — clear stale user metadata
-          authService.signOut();
-          setUser(null);
+        } catch (err: unknown) {
+          // Only sign out on explicit 401 (cookie expired/invalid).
+          // Network errors, timeouts, and 5xx (Render cold start) must NOT
+          // log the user out — the access token may still be valid in-memory.
+          const status = (err as { response?: { status?: number } })?.response?.status;
+          const isNetworkError = !(err as { response?: unknown })?.response;
+
+          if (status === 401) {
+            // Refresh token is genuinely expired — clear session
+            authService.signOut();
+            setUser(null);
+          } else if (isNetworkError || (status && status >= 500)) {
+            // Backend unreachable or cold-starting — keep user logged in
+            // without a fresh access token; next API call will trigger refresh
+            setUser(storedUser);
+          } else {
+            // Unknown error (4xx other than 401) — sign out to be safe
+            authService.signOut();
+            setUser(null);
+          }
         }
       }
       setIsInitializing(false);
