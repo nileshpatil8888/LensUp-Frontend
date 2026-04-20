@@ -27,6 +27,7 @@ import { CreateReelModal } from "@/components/CreateReelModal";
 import bookingService from "@/services/booking.service";
 import { reviewService } from "@/services/review.service";
 import { userProfileService } from "@/services/user-profile.service";
+import photographerService from "@/services/photographer.service";
 import feedService from "@/services/feed.service";
 import reelService from "@/services/reel.service";
 import { useAuth } from "@/contexts/AuthContext";
@@ -34,6 +35,7 @@ import { useToast } from "@/hooks/use-toast";
 import type { BookingResponse, BookingStatus, BookingStatsResponse } from "@/types/booking.types";
 import type { Review, ReviewStats } from "@/types/review.types";
 import type { UserProfile, UpdateProfileRequest } from "@/types/user-profile.types";
+import type { PhotographerCardResponse } from "@/types/photographer.types";
 import type { FeedResponse } from "@/types/feed.types";
 import type { ReelResponse } from "@/types/reel.types";
 
@@ -81,6 +83,7 @@ const PhotographerDashboard = () => {
   const [reviews, setReviews] = useState<Review[]>([]);
   const [reviewStats, setReviewStats] = useState<ReviewStats | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [photographerProfile, setPhotographerProfile] = useState<PhotographerCardResponse | null>(null);
   const [posts, setPosts] = useState<FeedResponse[]>([]);
   const [reels, setReels] = useState<ReelResponse[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -110,9 +113,13 @@ const PhotographerDashboard = () => {
   const fetchDashboardData = async () => {
     try {
       setIsLoading(true);
-      // Fetch profile first to resolve photographer ID
-      const profileData = await userProfileService.getMyProfile().catch(() => null);
+      // Fetch user profile (for name/bio display) and photographer profile (for correct UUID)
+      const [profileData, photographerData] = await Promise.all([
+        userProfileService.getMyProfile().catch(() => null),
+        user?.userId ? photographerService.getPhotographerByUserId(user.userId).catch(() => null) : Promise.resolve(null),
+      ]);
       setProfile(profileData);
+      setPhotographerProfile(photographerData);
       if (profileData) {
         setProfileForm({
           firstName: profileData.firstName || "",
@@ -122,7 +129,8 @@ const PhotographerDashboard = () => {
         });
       }
 
-      const resolvedPhotographerId = profileData?.id || '';
+      // Use the photographer UUID from the photographers table (NOT the user_profiles UUID)
+      const resolvedPhotographerId = photographerData?.id || '';
       setPhotographerId(resolvedPhotographerId);
 
       const [bookingsData, reviewsData, statsData, bookingStatsData] = await Promise.all([
@@ -380,40 +388,40 @@ const PhotographerDashboard = () => {
                         )}
 
                         {/* ── Profile Completeness Widget ── */}
-                        {profile && (
+                        {photographerProfile && (
                           <div className="rounded-xl border border-border bg-card p-5">
                             <div className="flex items-center justify-between mb-3">
                               <h3 className="font-display text-sm font-semibold text-foreground">Profile Strength</h3>
                               <span className={`font-display text-sm font-bold ${
-                                (profile as any).completenessScore >= 80 ? 'text-green-400' :
-                                (profile as any).completenessScore >= 60 ? 'text-yellow-400' : 'text-red-400'
-                              }`}>{(profile as any).completenessScore ?? 0}%</span>
+                                (photographerProfile.completenessScore ?? 0) >= 80 ? 'text-green-400' :
+                                (photographerProfile.completenessScore ?? 0) >= 60 ? 'text-yellow-400' : 'text-red-400'
+                              }`}>{photographerProfile.completenessScore ?? 0}%</span>
                             </div>
                             <div className="w-full bg-muted rounded-full h-2 mb-3">
                               <div
                                 className={`h-2 rounded-full transition-all duration-500 ${
-                                  (profile as any).completenessScore >= 80 ? 'bg-green-500' :
-                                  (profile as any).completenessScore >= 60 ? 'bg-yellow-500' : 'bg-red-500'
+                                  (photographerProfile.completenessScore ?? 0) >= 80 ? 'bg-green-500' :
+                                  (photographerProfile.completenessScore ?? 0) >= 60 ? 'bg-yellow-500' : 'bg-red-500'
                                 }`}
-                                style={{ width: `${Math.min((profile as any).completenessScore ?? 0, 100)}%` }}
+                                style={{ width: `${Math.min(photographerProfile.completenessScore ?? 0, 100)}%` }}
                               />
                             </div>
-                            {(profile as any).completenessScore < 60 && (
+                            {(photographerProfile.completenessScore ?? 0) < 60 && (
                               <p className="font-body text-xs text-yellow-400">
                                 ⚠️ Your profile needs at least 60% to appear in search results. Add a bio, profile photo, starting price and portfolio to get discovered.
                               </p>
                             )}
-                            {(profile as any).completenessScore >= 60 && (profile as any).completenessScore < 80 && (
+                            {(photographerProfile.completenessScore ?? 0) >= 60 && (photographerProfile.completenessScore ?? 0) < 80 && (
                               <p className="font-body text-xs text-muted-foreground">
                                 You're visible in search! Add more details to stand out.
                               </p>
                             )}
-                            {(profile as any).completenessScore >= 80 && (
+                            {(photographerProfile.completenessScore ?? 0) >= 80 && (
                               <p className="font-body text-xs text-green-400">
                                 ✓ Strong profile! You're fully visible and discoverable in search.
                               </p>
                             )}
-                            {(profile as any).isVerified && (
+                            {photographerProfile.isVerified && (
                               <div className="mt-2 inline-flex items-center gap-1 rounded-full bg-blue-500/10 px-2 py-0.5 text-xs font-medium text-blue-400 border border-blue-500/20">
                                 ✓ Verified Photographer
                               </div>

@@ -12,13 +12,29 @@ import bookingService from "@/services/booking.service";
 import { reviewService } from "@/services/review.service";
 import { BookingResponse, BookingStatus } from "@/types/booking.types";
 import { useAuth } from "@/contexts/AuthContext";
-import { useRazorpayCheckout } from "@/hooks/useRazorpayCheckout";
+const statusStyles: Record<string, string> = {
+  [BookingStatus.CONFIRMED]:          "bg-green-500/10 text-green-400 border-green-500/20",
+  [BookingStatus.PENDING]:            "bg-yellow-500/10 text-yellow-400 border-yellow-500/20",
+  [BookingStatus.COMPLETED]:          "bg-primary/10 text-primary border-primary/20",
+  [BookingStatus.CANCELLED]:          "bg-red-500/10 text-red-400 border-red-500/20",
+  [BookingStatus.AWAITING_PAYMENT]:   "bg-amber-500/10 text-amber-500 border-amber-500/20",
+  [BookingStatus.PAYMENT_SUBMITTED]:  "bg-blue-500/10 text-blue-400 border-blue-500/20",
+  [BookingStatus.PAYMENT_FAILED]:     "bg-red-600/10 text-red-500 border-red-600/20",
+  [BookingStatus.REJECTED]:           "bg-red-500/10 text-red-400 border-red-500/20",
+};
 
-const statusStyles = {
-  [BookingStatus.CONFIRMED]: "bg-green-500/10 text-green-400 border-green-500/20",
-  [BookingStatus.PENDING]: "bg-yellow-500/10 text-yellow-400 border-yellow-500/20",
-  [BookingStatus.COMPLETED]: "bg-primary/10 text-primary border-primary/20",
-  [BookingStatus.CANCELLED]: "bg-red-500/10 text-red-400 border-red-500/20",
+const statusLabel = (status: BookingStatus): string => {
+  const labels: Record<string, string> = {
+    [BookingStatus.AWAITING_PAYMENT]:  'Awaiting Payment',
+    [BookingStatus.PAYMENT_SUBMITTED]: 'Payment Submitted',
+    [BookingStatus.PAYMENT_FAILED]:    'Payment Failed',
+    [BookingStatus.PENDING]:           'Pending',
+    [BookingStatus.CONFIRMED]:         'Confirmed',
+    [BookingStatus.COMPLETED]:         'Completed',
+    [BookingStatus.CANCELLED]:         'Cancelled',
+    [BookingStatus.REJECTED]:          'Rejected',
+  };
+  return labels[status] || status.toLowerCase();
 };
 
 const Bookings = () => {
@@ -29,16 +45,6 @@ const Bookings = () => {
   const { toast } = useToast();
   const navigate = useNavigate();
   const { user } = useAuth();
-
-  // Payment state
-  const [payingBookingId, setPayingBookingId] = useState<string | null>(null);
-  const { initiatePayment } = useRazorpayCheckout({
-    onSuccess: () => {
-      setPayingBookingId(null);
-      fetchBookings();
-    },
-    onFailure: () => setPayingBookingId(null),
-  });
 
   // Review dialog state
   const [reviewBooking, setReviewBooking] = useState<BookingResponse | null>(null);
@@ -200,7 +206,11 @@ const Bookings = () => {
                           {booking.status === BookingStatus.CONFIRMED && <CheckCircle className="mr-1 h-3 w-3" />}
                           {booking.status === BookingStatus.COMPLETED && <Star className="mr-1 h-3 w-3" />}
                           {booking.status === BookingStatus.CANCELLED && <XCircle className="mr-1 h-3 w-3" />}
-                          {booking.status.toLowerCase()}
+                          {booking.status === BookingStatus.AWAITING_PAYMENT && <Clock className="mr-1 h-3 w-3" />}
+                          {booking.status === BookingStatus.PAYMENT_SUBMITTED && <Clock className="mr-1 h-3 w-3" />}
+                          {booking.status === BookingStatus.PAYMENT_FAILED && <XCircle className="mr-1 h-3 w-3" />}
+                          {booking.status === BookingStatus.REJECTED && <XCircle className="mr-1 h-3 w-3" />}
+                          {statusLabel(booking.status)}
                         </Badge>
                       </div>
 
@@ -238,6 +248,21 @@ const Bookings = () => {
                           <Clock className="h-3 w-3" /> Waiting for photographer's response
                         </p>
                       )}
+                      {booking.status === BookingStatus.AWAITING_PAYMENT && (
+                        <p className="font-body text-xs text-amber-500 flex items-center gap-1">
+                          <Clock className="h-3 w-3" /> Payment pending — complete your UPI payment to confirm
+                        </p>
+                      )}
+                      {booking.status === BookingStatus.PAYMENT_SUBMITTED && (
+                        <p className="font-body text-xs text-blue-400 flex items-center gap-1">
+                          <CheckCircle className="h-3 w-3" /> Payment submitted — under admin verification
+                        </p>
+                      )}
+                      {booking.status === BookingStatus.PAYMENT_FAILED && (
+                        <p className="font-body text-xs text-red-500 flex items-center gap-1">
+                          <XCircle className="h-3 w-3" /> Payment failed. Please contact support or try booking again.
+                        </p>
+                      )}
 
                       <div className="flex items-center justify-between">
                         <span className="font-display text-lg font-bold text-foreground">
@@ -269,26 +294,16 @@ const Bookings = () => {
                               <Star className="mr-1 h-3 w-3" /> Review
                             </Button>
                           )}
-                          {booking.status === BookingStatus.CONFIRMED && (
+                          {booking.status === BookingStatus.AWAITING_PAYMENT && (
                             <Button
                               size="sm"
-                              className="bg-primary font-body text-xs text-primary-foreground"
-                              onClick={() => {
-                                setPayingBookingId(booking.id);
-                                initiatePayment(
-                                  booking.id,
-                                  booking.price,
-                                  booking.photographerId || 'Photographer',
-                                  user?.email || ''
-                                );
-                              }}
-                              disabled={payingBookingId === booking.id}
+                              className="bg-amber-500 hover:bg-amber-600 font-body text-xs text-white"
+                              onClick={() => navigate(`/pay/${booking.id}`)}
                             >
-                              {payingBookingId === booking.id ? <Loader2 className="mr-1 h-3 w-3 animate-spin" /> : <IndianRupee className="mr-1 h-3 w-3" />}
-                              Pay Now
+                              <IndianRupee className="mr-1 h-3 w-3" /> Complete Payment
                             </Button>
                           )}
-                          {(booking.status === BookingStatus.PENDING || booking.status === BookingStatus.CONFIRMED) && (
+                          {(booking.status === BookingStatus.PENDING || booking.status === BookingStatus.CONFIRMED || booking.status === BookingStatus.AWAITING_PAYMENT) && (
                             <Button 
                               size="sm" 
                               variant="destructive"

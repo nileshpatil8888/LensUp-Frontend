@@ -83,7 +83,7 @@ const Browse = () => {
     } finally {
       setLoading(false);
     }
-  }, [debouncedSearch, cityFilter, activeFilter, budgetIndex, page]);
+  }, [debouncedSearch, cityFilter, activeFilter, budgetIndex]);
 
   // Fetch photographers when filters change (uses debounced search)
   useEffect(() => {

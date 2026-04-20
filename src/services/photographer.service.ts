@@ -61,13 +61,24 @@ class PhotographerService {
   }
 
   /**
+   * Get photographer profile by auth userId (Long ID from JWT).
+   * Used by the Photographer Dashboard to resolve the correct photographer UUID.
+   */
+  async getPhotographerByUserId(userId: number): Promise<PhotographerCardResponse> {
+    const response: AxiosResponse<PhotographerCardResponse> = await apiClient.get(
+      `${this.PHOTOGRAPHER_BASE_PATH}/user/${userId}`
+    );
+    return response.data;
+  }
+
+  /**
    * Get featured photographers (top 8 highest-rated for home page)
    */
   async getFeaturedPhotographers(): Promise<PhotographerCardResponse[]> {
     try {
       const response: AxiosResponse<PaginatedPhotographersResponse> = await apiClient.get(
         this.PHOTOGRAPHER_BASE_PATH,
-        { params: { size: 8, page: 0, minRating: 4.0, sort: 'rating,desc' } }
+        { params: { size: 8, page: 0, sort: 'rating,desc' } }
       );
       return response.data.content;
     } catch (error) {
