@@ -1,4 +1,7 @@
 import React from 'react';
+import { createLogger } from '@/lib/logger';
+
+const log = createLogger('ErrorBoundary');
 
 interface ErrorBoundaryProps {
   children: React.ReactNode;
@@ -13,6 +16,7 @@ interface ErrorBoundaryState {
 /**
  * Global Error Boundary — catches unhandled React render errors.
  * Prevents full-page crashes; shows a graceful fallback UI.
+ * Reports crashes to the backend log endpoint for correlation.
  */
 class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundaryState> {
   constructor(props: ErrorBoundaryProps) {
@@ -25,7 +29,11 @@ class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundarySta
   }
 
   componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
-    console.error('[ErrorBoundary] Uncaught error:', error, errorInfo);
+    // log.error fires a remote POST in production (see logger.ts)
+    log.error(`React render crash: ${error.message}`, {
+      componentStack: errorInfo.componentStack?.substring(0, 800),
+      url: window.location.pathname,
+    });
   }
 
   handleRetry = () => {
