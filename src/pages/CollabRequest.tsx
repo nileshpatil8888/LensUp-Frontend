@@ -11,11 +11,15 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import photographerService from "@/services/photographer.service";
+import messagingService from "@/services/messaging.service";
 import { PhotographerCardResponse, Category } from "@/types/photographer.types";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
+import { useNavigate } from "react-router-dom";
 import { COLLAB_TYPES, CITIES } from "@/constants";
+import { createLogger } from "@/lib/logger";
 
+const log = createLogger("CollabRequest");
 const collabTypes = COLLAB_TYPES;
 
 const formatCategory = (category: Category) => {
@@ -28,9 +32,28 @@ const CollabRequest = () => {
   const { id } = useParams();
   const { user } = useAuth();
   const { toast } = useToast();
+  const navigate = useNavigate();
   const [photographer, setPhotographer] = useState<PhotographerCardResponse | null>(null);
   const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+
+  // Controlled form state
+  const [form, setForm] = useState({
+    yourName: user ? `${user.firstName} ${user.lastName}`.trim() : "",
+    specialty: "",
+    collabType: "",
+    eventDate: "",
+    duration: "",
+    city: "",
+    compensation: "",
+    details: "",
+    portfolio: "",
+  });
+
+  const setField = (field: keyof typeof form) => (
+    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
+  ) => setForm(prev => ({ ...prev, [field]: e.target.value }));
 
   useEffect(() => {
     const fetchPhotographer = async () => {
@@ -40,7 +63,8 @@ const CollabRequest = () => {
         const data = await photographerService.getPhotographerById(id);
         setPhotographer(data);
       } catch (err) {
-        console.error('Failed to fetch photographer:', err);
+        log.error("Failed to fetch photographer", err);
+        toast({ title: "Error", description: "Could not load photographer details.", variant: "destructive" });
       } finally {
         setLoading(false);
       }
@@ -69,13 +93,59 @@ const CollabRequest = () => {
       <RedirectOverlay
         active={true}
         message="Collab Request Sent!"
-        subMessage={`Your collaboration request has been sent to ${photographer.name}. Redirecting…`}
-        to="/browse"
+        subMessage={`Your collaboration request has been sent to ${photographer.name}. Redirecting to messages…`}
+        to="/messages"
         delay={2200}
         icon="success"
       />
     );
   }
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (!user) {
+      toast({ title: "Sign in required", description: "Please sign in to send a collab request.", variant: "destructive" });
+      navigate("/signin");
+      return;
+    }
+    if (!form.collabType || !form.eventDate || !form.details.trim()) {
+      toast({ title: "Missing fields", description: "Please fill in collaboration type, date, and project details.", variant: "destructive" });
+      return;
+    }
+
+    const photographerUserId = String(photographer!.userId);
+
+    try {
+      setSubmitting(true);
+      const conversation = await messagingService.getOrCreateConversation(photographerUserId);
+
+      const lines: string[] = [
+        `🤝 Collaboration Request`,
+        ``,
+        `From: ${form.yourName}${form.specialty ? ` — ${form.specialty}` : ""}`,
+        `Type: ${form.collabType}`,
+        `Date: ${form.eventDate}`,
+        form.duration ? `Duration: ${form.duration}` : null,
+        form.city ? `City: ${form.city}` : null,
+        form.compensation ? `Compensation: ${form.compensation}` : null,
+        form.portfolio ? `Portfolio: ${form.portfolio}` : null,
+        ``,
+        `Details:`,
+        form.details.trim(),
+      ].filter((l): l is string => l !== null);
+
+      await messagingService.sendMessage(conversation.id, lines.join("\n"));
+      log.info("Collab request sent", { photographerUserId, collabType: form.collabType });
+      setSubmitted(true);
+    } catch (err: any) {
+      log.error("Failed to send collab request", err);
+      const msg = err.response?.data?.message || "Failed to send request. Please try again.";
+      toast({ title: "Send Failed", description: msg, variant: "destructive" });
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-background">
@@ -108,39 +178,32 @@ const CollabRequest = () => {
             </p>
           </div>
 
-          <div className="mt-3 rounded-lg border border-amber-500/30 bg-amber-500/5 p-3">
-            <p className="font-body text-xs text-amber-600 dark:text-amber-400">
-              ⚡ <strong>Preview feature:</strong> Collaboration requests are in development. Your request will be queued and sent once the service launches.
-            </p>
-          </div>
-
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              toast({ title: "Request queued", description: `Collaboration request for ${photographer.name} will be sent when the service launches.` });
-              setSubmitted(true);
-            }}
-            className="mt-6 space-y-5"
-          >
+          <form onSubmit={handleSubmit} className="mt-6 space-y-5">
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label className="font-body text-foreground">Your Name</Label>
                 <Input
                   placeholder="Full name"
-                  defaultValue={user ? `${user.firstName} ${user.lastName}`.trim() : ''}
+                  value={form.yourName}
+                  onChange={setField("yourName")}
                   className="bg-card border-border text-foreground placeholder:text-muted-foreground"
                 />
               </div>
               <div className="space-y-2">
                 <Label className="font-body text-foreground">Your Specialty</Label>
-                <Input placeholder="e.g. Wedding Photography" className="bg-card border-border text-foreground placeholder:text-muted-foreground" />
+                <Input
+                  placeholder="e.g. Wedding Photography"
+                  value={form.specialty}
+                  onChange={setField("specialty")}
+                  className="bg-card border-border text-foreground placeholder:text-muted-foreground"
+                />
               </div>
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
-                <Label className="font-body text-foreground">Collaboration Type</Label>
-                <Select>
+                <Label className="font-body text-foreground">Collaboration Type <span className="text-red-400">*</span></Label>
+                <Select value={form.collabType} onValueChange={(v) => setForm(prev => ({ ...prev, collabType: v }))}>
                   <SelectTrigger className="bg-card border-border text-foreground">
                     <SelectValue placeholder="Select type" />
                   </SelectTrigger>
@@ -152,34 +215,42 @@ const CollabRequest = () => {
                 </Select>
               </div>
               <div className="space-y-2">
-                <Label className="font-body text-foreground flex items-center gap-1"><Calendar className="h-3 w-3" /> Event/Shoot Date</Label>
-                <Input type="date" className="bg-card border-border text-foreground" />
+                <Label className="font-body text-foreground flex items-center gap-1">
+                  <Calendar className="h-3 w-3" /> Event/Shoot Date <span className="text-red-400">*</span>
+                </Label>
+                <Input
+                  type="date"
+                  value={form.eventDate}
+                  onChange={setField("eventDate")}
+                  min={new Date().toISOString().split("T")[0]}
+                  className="bg-card border-border text-foreground"
+                />
               </div>
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label className="font-body text-foreground flex items-center gap-1"><Clock className="h-3 w-3" /> Duration</Label>
-                <Select>
+                <Select value={form.duration} onValueChange={(v) => setForm(prev => ({ ...prev, duration: v }))}>
                   <SelectTrigger className="bg-card border-border text-foreground">
                     <SelectValue placeholder="Select duration" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="half">Half day</SelectItem>
-                    <SelectItem value="full">Full day</SelectItem>
-                    <SelectItem value="multi">Multi-day</SelectItem>
+                    <SelectItem value="Half day">Half day</SelectItem>
+                    <SelectItem value="Full day">Full day</SelectItem>
+                    <SelectItem value="Multi-day">Multi-day</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
               <div className="space-y-2">
                 <Label className="font-body text-foreground">City</Label>
-                <Select>
+                <Select value={form.city} onValueChange={(v) => setForm(prev => ({ ...prev, city: v }))}>
                   <SelectTrigger className="bg-card border-border text-foreground">
                     <SelectValue placeholder="Select city" />
                   </SelectTrigger>
                   <SelectContent>
                     {[...CITIES, "Other"].map((c) => (
-                      <SelectItem key={c} value={c.toLowerCase()}>{c}</SelectItem>
+                      <SelectItem key={c} value={c}>{c}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
@@ -188,25 +259,45 @@ const CollabRequest = () => {
 
             <div className="space-y-2">
               <Label className="font-body text-foreground">Compensation Offered</Label>
-              <Input placeholder="e.g. ₹10,000/day or revenue share" className="bg-card border-border text-foreground placeholder:text-muted-foreground" />
+              <Input
+                placeholder="e.g. ₹10,000/day or revenue share"
+                value={form.compensation}
+                onChange={setField("compensation")}
+                className="bg-card border-border text-foreground placeholder:text-muted-foreground"
+              />
             </div>
 
             <div className="space-y-2">
-              <Label className="font-body text-foreground">Project Details</Label>
+              <Label className="font-body text-foreground">Project Details <span className="text-red-400">*</span></Label>
               <Textarea
                 placeholder="Describe the shoot — type of event, your vision, equipment needed, what you need from the collaborator…"
                 rows={4}
+                value={form.details}
+                onChange={setField("details")}
                 className="bg-card border-border text-foreground placeholder:text-muted-foreground"
               />
             </div>
 
             <div className="space-y-2">
               <Label className="font-body text-foreground">Your Portfolio Link</Label>
-              <Input placeholder="https://yourportfolio.com or Instagram handle" className="bg-card border-border text-foreground placeholder:text-muted-foreground" />
+              <Input
+                placeholder="https://yourportfolio.com or Instagram handle"
+                value={form.portfolio}
+                onChange={setField("portfolio")}
+                className="bg-card border-border text-foreground placeholder:text-muted-foreground"
+              />
             </div>
 
-            <Button type="submit" className="w-full bg-gradient-warm font-body font-medium text-primary-foreground hover:opacity-90">
-              <Handshake className="mr-2 h-4 w-4" /> Send Collab Request
+            <Button
+              type="submit"
+              disabled={submitting}
+              className="w-full bg-gradient-warm font-body font-medium text-primary-foreground hover:opacity-90"
+            >
+              {submitting ? (
+                <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Sending…</>
+              ) : (
+                <><Handshake className="mr-2 h-4 w-4" /> Send Collab Request</>
+              )}
             </Button>
           </form>
         </div>

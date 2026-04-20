@@ -10,17 +10,22 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import Navbar from "@/components/Navbar";
 import PageMeta from "@/components/PageMeta";
 import { useAuth } from "@/contexts/AuthContext";
+import { useToast } from "@/hooks/use-toast";
 import messagingService from "@/services/messaging.service";
 import { userProfileService } from "@/services/user-profile.service";
 import type { ConversationResponse, MessageResponse } from "@/types/messaging.types";
 import type { UserProfile } from "@/types/user-profile.types";
 import SockJS from "sockjs-client";
 import { Client } from "@stomp/stompjs";
+import { createLogger } from "@/lib/logger";
+
+const log = createLogger("Messages");
 
 const Messages = () => {
   const [searchParams] = useSearchParams();
   const recipientParam = searchParams.get("user");
   const { user } = useAuth();
+  const { toast } = useToast();
 
   const [conversations, setConversations] = useState<ConversationResponse[]>([]);
   const [activeChatId, setActiveChatId] = useState<string | null>(null);
@@ -29,6 +34,7 @@ const Messages = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [newMessage, setNewMessage] = useState("");
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [sendingMessage, setSendingMessage] = useState(false);
   const [loadingMessages, setLoadingMessages] = useState(false);
 
@@ -51,12 +57,13 @@ const Messages = () => {
   // Load conversations
   const loadConversations = useCallback(async () => {
     try {
+      setLoadError(false);
       const convos = await messagingService.getConversations();
       setConversations(convos);
-      // Fetch profiles for all conversation partners
       convos.forEach((c) => fetchUserProfile(c.otherUserId));
     } catch (err) {
-      console.error("Failed to load conversations:", err);
+      log.error("Failed to load conversations", err);
+      setLoadError(true);
     } finally {
       setLoading(false);
     }
@@ -78,10 +85,10 @@ const Messages = () => {
         const convo = await messagingService.getOrCreateConversation(recipientId);
         fetchUserProfile(recipientId);
         setActiveChatId(convo.id);
-        // Refresh conversation list
         loadConversations();
       } catch (err) {
-        console.error("Failed to create conversation:", err);
+        log.error("Failed to create conversation", err);
+        toast({ title: "Error", description: "Could not open conversation. Please try again.", variant: "destructive" });
       }
     })();
   }, [recipientParam, user]);
@@ -106,7 +113,8 @@ const Messages = () => {
           prev.map((c) => (c.id === activeChatId ? { ...c, unreadCount: 0 } : c))
         );
       } catch (err) {
-        console.error("Failed to load messages:", err);
+        log.error("Failed to load messages", err);
+        toast({ title: "Error", description: "Could not load messages.", variant: "destructive" });
       } finally {
         setLoadingMessages(false);
       }
@@ -184,8 +192,9 @@ const Messages = () => {
         )
       );
     } catch (err) {
-      console.error("Failed to send message:", err);
-      setNewMessage(content); // Restore on failure
+      log.error("Failed to send message", err);
+      setNewMessage(content);
+      toast({ title: "Send failed", description: "Message could not be sent. Please try again.", variant: "destructive" });
     } finally {
       setSendingMessage(false);
       inputRef.current?.focus();
@@ -247,6 +256,15 @@ const Messages = () => {
               {loading ? (
                 <div className="flex items-center justify-center py-16">
                   <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+                </div>
+              ) : loadError ? (
+                <div className="flex flex-col items-center justify-center py-16 px-6 text-center">
+                  <MessageSquare className="h-10 w-10 text-muted-foreground mb-3" />
+                  <p className="font-body text-sm font-medium text-foreground">Could not load messages</p>
+                  <p className="mt-1 font-body text-xs text-muted-foreground">Check your connection and try again.</p>
+                  <Button variant="outline" size="sm" className="mt-4 font-body text-xs" onClick={loadConversations}>
+                    Retry
+                  </Button>
                 </div>
               ) : filteredConversations.length > 0 ? (
                 filteredConversations.map((convo) => {

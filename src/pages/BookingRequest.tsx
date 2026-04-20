@@ -23,6 +23,9 @@ import availabilityService from "@/services/availability.service";
 import { PhotographerCardResponse } from "@/types/photographer.types";
 import { DayAvailabilityResponse, SlotStatus, TimeSlotResponse } from "@/types/availability.types";
 import { EVENT_TYPES } from "@/constants";
+import { createLogger } from "@/lib/logger";
+
+const log = createLogger("BookingRequest");
 
 /* ─── Constants ──────────────────────────────────────────────────── */
 
@@ -201,11 +204,19 @@ const BookingRequest = () => {
         message: formData.message || undefined,
       });
 
+      log.info("Booking created", { photographerId: id });
       toast({ title: "Booking Request Sent!", description: `Your request has been sent to ${photographer.name}` });
       setSubmitted(true);
     } catch (error: any) {
-      const msg = error.response?.data?.message || "Failed to send booking request. Please try again.";
-      toast({ title: "Booking Failed", description: msg, variant: "destructive" });
+      log.error("Booking failed", error);
+      const status = error.response?.status;
+      const serverMsg = error.response?.data?.message;
+      let description = "Failed to send booking request. Please try again.";
+      if (status === 409) description = serverMsg || "This time slot is already booked. Please choose another.";
+      else if (status === 403) description = "You don't have permission to book. Only clients can make bookings.";
+      else if (status === 400) description = serverMsg || "Please check your booking details and try again.";
+      else if (serverMsg) description = serverMsg;
+      toast({ title: "Booking Failed", description, variant: "destructive" });
     } finally {
       setSubmitting(false);
     }
@@ -223,6 +234,29 @@ const BookingRequest = () => {
           <h2 className="font-display text-2xl font-bold text-foreground mb-2">Photographer Not Found</h2>
           <p className="font-body text-muted-foreground mb-4">The photographer you're looking for doesn't exist or is no longer available.</p>
           <Link to="/browse"><Button variant="outline">Browse Photographers</Button></Link>
+        </div>
+      </div>
+    );
+  }
+
+  // Photographers cannot book other photographers
+  if (user?.role?.toUpperCase() === 'PHOTOGRAPHER') {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-background">
+        <div className="max-w-md text-center px-6">
+          <AlertCircle className="mx-auto mb-4 h-12 w-12 text-amber-400" />
+          <h2 className="font-display text-2xl font-bold text-foreground mb-2">Photographers Can't Book</h2>
+          <p className="font-body text-muted-foreground mb-6">
+            Your account is registered as a Photographer. To collaborate with {photographer.name}, use the Collab Request feature instead.
+          </p>
+          <div className="flex flex-col sm:flex-row gap-3 justify-center">
+            <Link to={`/collab-request/${photographer.id}`}>
+              <Button className="w-full sm:w-auto">Send Collab Request</Button>
+            </Link>
+            <Link to={`/photographer/${photographer.id}`}>
+              <Button variant="outline" className="w-full sm:w-auto">Back to Profile</Button>
+            </Link>
+          </div>
         </div>
       </div>
     );

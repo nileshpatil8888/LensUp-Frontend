@@ -56,22 +56,11 @@ apiClient.interceptors.request.use(
       return config;
     }
 
-    // Client-side token expiry check
-    if (token) {
-      if (isTokenExpired(token)) {
-        // Clear expired token — components will see isAuthenticated=false
-        tokenStore.clear();
-        localStorage.removeItem('auth_user');
-        
-        // Reject this request so callers get an error instead of a 401
-        return Promise.reject(
-          Object.assign(new Error('Token expired'), { isExpired: true })
-        );
-      }
-
-      if (config.headers) {
-        config.headers.Authorization = `Bearer ${token}`;
-      }
+    // Attach token if present — let the server return 401 if expired,
+    // which triggers the refresh interceptor below (silent cookie refresh).
+    // Do NOT reject or clear state here — that bypasses the refresh flow.
+    if (token && config.headers) {
+      config.headers.Authorization = `Bearer ${token}`;
     }
     
     return config;
