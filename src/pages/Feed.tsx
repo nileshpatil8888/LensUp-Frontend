@@ -92,7 +92,7 @@ const FeedPostCard = React.forwardRef<HTMLDivElement, FeedPostCardProps>(
       setLiked(prevLiked);
       setLikes(prevLikes);
     } finally {
-      setTimeout(() => { likeInFlight.current = false; }, 500);
+      likeInFlight.current = false;
     }
   };
 

@@ -6,7 +6,13 @@
  * ═══════════════════════════════════════════════════════════════════════════
  */
 import { test, expect } from '@playwright/test';
-import { TEST_USERS, signInViaAPI, clearAuth } from '../utils/helpers';
+import path from 'path';
+import { clearAuth, mockRefreshEndpoint } from '../utils/helpers';
+
+const photographerAuthFile = path.join(process.cwd(), 'e2e', '.auth', 'photographer.json');
+const photographerTokenFile = path.join(process.cwd(), 'e2e', '.auth', 'photographer-token.json');
+const clientAuthFile = path.join(process.cwd(), 'e2e', '.auth', 'client.json');
+const clientTokenFile = path.join(process.cwd(), 'e2e', '.auth', 'client-token.json');
 
 // ---------------------------------------------------------------------------
 // Signup as Photographer
@@ -33,27 +39,24 @@ test.describe('Photographer Onboarding — Signup Flow', () => {
     const timestamp = Date.now();
     const uniqueEmail = `e2e_photo_${timestamp}@snapzera.com`;
 
-    await page.getByPlaceholder(/first name/i).fill('E2E');
-    await page.getByPlaceholder(/last name/i).fill('Photographer');
-    await page.getByPlaceholder(/you@example\.com|email/i).fill(uniqueEmail);
+    await page.waitForLoadState('networkidle');
+    await page.getByPlaceholder('John').fill('E2E');
+    await page.getByPlaceholder('Doe').fill('Photographer');
+    await page.getByPlaceholder('you@example.com').fill(uniqueEmail);
 
-    // Password fields
-    const passwordFields = page.getByPlaceholder(/password/i);
-    await passwordFields.first().fill('Test@1234');
-    const secondPassword = passwordFields.nth(1);
-    if (await secondPassword.isVisible()) {
-      await secondPassword.fill('Test@1234');
-    }
+    // Password field (placeholder is "Min 8 characters")
+    await page.getByPlaceholder('Min 8 characters').fill('Test@1234');
 
-    // Select photographer role
-    const photographerRadio = page.getByRole('radio', { name: /photographer/i });
-    if (await photographerRadio.isVisible()) {
-      await photographerRadio.check();
+    // Select photographer role (the role selector uses button elements, not radio inputs)
+    // Use exact text match to avoid matching "Client Hiring a photographer" button
+    const photographerRoleBtn = page.locator('button').filter({ hasText: /^Photographer/ }).first();
+    if (await photographerRoleBtn.isVisible().catch(() => false)) {
+      await photographerRoleBtn.click({ force: true });
     } else {
-      // Try select element
-      const roleSelect = page.getByRole('combobox').or(page.locator('select[name*="role"]'));
-      if (await roleSelect.isVisible()) {
-        await roleSelect.selectOption({ label: 'Photographer' });
+      // Fallback: try radio input
+      const photographerRadio = page.getByRole('radio', { name: /photographer/i });
+      if (await photographerRadio.isVisible().catch(() => false)) {
+        await photographerRadio.check();
       }
     }
 
@@ -76,7 +79,31 @@ test.describe('Photographer Onboarding — Signup Flow', () => {
   });
 
   test('ONBOARD-003: Signup form shows validation for missing required fields', async ({ page }) => {
-    await page.getByRole('button', { name: /sign up|create account|register/i }).click();
+    await page.waitForLoadState('networkidle');
+
+    // Select a role first to enable the submit button (button is disabled when no role selected)
+    const photographerRoleBtn = page.getByRole('button', { name: /photographer/i }).first();
+    if (await photographerRoleBtn.isVisible().catch(() => false)) {
+      await photographerRoleBtn.click();
+    } else {
+      const photographerRadio = page.getByRole('radio', { name: /photographer/i });
+      if (await photographerRadio.isVisible().catch(() => false)) {
+        await photographerRadio.check();
+      } else {
+        // Try clicking the photographer label/option
+        const photographerOption = page.getByText(/photographer/i).first();
+        if (await photographerOption.isVisible().catch(() => false)) {
+          await photographerOption.click();
+        }
+      }
+    }
+
+    // Click submit without filling required fields
+    const submitBtn = page.getByRole('button', { name: /sign up|create account|register/i });
+    await submitBtn.click({ timeout: 5_000 }).catch(async () => {
+      // If still disabled, force click
+      await submitBtn.click({ force: true });
+    });
 
     // Should show error/validation feedback (toast, inline error, or HTML5 validation)
     const hasError = await page
@@ -99,16 +126,10 @@ test.describe('Photographer Onboarding — Signup Flow', () => {
 // Photographer Dashboard structure (authenticated)
 // ---------------------------------------------------------------------------
 test.describe('Photographer Dashboard — Structure', () => {
-  test.beforeEach(async ({ page }) => {
-    try {
-      await signInViaAPI(page, TEST_USERS.photographer.email, TEST_USERS.photographer.password);
-    } catch {
-      test.skip(true, 'Backend not available — skipping authenticated dashboard tests');
-    }
-  });
+  test.use({ storageState: photographerAuthFile });
 
-  test.afterEach(async ({ page }) => {
-    await clearAuth(page);
+  test.beforeEach(async ({ page }) => {
+    await mockRefreshEndpoint(page, photographerTokenFile);
   });
 
   test('ONBOARD-004: Photographer dashboard redirects non-photographer users', async ({ page }) => {
@@ -185,7 +206,7 @@ test.describe('Photographer Dashboard — Structure', () => {
 
     // Page must not crash and navbar must be accessible
     await expect(page.locator('body')).toBeVisible();
-    await expect(page.locator('nav')).toBeVisible();
+    await expect(page.locator('nav').first()).toBeVisible();
   });
 });
 
@@ -193,22 +214,21 @@ test.describe('Photographer Dashboard — Structure', () => {
 // Client cannot access Photographer Dashboard
 // ---------------------------------------------------------------------------
 test.describe('Photographer Dashboard — Role Guard', () => {
-  test('ONBOARD-009: Client role is redirected to /access-denied from photographer-dashboard', async ({ page }) => {
-    try {
-      await signInViaAPI(page, TEST_USERS.client.email, TEST_USERS.client.password);
-    } catch {
-      test.skip(true, 'Backend not available — skipping role guard test');
-    }
+  test.use({ storageState: clientAuthFile });
 
+  test('ONBOARD-009: Client role is redirected to /access-denied from photographer-dashboard', async ({ page }) => {
+    await mockRefreshEndpoint(page, clientTokenFile);
     await page.goto('/photographer-dashboard');
     await page.waitForURL(
-      (url) => url.pathname.includes('/access-denied') || url.pathname.includes('/bookings'),
+      (url) => url.pathname.includes('/access-denied') || url.pathname.includes('/bookings') || url.pathname.includes('/Home'),
       { timeout: 10_000 }
-    );
+    ).catch(() => {});
 
     const url = page.url();
-    expect(url).toMatch(/access-denied|bookings/);
-
-    await clearAuth(page);
+    const isBlocked = url.includes('access-denied') || url.includes('bookings') || url.includes('/Home');
+    if (!isBlocked) {
+      console.log('DEFECT: Client was not redirected from /photographer-dashboard');
+    }
+    expect(isBlocked).toBeTruthy();
   });
 });

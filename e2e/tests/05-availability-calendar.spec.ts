@@ -6,11 +6,19 @@
  * ═══════════════════════════════════════════════════════════════════════════
  */
 import { test, expect } from '@playwright/test';
-import { TEST_USERS, signInViaUI } from '../utils/helpers';
+import path from 'path';
+import { mockRefreshEndpoint } from '../utils/helpers';
+
+const photographerAuthFile = path.join(process.cwd(), 'e2e', '.auth', 'photographer.json');
+const photographerTokenFile = path.join(process.cwd(), 'e2e', '.auth', 'photographer-token.json');
+const clientAuthFile = path.join(process.cwd(), 'e2e', '.auth', 'client.json');
+const clientTokenFile = path.join(process.cwd(), 'e2e', '.auth', 'client-token.json');
 
 test.describe('Availability Calendar — Photographer Dashboard', () => {
+  test.use({ storageState: photographerAuthFile });
+
   test.beforeEach(async ({ page }) => {
-    await signInViaUI(page, TEST_USERS.photographer.email, TEST_USERS.photographer.password);
+    await mockRefreshEndpoint(page, photographerTokenFile);
     await page.goto('/photographer-dashboard?tab=availability');
     await page.waitForLoadState('networkidle');
     await page.waitForTimeout(2_000);
@@ -126,8 +134,10 @@ test.describe('Availability Calendar — Photographer Dashboard', () => {
 });
 
 test.describe('Availability Calendar — Booking Flow (Client View)', () => {
+  test.use({ storageState: clientAuthFile });
+
   test.beforeEach(async ({ page }) => {
-    await signInViaUI(page, TEST_USERS.client.email, TEST_USERS.client.password);
+    await mockRefreshEndpoint(page, clientTokenFile);
   });
 
   test('AVAIL-007: Client booking page shows availability calendar', async ({ page }) => {
@@ -190,7 +200,7 @@ test.describe('Availability Calendar — Booking Flow (Client View)', () => {
   test('AVAIL-010: Past dates are not selectable', async ({ page }) => {
     await page.goto('/book/00000000-0000-0000-0000-000000000001');
     await page.waitForLoadState('networkidle');
-    await page.waitForTimeout(3_000);
+    await page.waitForTimeout(5_000);
 
     // Past dates should have opacity/disabled styling
     const today = new Date();

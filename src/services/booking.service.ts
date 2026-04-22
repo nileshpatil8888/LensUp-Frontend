@@ -7,6 +7,7 @@ import {
   BookingStatsResponse,
   InitiateBookingResponse,
   AdminBookingPaymentView,
+  CancelBookingResponse,
 } from "@/types/booking.types";
 
 class BookingService {
@@ -74,6 +75,13 @@ class BookingService {
 
   async cancelBooking(bookingId: string): Promise<void> {
     await apiClient.put(`${this.BASE_PATH}/${bookingId}/cancel`);
+  }
+
+  async cancelBookingWithReason(bookingId: string, reason?: string): Promise<CancelBookingResponse> {
+    const response = await apiClient.delete<CancelBookingResponse>(`${this.BASE_PATH}/${bookingId}`, {
+      data: { reason: reason || undefined },
+    });
+    return response.data;
   }
 
   async getPhotographerBookings(photographerId: string, status?: BookingStatus): Promise<BookingResponse[]> {

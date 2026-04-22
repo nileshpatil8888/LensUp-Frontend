@@ -1,11 +1,12 @@
 import { useState, useEffect, useMemo } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useSearchParams, useNavigate } from "react-router-dom";
+import { loadOnboardingState } from '@/lib/onboarding-state';
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Camera, Eye, Users, TrendingUp, Calendar, CheckCircle, XCircle,
   Clock, Upload, Plus, Image, Film, IndianRupee, MapPin, Phone, Mail, Star,
   LayoutDashboard, Wallet, Settings, ChevronRight, FileText,
-  ArrowUpRight, ArrowDownRight, Filter, BarChart3,
+  ArrowUpRight, ArrowDownRight, Filter, BarChart3, Loader2,
 } from "lucide-react";
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
@@ -16,6 +17,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import Navbar from "@/components/Navbar";
 import PageMeta from "@/components/PageMeta";
 import Footer from "@/components/Footer";
@@ -70,6 +75,7 @@ const BOOKING_FILTERS: { label: string; value: BookingStatus | "ALL" }[] = [
 
 const PhotographerDashboard = () => {
   const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
   const initialTab = (searchParams.get("tab") as Tab) || "overview";
   const [activeTab, setActiveTab] = useState<Tab>(
     NAV_ITEMS.some(n => n.id === initialTab) ? initialTab : "overview"
@@ -157,6 +163,18 @@ const PhotographerDashboard = () => {
     }
   };
 
+  // Redirect to onboarding if profile completeness < 40% and wizard not finished/skipped
+  useEffect(() => {
+    if (isLoading || !photographerProfile) return;
+    const score = photographerProfile.completenessScore ?? 0;
+    if (score < 40) {
+      const state = loadOnboardingState();
+      if (!state.finished && !state.skipped) {
+        navigate('/onboarding', { replace: true });
+      }
+    }
+  }, [isLoading, photographerProfile, navigate]);
+
   // Lazy-load portfolio posts
   useEffect(() => {
     if ((activeTab === "portfolio" || activeTab === "overview") && user?.userId) fetchPosts();
@@ -205,6 +223,43 @@ const PhotographerDashboard = () => {
       toast({ title: "Booking Completed" });
       fetchDashboardData();
     } catch { toast({ title: "Error", description: "Failed to complete booking", variant: "destructive" }); }
+  };
+
+  /* ── Photographer cancel booking ───────────────────────────────── */
+  const [cancelDialogBooking, setCancelDialogBooking] = useState<BookingResponse | null>(null);
+  const [cancellingId, setCancellingId] = useState<string | null>(null);
+  const [cancelReason, setCancelReason] = useState('');
+
+  const handlePhotographerCancel = async () => {
+    if (!cancelDialogBooking || cancellingId) return;
+    setCancellingId(cancelDialogBooking.id);
+    try {
+      const result = await bookingService.cancelBookingWithReason(cancelDialogBooking.id, cancelReason.trim() || undefined);
+      const refundAmt = result.refundAmount || 0;
+      toast({
+        title: "Booking Cancelled",
+        description: refundAmt > 0
+          ? `Full refund of ₹${refundAmt.toLocaleString('en-IN')} will be issued to the client.`
+          : "The booking has been cancelled.",
+      });
+      setCancelDialogBooking(null);
+      setCancelReason('');
+      fetchDashboardData();
+    } catch (err: any) {
+      const status = err?.response?.status;
+      const msg = err?.response?.data?.error;
+      if (status === 404) {
+        toast({ title: "Not Found", description: "This booking no longer exists.", variant: "destructive" });
+      } else if (status === 403) {
+        toast({ title: "Forbidden", description: msg || "You can only cancel your own bookings.", variant: "destructive" });
+      } else if (status === 400) {
+        toast({ title: "Cannot Cancel", description: msg || "This booking cannot be cancelled.", variant: "destructive" });
+      } else {
+        toast({ title: "Error", description: "Failed to cancel booking.", variant: "destructive" });
+      }
+    } finally {
+      setCancellingId(null);
+    }
   };
 
   /* ── Profile save ──────────────────────────────────────────────── */
@@ -341,7 +396,7 @@ const PhotographerDashboard = () => {
                         {pendingBookings.length === 0 ? <EmptyBlock message="No pending booking requests" /> : (
                           <div className="space-y-3">
                             {pendingBookings.slice(0, 3).map(b => (
-                              <BookingCard key={b.id} booking={b} formatDate={formatDate} formatCurrency={formatCurrency} onAccept={handleAcceptBooking} onDecline={handleDeclineBooking} />
+                              <BookingCard key={b.id} booking={b} formatDate={formatDate} formatCurrency={formatCurrency} onAccept={handleAcceptBooking} onDecline={handleDeclineBooking} onCancel={setCancelDialogBooking} />
                             ))}
                           </div>
                         )}
@@ -384,6 +439,22 @@ const PhotographerDashboard = () => {
                                 </div>
                               </div>
                             ))}
+                          </div>
+                        )}
+
+                        {/* ── Onboarding CTA (< 80% completeness) ── */}
+                        {photographerProfile && (photographerProfile.completenessScore ?? 0) < 80 && (() => {
+                          const state = loadOnboardingState();
+                          return !state.finished;
+                        })() && (
+                          <div className="rounded-xl border border-primary/30 bg-primary/5 p-5">
+                            <h3 className="font-display text-sm font-semibold text-foreground">Complete Your Profile</h3>
+                            <p className="mt-1 font-body text-xs text-muted-foreground">
+                              Finish the setup wizard to appear in search results and start getting bookings.
+                            </p>
+                            <Button size="sm" className="mt-3" onClick={() => navigate('/onboarding')}>
+                              Continue Setup <ChevronRight className="ml-1 h-3.5 w-3.5" />
+                            </Button>
                           </div>
                         )}
 
@@ -542,7 +613,7 @@ const PhotographerDashboard = () => {
                           <div className="space-y-3">
                             {filteredBookings.map(b => (
                               <BookingCard key={b.id} booking={b} formatDate={formatDate} formatCurrency={formatCurrency}
-                                onAccept={handleAcceptBooking} onDecline={handleDeclineBooking} onComplete={handleCompleteBooking} showStatus />
+                                onAccept={handleAcceptBooking} onDecline={handleDeclineBooking} onComplete={handleCompleteBooking} onCancel={setCancelDialogBooking} showStatus />
                             ))}
                           </div>
                         )}
@@ -612,6 +683,38 @@ const PhotographerDashboard = () => {
       {activeTab === "portfolio" && <CreatePostModal onPostCreated={fetchPosts} />}
       {activeTab === "reels" && <CreateReelModal onReelCreated={fetchReels} />}
 
+      {/* ── Cancel Booking Dialog (Photographer) ── */}
+      <AlertDialog open={!!cancelDialogBooking} onOpenChange={(open) => { if (!open) setCancelDialogBooking(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Cancel This Booking?</AlertDialogTitle>
+            <AlertDialogDescription asChild>
+              <div className="space-y-3">
+                <p>Cancelling will issue a <span className="font-semibold">full refund</span> to the client and may affect your rating.</p>
+                <Textarea
+                  value={cancelReason}
+                  onChange={(e) => setCancelReason(e.target.value.slice(0, 500))}
+                  placeholder="Reason for cancellation (optional)…"
+                  rows={2}
+                  className="mt-2"
+                />
+              </div>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={!!cancellingId}>Keep Booking</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handlePhotographerCancel}
+              disabled={!!cancellingId}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {cancellingId ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+              Yes, Cancel Booking
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
       <Footer />
     </div>
   );
@@ -625,9 +728,9 @@ export default PhotographerDashboard;
 
 /* ── Booking Card ── */
 
-function BookingCard({ booking: b, formatDate, formatCurrency, onAccept, onDecline, onComplete, showStatus = false }: {
+function BookingCard({ booking: b, formatDate, formatCurrency, onAccept, onDecline, onComplete, onCancel, showStatus = false }: {
   booking: BookingResponse; formatDate: (d: string) => string; formatCurrency: (n: number) => string;
-  onAccept?: (id: string) => void; onDecline?: (id: string, notes?: string) => void; onComplete?: (id: string) => void; showStatus?: boolean;
+  onAccept?: (id: string) => void; onDecline?: (id: string, notes?: string) => void; onComplete?: (id: string) => void; onCancel?: (booking: BookingResponse) => void; showStatus?: boolean;
 }) {
   const [showReject, setShowReject] = useState(false);
   const [rejectNotes, setRejectNotes] = useState("");
@@ -681,9 +784,16 @@ function BookingCard({ booking: b, formatDate, formatCurrency, onAccept, onDecli
             </div>
           )}
           {b.status === "CONFIRMED" && onComplete && (
-            <Button size="sm" variant="outline" className="border-green-500/30 text-green-500 hover:bg-green-500/10 font-body text-xs h-8" onClick={() => onComplete(b.id)}>
-              <CheckCircle className="mr-1 h-3 w-3" /> Complete
-            </Button>
+            <div className="flex gap-2">
+              <Button size="sm" variant="outline" className="border-green-500/30 text-green-500 hover:bg-green-500/10 font-body text-xs h-8" onClick={() => onComplete(b.id)}>
+                <CheckCircle className="mr-1 h-3 w-3" /> Complete
+              </Button>
+              {onCancel && (
+                <Button size="sm" variant="outline" className="border-red-500/30 text-red-400 hover:bg-red-500/10 font-body text-xs h-8" onClick={() => onCancel(b)}>
+                  <XCircle className="mr-1 h-3 w-3" /> Cancel
+                </Button>
+              )}
+            </div>
           )}
         </div>
       </div>

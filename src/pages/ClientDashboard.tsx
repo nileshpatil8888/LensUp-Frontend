@@ -4,6 +4,11 @@ import { motion } from "framer-motion";
 import { Calendar, MapPin, MessageCircle, Star, Clock, Loader2, XCircle, CheckCircle, AlertCircle, IndianRupee } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import Navbar from "@/components/Navbar";
 import PageMeta from "@/components/PageMeta";
@@ -17,6 +22,8 @@ const statusStyles: Record<string, string> = {
   [BookingStatus.PENDING]:            "bg-yellow-500/10 text-yellow-400 border-yellow-500/20",
   [BookingStatus.COMPLETED]:          "bg-primary/10 text-primary border-primary/20",
   [BookingStatus.CANCELLED]:          "bg-red-500/10 text-red-400 border-red-500/20",
+  [BookingStatus.CANCELLED_BY_CLIENT]:       "bg-red-500/10 text-red-400 border-red-500/20",
+  [BookingStatus.CANCELLED_BY_PHOTOGRAPHER]: "bg-red-500/10 text-red-400 border-red-500/20",
   [BookingStatus.AWAITING_PAYMENT]:   "bg-amber-500/10 text-amber-500 border-amber-500/20",
   [BookingStatus.PAYMENT_SUBMITTED]:  "bg-blue-500/10 text-blue-400 border-blue-500/20",
   [BookingStatus.PAYMENT_FAILED]:     "bg-red-600/10 text-red-500 border-red-600/20",
@@ -32,6 +39,8 @@ const statusLabel = (status: BookingStatus): string => {
     [BookingStatus.CONFIRMED]:         'Confirmed',
     [BookingStatus.COMPLETED]:         'Completed',
     [BookingStatus.CANCELLED]:         'Cancelled',
+    [BookingStatus.CANCELLED_BY_CLIENT]:       'Cancelled',
+    [BookingStatus.CANCELLED_BY_PHOTOGRAPHER]: 'Cancelled by Photographer',
     [BookingStatus.REJECTED]:          'Rejected',
   };
   return labels[status] || status.toLowerCase();
@@ -86,24 +95,56 @@ const Bookings = () => {
   };
 
   const [cancellingId, setCancellingId] = useState<string | null>(null);
+  const [cancelDialogBooking, setCancelDialogBooking] = useState<BookingResponse | null>(null);
+  const [cancelReason, setCancelReason] = useState('');
 
-  const handleCancelBooking = async (bookingId: string) => {
-    if (cancellingId) return; // prevent double-click
-    setCancellingId(bookingId);
+  /** Compute refund explanation for the confirmation dialog */
+  const getRefundInfo = (booking: BookingResponse): string => {
+    if (booking.status === BookingStatus.PENDING) {
+      return 'Full refund — no payment has been collected yet.';
+    }
+    if (booking.status === BookingStatus.AWAITING_PAYMENT || booking.status === BookingStatus.PAYMENT_SUBMITTED) {
+      return 'No refund needed — payment has not been verified yet.';
+    }
+    if (booking.status === BookingStatus.CONFIRMED) {
+      const eventDate = new Date(booking.eventDate + 'T00:00:00');
+      const hoursUntilEvent = (eventDate.getTime() - Date.now()) / (1000 * 60 * 60);
+      if (hoursUntilEvent > 48) {
+        const refund = Math.round(booking.price * 0.7);
+        return `70% refund (₹${refund.toLocaleString('en-IN')}) — cancelling more than 48 hours before event.`;
+      }
+      return '0% refund — cancelling less than 48 hours before event.';
+    }
+    return '';
+  };
+
+  const handleCancelBooking = async () => {
+    if (!cancelDialogBooking || cancellingId) return;
+    setCancellingId(cancelDialogBooking.id);
     try {
-      await bookingService.cancelBooking(bookingId);
+      const result = await bookingService.cancelBookingWithReason(cancelDialogBooking.id, cancelReason.trim() || undefined);
+      const refundAmt = result.refundAmount || 0;
       toast({
         title: "Booking Cancelled",
-        description: "Your booking has been cancelled successfully."
+        description: refundAmt > 0
+          ? `₹${refundAmt.toLocaleString('en-IN')} will be refunded in 5-7 business days.`
+          : "Your booking has been cancelled.",
       });
-      fetchBookings(); // Refresh the list
+      setCancelDialogBooking(null);
+      setCancelReason('');
+      fetchBookings();
     } catch (err: any) {
-      console.error("Error cancelling booking:", err);
-      toast({
-        title: "Error",
-        description: "Failed to cancel booking. Please try again.",
-        variant: "destructive"
-      });
+      const status = err?.response?.status;
+      const msg = err?.response?.data?.error;
+      if (status === 404) {
+        toast({ title: "Not Found", description: "This booking no longer exists.", variant: "destructive" });
+      } else if (status === 403) {
+        toast({ title: "Forbidden", description: msg || "You can only cancel your own bookings.", variant: "destructive" });
+      } else if (status === 400) {
+        toast({ title: "Cannot Cancel", description: msg || "This booking cannot be cancelled.", variant: "destructive" });
+      } else {
+        toast({ title: "Error", description: "Failed to cancel booking. Please try again.", variant: "destructive" });
+      }
     } finally {
       setCancellingId(null);
     }
@@ -307,12 +348,12 @@ const Bookings = () => {
                             <Button 
                               size="sm" 
                               variant="destructive"
-                              onClick={() => handleCancelBooking(booking.id)}
+                              onClick={() => { setCancelDialogBooking(booking); setCancelReason(''); }}
                               disabled={cancellingId === booking.id}
                               className="font-body text-xs"
                             >
                               {cancellingId === booking.id ? <Loader2 className="mr-1 h-3 w-3 animate-spin" /> : null}
-                              Cancel
+                              Cancel Booking
                             </Button>
                           )}
                         </div>
@@ -424,6 +465,43 @@ const Bookings = () => {
           </motion.div>
         </div>
       )}
+
+      {/* ── Cancel Booking Dialog ── */}
+      <AlertDialog open={!!cancelDialogBooking} onOpenChange={(open) => { if (!open) setCancelDialogBooking(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Cancel Booking?</AlertDialogTitle>
+            <AlertDialogDescription asChild>
+              <div className="space-y-3">
+                <p>This action cannot be undone.</p>
+                {cancelDialogBooking && (
+                  <p className="rounded-md bg-muted p-3 text-sm font-medium">
+                    {getRefundInfo(cancelDialogBooking)}
+                  </p>
+                )}
+                <Textarea
+                  value={cancelReason}
+                  onChange={(e) => setCancelReason(e.target.value.slice(0, 500))}
+                  placeholder="Reason for cancellation (optional)…"
+                  rows={2}
+                  className="mt-2"
+                />
+              </div>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={!!cancellingId}>Keep Booking</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleCancelBooking}
+              disabled={!!cancellingId}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {cancellingId ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+              Yes, Cancel Booking
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <Footer />
     </div>

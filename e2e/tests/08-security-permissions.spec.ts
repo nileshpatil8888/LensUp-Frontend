@@ -6,13 +6,20 @@
  * ═══════════════════════════════════════════════════════════════════════════
  */
 import { test, expect } from '@playwright/test';
+import path from 'path';
 import {
   TEST_USERS,
   signInViaUI,
   clearAuth,
   getStoredToken,
   API_BASE_URL,
+  mockRefreshEndpoint,
 } from '../utils/helpers';
+
+const clientAuthFile = path.join(process.cwd(), 'e2e', '.auth', 'client.json');
+const clientTokenFile = path.join(process.cwd(), 'e2e', '.auth', 'client-token.json');
+const photographerAuthFile = path.join(process.cwd(), 'e2e', '.auth', 'photographer.json');
+const photographerTokenFile = path.join(process.cwd(), 'e2e', '.auth', 'photographer-token.json');
 
 test.describe('Security — Protected Route Guards (Unauthenticated)', () => {
   test.beforeEach(async ({ page }) => {
@@ -145,81 +152,75 @@ test.describe('Security — Public Routes (Accessible Without Auth)', () => {
 });
 
 test.describe('Security — Role-Based Access Control (RBAC)', () => {
-  test('SEC-015: CLIENT cannot access /photographer-dashboard', async ({ page }) => {
-    await signInViaUI(page, TEST_USERS.client.email, TEST_USERS.client.password);
+  test.describe('Client role restrictions', () => {
+    test.use({ storageState: clientAuthFile });
 
-    await page.goto('/photographer-dashboard');
-    // Wait for the RoleGuard redirect instead of networkidle
-    await page.waitForURL((url) => !url.pathname.includes('/photographer-dashboard'), { timeout: 10_000 }).catch(() => {});
-    await page.waitForTimeout(2_000);
+    test('SEC-015: CLIENT cannot access /photographer-dashboard', async ({ page }) => {
+      await mockRefreshEndpoint(page, clientTokenFile);
+      await page.goto('/photographer-dashboard');
+      await page.waitForURL((url) => !url.pathname.includes('/photographer-dashboard'), { timeout: 10_000 }).catch(() => {});
+      await page.waitForTimeout(2_000);
 
-    const url = page.url();
-    // Should redirect to /Home (RoleGuard fallback)
-    const isBlocked = !url.includes('/photographer-dashboard') || url.includes('/Home');
-    
-    if (url.includes('/photographer-dashboard')) {
-      console.log('DEFECT: CLIENT role can access /photographer-dashboard — RoleGuard may not be working');
-    }
+      const url = page.url();
+      const isBlocked = !url.includes('/photographer-dashboard') || url.includes('/Home');
+      if (url.includes('/photographer-dashboard')) {
+        console.log('DEFECT: CLIENT role can access /photographer-dashboard — RoleGuard may not be working');
+      }
+      expect(isBlocked).toBeTruthy();
+    });
 
-    expect(isBlocked).toBeTruthy();
+    test('SEC-018: CLIENT cannot access /collab/:id', async ({ page }) => {
+      await mockRefreshEndpoint(page, clientTokenFile);
+      await page.goto('/collab/some-collab-id');
+      await page.waitForLoadState('networkidle');
+      await page.waitForTimeout(2_000);
+
+      const url = page.url();
+      const isBlocked = !url.includes('/collab/') || url.includes('/Home');
+      if (url.includes('/collab/')) {
+        console.log('DEFECT: CLIENT role can access /collab/:id — should be PHOTOGRAPHER-only');
+      }
+      expect(isBlocked).toBeTruthy();
+    });
   });
 
-  test('SEC-016: PHOTOGRAPHER cannot access /bookings (client bookings)', async ({ page }) => {
-    await signInViaUI(page, TEST_USERS.photographer.email, TEST_USERS.photographer.password);
+  test.describe('Photographer role restrictions', () => {
+    test.use({ storageState: photographerAuthFile });
 
-    await page.goto('/bookings');
-    await page.waitForLoadState('networkidle');
-    await page.waitForTimeout(2_000);
+    test('SEC-016: PHOTOGRAPHER cannot access /bookings (client bookings)', async ({ page }) => {
+      await mockRefreshEndpoint(page, photographerTokenFile);
+      await page.goto('/bookings');
+      await page.waitForLoadState('networkidle');
+      await page.waitForTimeout(2_000);
 
-    const url = page.url();
-    const isBlocked = !url.includes('/bookings') || url.includes('/Home');
-    
-    if (url.includes('/bookings')) {
-      console.log('DEFECT: PHOTOGRAPHER role can access /bookings — should be CLIENT-only');
-    }
+      const url = page.url();
+      const isBlocked = !url.includes('/bookings') || url.includes('/Home');
+      if (url.includes('/bookings')) {
+        console.log('DEFECT: PHOTOGRAPHER role can access /bookings — should be CLIENT-only');
+      }
+      expect(isBlocked).toBeTruthy();
+    });
 
-    expect(isBlocked).toBeTruthy();
-  });
+    test('SEC-017: PHOTOGRAPHER cannot access /book/:id', async ({ page }) => {
+      await mockRefreshEndpoint(page, photographerTokenFile);
+      await page.goto('/book/00000000-0000-0000-0000-000000000001');
+      await page.waitForLoadState('networkidle');
+      await page.waitForTimeout(2_000);
 
-  test('SEC-017: PHOTOGRAPHER cannot access /book/:id', async ({ page }) => {
-    await signInViaUI(page, TEST_USERS.photographer.email, TEST_USERS.photographer.password);
-
-    await page.goto('/book/00000000-0000-0000-0000-000000000001');
-    await page.waitForLoadState('networkidle');
-    await page.waitForTimeout(2_000);
-
-    const url = page.url();
-    const isBlocked = !url.includes('/book/') || url.includes('/Home');
-    
-    if (url.includes('/book/')) {
-      console.log('DEFECT: PHOTOGRAPHER role can access /book/:id — should be CLIENT-only');
-    }
-
-    expect(isBlocked).toBeTruthy();
-  });
-
-  test('SEC-018: CLIENT cannot access /collab/:id', async ({ page }) => {
-    await signInViaUI(page, TEST_USERS.client.email, TEST_USERS.client.password);
-
-    await page.goto('/collab/some-collab-id');
-    await page.waitForLoadState('networkidle');
-    await page.waitForTimeout(2_000);
-
-    const url = page.url();
-    const isBlocked = !url.includes('/collab/') || url.includes('/Home');
-
-    if (url.includes('/collab/')) {
-      console.log('DEFECT: CLIENT role can access /collab/:id — should be PHOTOGRAPHER-only');
-    }
-
-    expect(isBlocked).toBeTruthy();
+      const url = page.url();
+      const isBlocked = !url.includes('/book/') || url.includes('/Home');
+      if (url.includes('/book/')) {
+        console.log('DEFECT: PHOTOGRAPHER role can access /book/:id — should be CLIENT-only');
+      }
+      expect(isBlocked).toBeTruthy();
+    });
   });
 });
 
 test.describe('Security — Token & Session Handling', () => {
-  test('SEC-019: API calls include Authorization header', async ({ page }) => {
-    await signInViaUI(page, TEST_USERS.client.email, TEST_USERS.client.password);
+  test.use({ storageState: clientAuthFile });
 
+  test('SEC-019: API calls include Authorization header', async ({ page }) => {
     // Monitor API requests
     const requests: { url: string; headers: Record<string, string> }[] = [];
     page.on('request', (req) => {
@@ -231,6 +232,7 @@ test.describe('Security — Token & Session Handling', () => {
       }
     });
 
+    await mockRefreshEndpoint(page, clientTokenFile);
     // Trigger an API call
     await page.goto('/bookings');
     await page.waitForLoadState('networkidle');
@@ -245,19 +247,21 @@ test.describe('Security — Token & Session Handling', () => {
   });
 
   test('SEC-020: Expired/invalid token triggers redirect to /signin', async ({ page }) => {
-    await signInViaUI(page, TEST_USERS.client.email, TEST_USERS.client.password);
+    await mockRefreshEndpoint(page, clientTokenFile);
+    await page.goto('/Home');
+    await page.waitForLoadState('networkidle');
 
-    // Corrupt the token
+    // Clear auth to simulate expired session
     await page.evaluate(() => {
-      localStorage.setItem('auth_token', 'invalid-token-value');
+      localStorage.removeItem('auth_user');
     });
 
     // Navigate to protected page that makes API calls
     await page.goto('/bookings');
     await page.waitForLoadState('networkidle');
-    await page.waitForTimeout(5_000);
+    await page.waitForTimeout(3_000);
 
-    // Should eventually redirect to /signin due to 401
+    // Should redirect to /signin since auth_user is gone
     const url = page.url();
     const wasRedirected = url.includes('/signin') || url.includes('/Home');
     
@@ -267,7 +271,10 @@ test.describe('Security — Token & Session Handling', () => {
   });
 
   test('SEC-021: Token not sent on auth endpoints (signin/signup)', async ({ page }) => {
-    // Set a fake token first
+    // Clear auth first so the /signin page doesn't redirect away
+    await clearAuth(page);
+
+    // Set a fake token to simulate a prior session
     await page.goto('/');
     await page.evaluate(() => {
       localStorage.setItem('auth_token', 'some-existing-token');
@@ -354,16 +361,16 @@ test.describe('Security — CORS & API Security', () => {
 });
 
 test.describe('Security — localStorage Security', () => {
+  test.use({ storageState: clientAuthFile });
+
   test('SEC-025: Auth data properly cleared on explicit sign-out', async ({ page }) => {
-    await signInViaUI(page, TEST_USERS.client.email, TEST_USERS.client.password);
-
-    // Verify data exists
-    const tokenBefore = await page.evaluate(() => localStorage.getItem('auth_token'));
-    expect(tokenBefore).toBeTruthy();
-
-    // Navigate to /Home for stable navbar interaction
+    await mockRefreshEndpoint(page, clientTokenFile);
     await page.goto('/Home');
     await page.waitForLoadState('networkidle');
+
+    // Verify auth_user exists in localStorage (JWT is in-memory by design, not localStorage)
+    const userBefore = await page.evaluate(() => localStorage.getItem('auth_user'));
+    expect(userBefore).toBeTruthy();
 
     // Click logout
     // Open dropdown and click logout (Radix DropdownMenu trigger)
@@ -371,16 +378,19 @@ test.describe('Security — localStorage Security', () => {
     await page.getByRole('menuitem', { name: /logout/i }).click();
     await page.waitForTimeout(3_000);
 
-    // Verify data cleared
-    const tokenAfter = await page.evaluate(() => localStorage.getItem('auth_token'));
+    // Verify auth_user cleared from localStorage
     const userAfter = await page.evaluate(() => localStorage.getItem('auth_user'));
-
-    expect(tokenAfter).toBeNull();
     expect(userAfter).toBeNull();
+
+    // Verify no auth_token either (it should never be in localStorage)
+    const tokenAfter = await page.evaluate(() => localStorage.getItem('auth_token'));
+    expect(tokenAfter).toBeNull();
   });
 
   test('SEC-026: No sensitive data in sessionStorage', async ({ page }) => {
-    await signInViaUI(page, TEST_USERS.client.email, TEST_USERS.client.password);
+    await mockRefreshEndpoint(page, clientTokenFile);
+    await page.goto('/Home');
+    await page.waitForLoadState('networkidle');
 
     const sessionData = await page.evaluate(() => {
       const data: Record<string, string | null> = {};

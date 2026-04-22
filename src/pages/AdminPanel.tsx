@@ -70,6 +70,7 @@ export default function AdminPanel() {
   const [paymentLoading, setPaymentLoading] = useState(false);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<"overview" | "users" | "photographers" | "payments">("overview");
+  const [rejectDialog, setRejectDialog] = useState<{ bookingId: string; reason: string } | null>(null);
 
   // Guard: ADMIN only
   useEffect(() => {
@@ -135,7 +136,13 @@ export default function AdminPanel() {
   };
 
   const handleRejectPayment = async (bookingId: string) => {
-    const reason = window.prompt("Rejection reason (optional):");
+    setRejectDialog({ bookingId, reason: '' });
+  };
+
+  const confirmRejectPayment = async () => {
+    if (!rejectDialog) return;
+    const { bookingId, reason } = rejectDialog;
+    setRejectDialog(null);
     try {
       await bookingService.adminRejectPayment(bookingId, reason || undefined);
       setPendingPayments(prev => prev.filter(p => p.bookingId !== bookingId));
@@ -172,6 +179,28 @@ export default function AdminPanel() {
     <>
       <PageMeta title="Admin Panel" />
       <Navbar />
+
+      {/* Reject Payment Dialog */}
+      {rejectDialog && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+          <div className="bg-card border border-border rounded-xl p-6 w-full max-w-md mx-4 shadow-xl">
+            <h2 className="font-display text-lg font-bold text-foreground mb-2">Reject Payment</h2>
+            <p className="font-body text-sm text-muted-foreground mb-4">Provide an optional reason for rejecting this payment.</p>
+            <textarea
+              className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground resize-none focus:outline-none focus:ring-2 focus:ring-primary"
+              rows={3}
+              placeholder="Rejection reason (optional)"
+              value={rejectDialog.reason}
+              onChange={e => setRejectDialog(d => d ? { ...d, reason: e.target.value } : null)}
+            />
+            <div className="flex gap-3 mt-4 justify-end">
+              <Button variant="outline" onClick={() => setRejectDialog(null)}>Cancel</Button>
+              <Button variant="destructive" onClick={confirmRejectPayment}>Reject Payment</Button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <main className="min-h-screen bg-background pt-20 pb-16">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           {/* Header */}

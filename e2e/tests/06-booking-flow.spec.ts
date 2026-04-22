@@ -6,14 +6,22 @@
  * ═══════════════════════════════════════════════════════════════════════════
  */
 import { test, expect } from '@playwright/test';
-import { TEST_USERS, signInViaUI } from '../utils/helpers';
+import path from 'path';
+import { mockRefreshEndpoint } from '../utils/helpers';
+
+const photographerAuthFile = path.join(process.cwd(), 'e2e', '.auth', 'photographer.json');
+const photographerTokenFile = path.join(process.cwd(), 'e2e', '.auth', 'photographer-token.json');
+const clientAuthFile = path.join(process.cwd(), 'e2e', '.auth', 'client.json');
+const clientTokenFile = path.join(process.cwd(), 'e2e', '.auth', 'client-token.json');
 
 /** Hard-coded photographer ID used in dev/test data */
 const TEST_PHOTOGRAPHER_ID = '00000000-0000-0000-0000-000000000001';
 
 test.describe('Booking Flow — 4-Step Wizard (Client)', () => {
+  test.use({ storageState: clientAuthFile });
+
   test.beforeEach(async ({ page }) => {
-    await signInViaUI(page, TEST_USERS.client.email, TEST_USERS.client.password);
+    await mockRefreshEndpoint(page, clientTokenFile);
   });
 
   test('BOOK-001: Booking page loads with step indicator', async ({ page }) => {
@@ -215,8 +223,10 @@ test.describe('Booking Flow — 4-Step Wizard (Client)', () => {
 });
 
 test.describe('Booking Flow — Client Dashboard (My Bookings)', () => {
+  test.use({ storageState: clientAuthFile });
+
   test.beforeEach(async ({ page }) => {
-    await signInViaUI(page, TEST_USERS.client.email, TEST_USERS.client.password);
+    await mockRefreshEndpoint(page, clientTokenFile);
     await page.goto('/bookings');
     await page.waitForLoadState('networkidle');
     await page.waitForTimeout(2_000);
@@ -263,9 +273,9 @@ test.describe('Booking Flow — Client Dashboard (My Bookings)', () => {
     const hasCards = await bookingCard.isVisible().catch(() => false);
 
     if (hasCards) {
-      // Should show status badge
-      const statusBadge = bookingCard.locator('.badge, [class*="badge"]').first();
-      await expect(statusBadge).toBeVisible();
+      // Status text is the badge — check it's visible within the card
+      const statusText = bookingCard.getByText(/pending|confirmed|completed|cancelled/i).first();
+      await expect(statusText).toBeVisible();
 
       // Should show date
       const dateInfo = bookingCard.getByText(/\d{4}|\w+ \d+/i).first();
@@ -325,8 +335,10 @@ test.describe('Booking Flow — Client Dashboard (My Bookings)', () => {
 });
 
 test.describe('Booking Flow — Photographer Booking Management', () => {
+  test.use({ storageState: photographerAuthFile });
+
   test.beforeEach(async ({ page }) => {
-    await signInViaUI(page, TEST_USERS.photographer.email, TEST_USERS.photographer.password);
+    await mockRefreshEndpoint(page, photographerTokenFile);
     await page.goto('/photographer-dashboard?tab=bookings');
     await page.waitForLoadState('networkidle');
     await page.waitForTimeout(2_000);

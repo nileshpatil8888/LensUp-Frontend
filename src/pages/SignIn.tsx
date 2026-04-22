@@ -19,16 +19,17 @@ const SignIn = forwardRef<HTMLDivElement>((_, ref) => {
   const [password, setPassword] = useState("");
   const [searchParams] = useSearchParams();
   const { toast } = useToast();
-  const { signIn, isLoading, isAuthenticated, user } = useAuth();
+  const { signIn, isLoading, isAuthenticated, isInitializing, user } = useAuth();
   const navigate = useNavigate();
 
   // Redirect already-authenticated users to their dashboard
   useEffect(() => {
+    if (isInitializing) return; // Wait for auth state to hydrate before redirecting
     if (isAuthenticated && user) {
       const dest = user.role === UserRole.PHOTOGRAPHER ? '/photographer-dashboard' : '/bookings';
       navigate(dest, { replace: true });
     }
-  }, [isAuthenticated, user, navigate]);
+  }, [isAuthenticated, user, isInitializing, navigate]);
 
   // Check if redirected due to expired token
   useEffect(() => {

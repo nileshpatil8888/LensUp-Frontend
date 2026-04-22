@@ -45,6 +45,7 @@ const TermsOfService = lazy(() => import("./pages/TermsOfService"));
 const PrivacyPolicy = lazy(() => import("./pages/PrivacyPolicy"));
 const AdminPanel = lazy(() => import("./pages/AdminPanel"));
 const UpiPayment = lazy(() => import("./pages/UpiPayment"));
+const PhotographerOnboarding = lazy(() => import("./pages/PhotographerOnboarding"));
 
 
 const queryClient = new QueryClient({
@@ -127,6 +128,13 @@ const AnimatedRoutes = () => {
             <ProtectedRoute>
               <RoleGuard allowedRoles={[UserRole.PHOTOGRAPHER]}>
                 <PhotographerDashboard />
+              </RoleGuard>
+            </ProtectedRoute>
+          } />
+          <Route path="/onboarding" element={
+            <ProtectedRoute>
+              <RoleGuard allowedRoles={[UserRole.PHOTOGRAPHER]}>
+                <PhotographerOnboarding />
               </RoleGuard>
             </ProtectedRoute>
           } />

@@ -6,6 +6,9 @@ import { defineConfig, devices } from '@playwright/test';
  */
 export default defineConfig({
   testDir: './e2e/tests',
+
+  /* Global setup: signs in once per role and saves auth state to disk */
+  globalSetup: './e2e/utils/global-setup.ts',
   
   /* Maximum time one test can run */
   timeout: 60_000,
@@ -22,7 +25,7 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
 
   /* Retry on CI only */
-  retries: process.env.CI ? 2 : 0,
+  retries: process.env.CI ? 2 : 1,
 
   /* Reporter */
   reporter: [
@@ -33,7 +36,7 @@ export default defineConfig({
 
   /* Shared settings for all the projects below */
   use: {
-    baseURL: 'http://localhost:5173',
+    baseURL: 'http://localhost:5175',
 
     /* Collect trace on failure */
     trace: 'on-first-retry',

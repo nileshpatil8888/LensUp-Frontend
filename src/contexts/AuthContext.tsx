@@ -130,8 +130,8 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
   // Cross-tab session sync: detect logout/login in other browser tabs
   useEffect(() => {
     const handleStorageChange = (e: StorageEvent) => {
-      if (e.key === 'auth_token' && !e.newValue) {
-        // Token was removed in another tab — clear state here too
+      if (e.key === 'auth_user' && !e.newValue) {
+        // User data was removed in another tab — clear state here too
         setUser(null);
         queryClient.clear();
         resetAuthRedirectGuard();

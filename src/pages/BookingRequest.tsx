@@ -259,7 +259,7 @@ const BookingRequest = () => {
             Your account is registered as a Photographer. To collaborate with {photographer.name}, use the Collab Request feature instead.
           </p>
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
-            <Link to={`/collab-request/${photographer.id}`}>
+            <Link to={`/collab/${photographer.id}`}>
               <Button className="w-full sm:w-auto">Send Collab Request</Button>
             </Link>
             <Link to={`/photographer/${photographer.id}`}>

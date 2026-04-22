@@ -94,7 +94,7 @@ const ReelCard = ({ reel, isActive, onLike, onSave, isAuthenticated, myProfileId
       setLiked(prevLiked);
       setLikes(prevLikes);
     } finally {
-      setTimeout(() => { likeInFlight.current = false; }, 500);
+      likeInFlight.current = false;
     }
   };
 

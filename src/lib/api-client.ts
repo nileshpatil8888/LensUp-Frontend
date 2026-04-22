@@ -128,10 +128,10 @@ apiClient.interceptors.response.use(
               onRefreshResult('');
               tokenStore.clear();
               localStorage.removeItem('auth_user');
+              // Dispatch event so AuthContext clears React state and navigates via Router
               window.dispatchEvent(
                 new CustomEvent('snapzera:auth-expired', { detail: { from: currentPath } })
               );
-              setTimeout(() => window.location.replace('/signin?reason=session-expired'), 300);
             } else if (isNetworkFailure || (refreshStatus && refreshStatus >= 500)) {
               // Backend unreachable — let the request fail gracefully (toast will show)
               onRefreshResult('');
@@ -142,7 +142,6 @@ apiClient.interceptors.response.use(
               window.dispatchEvent(
                 new CustomEvent('snapzera:auth-expired', { detail: { from: currentPath } })
               );
-              setTimeout(() => window.location.replace('/signin?reason=session-expired'), 300);
             }
           });
       }

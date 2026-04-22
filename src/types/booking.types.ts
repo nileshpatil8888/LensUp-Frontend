@@ -10,6 +10,8 @@ export enum BookingStatus {
   CONFIRMED  = 'CONFIRMED',
   REJECTED   = 'REJECTED',
   CANCELLED  = 'CANCELLED',
+  CANCELLED_BY_CLIENT       = 'CANCELLED_BY_CLIENT',
+  CANCELLED_BY_PHOTOGRAPHER = 'CANCELLED_BY_PHOTOGRAPHER',
   COMPLETED  = 'COMPLETED',
 }
 
@@ -45,6 +47,8 @@ export interface BookingResponse {
   updatedAt?: string;
   message?: string;
   photographerNotes?: string;
+  cancellationReason?: string;
+  refundAmount?: number;
 }
 
 export interface BookingWithDetails extends BookingResponse {
@@ -66,6 +70,14 @@ export interface BookingQueryParams {
   status?: BookingStatus;
   page?: number;
   size?: number;
+}
+
+// ── Cancellation Types ────────────────────────────────────────────────────
+
+export interface CancelBookingResponse {
+  bookingId: string;
+  status: string;
+  refundAmount: number;
 }
 
 // ── UPI Payment Types ─────────────────────────────────────────────────────

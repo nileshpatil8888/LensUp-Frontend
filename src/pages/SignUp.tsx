@@ -24,16 +24,17 @@ const SignUp = forwardRef<HTMLDivElement>((_, ref) => {
     password: "" 
   });
   const { toast } = useToast();
-  const { signUp, isLoading, isAuthenticated, user } = useAuth();
+  const { signUp, isLoading, isAuthenticated, isInitializing, user } = useAuth();
   const navigate = useNavigate();
 
   // Redirect already-authenticated users
   useEffect(() => {
+    if (isInitializing) return; // Wait for auth state to hydrate before redirecting
     if (isAuthenticated && user) {
       const dest = user.role === UserRole.PHOTOGRAPHER ? '/photographer-dashboard' : '/bookings';
       navigate(dest, { replace: true });
     }
-  }, [isAuthenticated, user, navigate]);
+  }, [isAuthenticated, user, isInitializing, navigate]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

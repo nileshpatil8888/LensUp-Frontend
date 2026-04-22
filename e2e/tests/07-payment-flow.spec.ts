@@ -7,11 +7,17 @@
  * ═══════════════════════════════════════════════════════════════════════════
  */
 import { test, expect } from '@playwright/test';
-import { TEST_USERS, signInViaUI } from '../utils/helpers';
+import path from 'path';
+import { mockRefreshEndpoint } from '../utils/helpers';
+
+const clientAuthFile = path.join(process.cwd(), 'e2e', '.auth', 'client.json');
+const clientTokenFile = path.join(process.cwd(), 'e2e', '.auth', 'client-token.json');
+const photographerAuthFile = path.join(process.cwd(), 'e2e', '.auth', 'photographer.json');
+const photographerTokenFile = path.join(process.cwd(), 'e2e', '.auth', 'photographer-token.json');
 
 const TEST_PHOTOGRAPHER_ID = '00000000-0000-0000-0000-000000000001';
 
-test.describe('Payment Flow — Pricing Display', () => {
+test.describe('Payment Flow — Pricing Display (Public)', () => {
   test('PAY-001: Photographer profile shows starting price', async ({ page }) => {
     await page.goto(`/photographer/${TEST_PHOTOGRAPHER_ID}`);
     await page.waitForLoadState('networkidle');
@@ -42,9 +48,13 @@ test.describe('Payment Flow — Pricing Display', () => {
       console.log('INFO: No posts with pricing overlay found in feed');
     }
   });
+});
+
+test.describe('Payment Flow — Pricing Display (Authenticated)', () => {
+  test.use({ storageState: clientAuthFile });
 
   test('PAY-003: Booking wizard has budget selection', async ({ page }) => {
-    await signInViaUI(page, TEST_USERS.client.email, TEST_USERS.client.password);
+    await mockRefreshEndpoint(page, clientTokenFile);
     await page.goto(`/book/${TEST_PHOTOGRAPHER_ID}`);
     await page.waitForLoadState('networkidle');
     await page.waitForTimeout(5_000);
@@ -61,8 +71,10 @@ test.describe('Payment Flow — Pricing Display', () => {
 });
 
 test.describe('Payment Flow — Booking Price Confirmation', () => {
+  test.use({ storageState: clientAuthFile });
+
   test('PAY-004: Booking review step shows price summary', async ({ page }) => {
-    await signInViaUI(page, TEST_USERS.client.email, TEST_USERS.client.password);
+    await mockRefreshEndpoint(page, clientTokenFile);
     await page.goto(`/book/${TEST_PHOTOGRAPHER_ID}`);
     await page.waitForLoadState('networkidle');
     await page.waitForTimeout(3_000);
@@ -74,7 +86,7 @@ test.describe('Payment Flow — Booking Price Confirmation', () => {
   });
 
   test('PAY-005: Booking price stored correctly in booking response', async ({ page }) => {
-    await signInViaUI(page, TEST_USERS.client.email, TEST_USERS.client.password);
+    await mockRefreshEndpoint(page, clientTokenFile);
     await page.goto('/bookings');
     await page.waitForLoadState('networkidle');
     await page.waitForTimeout(3_000);
@@ -92,28 +104,11 @@ test.describe('Payment Flow — Booking Price Confirmation', () => {
   });
 });
 
-test.describe('Payment Flow — Payment Gateway (Future Feature)', () => {
-  test('PAY-006: Document — No payment gateway integration exists', async ({ page }) => {
-    // This test documents that the platform currently operates without
-    // an integrated payment gateway. Bookings are created with a price
-    // but no actual payment processing occurs.
-    
-    // Check for any payment-related routes
-    await page.goto('/payment');
-    await page.waitForLoadState('networkidle');
-    const url = page.url();
-
-    // Should show 404 or redirect
-    const is404 = url.includes('/payment') || url.includes('404') || url.includes('/Home');
-    
-    console.log('DOCUMENTED: No /payment route exists. Payment processing is not yet implemented.');
-    console.log('RECOMMENDATION: Integrate Razorpay/Stripe for payment processing before production launch.');
-    
-    expect(true).toBeTruthy(); // Pass — this is a documentation test
-  });
+test.describe('Payment Flow — Photographer Earnings', () => {
+  test.use({ storageState: photographerAuthFile });
 
   test('PAY-007: Earnings tab shows revenue data without payment gateway', async ({ page }) => {
-    await signInViaUI(page, TEST_USERS.photographer.email, TEST_USERS.photographer.password);
+    await mockRefreshEndpoint(page, photographerTokenFile);
     await page.goto('/photographer-dashboard?tab=earnings');
     await page.waitForLoadState('networkidle');
     await page.waitForTimeout(3_000);
@@ -127,8 +122,10 @@ test.describe('Payment Flow — Payment Gateway (Future Feature)', () => {
 });
 
 test.describe('Payment Flow — Currency Display', () => {
+  test.use({ storageState: photographerAuthFile });
+
   test('PAY-008: Currency displayed in INR format', async ({ page }) => {
-    await signInViaUI(page, TEST_USERS.photographer.email, TEST_USERS.photographer.password);
+    await mockRefreshEndpoint(page, photographerTokenFile);
     await page.goto('/photographer-dashboard');
     await page.waitForLoadState('networkidle');
     await page.waitForTimeout(3_000);

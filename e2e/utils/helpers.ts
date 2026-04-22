@@ -3,7 +3,10 @@ import { Page } from '@playwright/test';
 /**
  * Test user credentials for E2E tests.
  * These must match existing users in the backend database.
- * If they don't exist, tests will document failures accordingly.
+ * Verified users in snapzera DB (Docker container snapzera-postgres):
+ *   testclient@snapzera.com  (id=19, CLIENT, active)
+ *   testphoto@snapzera.com   (id=20, PHOTOGRAPHER, active, photographerUUID=771f37ee-...)
+ *   testadmin@snapzera.com   (id=22, ADMIN, active)
  */
 export const TEST_USERS = {
   client: {
@@ -14,10 +17,10 @@ export const TEST_USERS = {
     role: 'CLIENT' as const,
   },
   photographer: {
-    email: 'testphotographer@snapzera.com',
+    email: 'testphoto@snapzera.com',
     password: 'Test@1234',
     firstName: 'Test',
-    lastName: 'Photographer',
+    lastName: 'Photo',
     role: 'PHOTOGRAPHER' as const,
   },
   /** For signup tests – use a unique email each run */
@@ -53,6 +56,11 @@ export async function signInViaUI(
  * Helper: perform sign-in by injecting auth tokens directly into localStorage.
  * Much faster than going through the UI each time.
  * Requires the API to be running.
+ *
+ * IMPORTANT: The app stores the JWT access token in-memory (tokenStore), NOT localStorage.
+ * Only auth_user metadata is stored in localStorage. After page.goto('/'), AuthContext
+ * calls silentRefresh (using the HttpOnly refresh cookie set by this API call) to
+ * restore the in-memory token.
  */
 export async function signInViaAPI(
   page: Page,
@@ -69,26 +77,27 @@ export async function signInViaAPI(
 
   const data = await response.json();
 
-  // Inject into localStorage
+  const userPayload = {
+    userId: data.userId,
+    email: data.email,
+    firstName: data.firstName,
+    lastName: data.lastName,
+    role: data.role,
+  };
+
+  // Navigate to app and inject auth_user into localStorage so AuthContext can read it.
+  // The HttpOnly refresh cookie was set by the page.request.post above and is shared
+  // with the browser context, so silentRefresh will succeed on reload.
   await page.goto('/');
   await page.evaluate(
-    ({ token, user }) => {
-      localStorage.setItem('auth_token', token);
+    (user) => {
+      // auth_user is what the app reads from localStorage for user metadata
       localStorage.setItem('auth_user', JSON.stringify(user));
     },
-    {
-      token: data.token,
-      user: {
-        userId: data.userId,
-        email: data.email,
-        firstName: data.firstName,
-        lastName: data.lastName,
-        role: data.role,
-      },
-    },
+    userPayload,
   );
 
-  // Reload so AuthContext picks up the stored data
+  // Reload so AuthContext's initAuth picks up auth_user and runs silentRefresh
   await page.reload();
   await page.waitForLoadState('networkidle');
 
@@ -97,12 +106,31 @@ export async function signInViaAPI(
 
 /**
  * Helper: clear auth state from localStorage.
+ * Navigates to the app root first to ensure localStorage is accessible.
  */
 export async function clearAuth(page: Page): Promise<void> {
-  await page.evaluate(() => {
-    localStorage.removeItem('auth_token');
-    localStorage.removeItem('auth_user');
-  });
+  try {
+    // Ensure we're on the app domain before accessing localStorage
+    const currentUrl = page.url();
+    if (!currentUrl.startsWith('http://localhost:5175') && !currentUrl.startsWith('http://localhost:5173')) {
+      await page.goto('/');
+    }
+    await page.evaluate(() => {
+      localStorage.removeItem('auth_token');
+      localStorage.removeItem('auth_user');
+    });
+  } catch {
+    // If we can't access localStorage (e.g., about:blank), just navigate to app root
+    try {
+      await page.goto('/');
+      await page.evaluate(() => {
+        localStorage.removeItem('auth_token');
+        localStorage.removeItem('auth_user');
+      });
+    } catch {
+      // Ignore — test will handle auth state naturally
+    }
+  }
 }
 
 /**
@@ -162,12 +190,65 @@ export async function getStoredUser(page: Page): Promise<Record<string, unknown>
 
 /**
  * Helper: get the stored auth token.
+ * NOTE: The app stores the JWT in-memory (tokenStore), NOT in localStorage.
+ * This helper checks if auth_user exists in localStorage as a proxy for
+ * "authenticated state is stored". Returns the user's email as a truthy value
+ * if authenticated, or null if not.
  */
 export async function getStoredToken(page: Page): Promise<string | null> {
-  return page.evaluate(() => localStorage.getItem('auth_token'));
+  return page.evaluate(() => {
+    // The actual JWT is in-memory (tokenStore), not localStorage.
+    // We return auth_user.email as a proxy for authentication state.
+    const raw = localStorage.getItem('auth_user');
+    if (!raw) return null;
+    try {
+      const user = JSON.parse(raw);
+      return user?.email || null;
+    } catch {
+      return null;
+    }
+  });
 }
 
 /**
  * API base URL.
  */
 export const API_BASE_URL = 'http://localhost:8089';
+
+/**
+ * Helper: mock the /api/v1/auth/refresh endpoint to return a saved JWT.
+ *
+ * This is required when using storageState with a rotating refresh token backend.
+ * The backend invalidates each refresh token on use, so every new Playwright browser
+ * context that restores the same storageState will fail on silentRefresh (401).
+ *
+ * This mock intercepts the refresh call and returns the JWT saved by global-setup.ts,
+ * allowing all tests in a describe block to share the same auth session without
+ * making real refresh calls (which would rotate and invalidate the token).
+ *
+ * IMPORTANT: Call this BEFORE page.goto() in beforeEach.
+ * The JWT expires after 15 minutes — if the full test run takes longer, extend
+ * jwt.expiration in application.properties.
+ */
+export async function mockRefreshEndpoint(page: Page, tokenFilePath: string): Promise<void> {
+  let tokenData: { token: string; user: Record<string, unknown> } | null = null;
+
+  try {
+    const { readFileSync } = await import('fs');
+    const raw = readFileSync(tokenFilePath, 'utf-8');
+    tokenData = JSON.parse(raw);
+  } catch {
+    // Token file not found — skip mocking (test will attempt real refresh)
+    return;
+  }
+
+  if (!tokenData?.token) return;
+
+  await page.route('**/api/v1/auth/refresh', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ token: tokenData!.token }),
+    });
+  });
+}
