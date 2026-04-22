@@ -36,9 +36,15 @@ export interface FeedItem {
 
 /* ── Normalisers ── */
 
-/** Ensure Unsplash URLs include a reasonable size param */
+/** Ensure Unsplash URLs include a reasonable size param; replace dead placeholder domains */
 function sizedUrl(url: string): string {
   if (!url) return url;
+  // Replace dead via.placeholder.com with working placehold.co
+  if (url.includes('via.placeholder.com')) {
+    const match = url.match(/(\d+)x(\d+)/);
+    if (match) return `https://placehold.co/${match[1]}x${match[2]}/1a1a2e/ffffff?text=Photo`;
+    return 'https://placehold.co/800x600/1a1a2e/ffffff?text=Photo';
+  }
   if (url.includes('unsplash.com') && !url.includes('w=')) {
     const sep = url.includes('?') ? '&' : '?';
     return `${url}${sep}w=800&q=80`;

@@ -42,6 +42,7 @@ const ReelCard = ({ reel, isActive, onLike, onSave, isAuthenticated, myProfileId
   const [sharing, setSharing] = useState(false);
   const [imgError, setImgError] = useState(false);
   const [imgLoading, setImgLoading] = useState(true);
+  const isVideo = /\.(mp4|mov|webm|ogg)$/i.test(reel.mediaUrl || '');
   const likeInFlight = useRef(false);
   const saveInFlight = useRef(false);
   const viewTracked = useRef(false);
@@ -195,13 +196,26 @@ const ReelCard = ({ reel, isActive, onLike, onSave, isAuthenticated, myProfileId
               <Loader2 className="h-8 w-8 animate-spin text-primary" />
             </div>
           )}
-          <img
-            src={reel.mediaUrl}
-            alt={reel.caption}
-            className="h-full w-full object-cover"
-            onLoad={() => setImgLoading(false)}
-            onError={() => { setImgError(true); setImgLoading(false); }}
-          />
+          {isVideo ? (
+            <video
+              src={reel.mediaUrl}
+              className="h-full w-full object-cover"
+              autoPlay={isActive}
+              loop
+              muted
+              playsInline
+              onLoadedData={() => setImgLoading(false)}
+              onError={() => { setImgError(true); setImgLoading(false); }}
+            />
+          ) : (
+            <img
+              src={reel.mediaUrl}
+              alt={reel.caption}
+              className="h-full w-full object-cover"
+              onLoad={() => setImgLoading(false)}
+              onError={() => { setImgError(true); setImgLoading(false); }}
+            />
+          )}
         </>
       )}
 
@@ -575,7 +589,11 @@ const Reels = () => {
                   i === activeIndex ? "border-primary" : "border-border opacity-60 hover:opacity-100"
                 }`}
               >
-                <img src={reel.mediaUrl} alt="" className="h-full w-full object-cover" />
+                {/\.(mp4|mov|webm|ogg)$/i.test(reel.mediaUrl || '') ? (
+                  <video src={reel.mediaUrl} className="h-full w-full object-cover" muted playsInline />
+                ) : (
+                  <img src={reel.mediaUrl} alt="" className="h-full w-full object-cover" />
+                )}
                 <div className="absolute bottom-1 left-1 right-1 flex items-center gap-0.5">
                   <Eye className="h-2.5 w-2.5 text-foreground" />
                   <span className="font-body text-[9px] text-foreground font-medium">
