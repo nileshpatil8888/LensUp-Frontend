@@ -85,8 +85,8 @@ function normaliseReel(r: ReelResponse): FeedItem {
     comments: r.commentCount,
     views: r.viewCount,
     createdAt: r.createdAt || '',
-    isLiked: false,
-    isSaved: false,
+    isLiked: r.isLiked ?? false,
+    isSaved: r.isSaved ?? false,
     _raw: r,
   };
 }
@@ -113,10 +113,10 @@ const PAGE_SIZE = POSTS_PER_PAGE + REELS_PER_PAGE; // combined items per virtual
 export function useHomeFeed(category?: string, search?: string) {
   const { user } = useAuth();
 
-  // Pre-fetch all reels once (they have denormalized counts, no N+1, ~1200 items)
+  // Pre-fetch first page of reels (paginated, no full table dump)
   const { data: allReels } = useQuery({
     queryKey: ['reels-all'],
-    queryFn: () => reelService.getReelsFeed().catch(() => [] as ReelResponse[]),
+    queryFn: () => reelService.getReelsFeed(0, 20).catch(() => [] as ReelResponse[]),
     staleTime: 3 * 60 * 1000,
     refetchOnWindowFocus: false,
   });
@@ -172,6 +172,6 @@ export function useHomeFeed(category?: string, search?: string) {
     initialPageParam: 0,
     staleTime: 2 * 60 * 1000,
     refetchOnWindowFocus: false,
-    enabled: allReels !== undefined, // wait for reels to load first
+    enabled: true, // load posts in parallel with reels
   });
 }

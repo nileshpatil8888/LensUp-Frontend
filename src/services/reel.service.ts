@@ -1,19 +1,49 @@
 import apiClient from '@/lib/api-client';
 import { ReelResponse, CommentRequest, Comment, CreateReelRequest } from "@/types/reel.types";
 
+interface PaginatedReelResponse {
+  content: ReelResponse[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+  first: boolean;
+  last: boolean;
+}
+
 class ReelService {
   private readonly BASE_PATH = "/api/v1/reels";
 
   /**
-   * Get reels feed (optionally with per-user like/save status)
+   * Get paginated reels feed with per-user like/save status when authenticated.
    */
-  async getReelsFeed(): Promise<ReelResponse[]> {
-    const response = await apiClient.get(this.BASE_PATH);
-    // Handle paginated response (Spring Boot may wrap in { content: [...] })
+  async getReelsFeed(page: number = 0, size: number = 10): Promise<ReelResponse[]> {
+    const response = await apiClient.get<PaginatedReelResponse | ReelResponse[]>(
+      this.BASE_PATH,
+      { params: { page, size } }
+    );
     const data = response.data;
+    // Handle both paginated and legacy array responses
     if (Array.isArray(data)) return data;
-    if (data && Array.isArray(data.content)) return data.content;
+    if (data && Array.isArray((data as PaginatedReelResponse).content)) {
+      return (data as PaginatedReelResponse).content;
+    }
     return [];
+  }
+
+  /**
+   * Get a single page of reels (returns full paginated envelope).
+   */
+  async getReelsFeedPage(page: number = 0, size: number = 10): Promise<PaginatedReelResponse> {
+    const response = await apiClient.get<PaginatedReelResponse>(
+      this.BASE_PATH,
+      { params: { page, size } }
+    );
+    const data = response.data;
+    if (Array.isArray(data)) {
+      return { content: data, page: 0, size: data.length, totalElements: data.length, totalPages: 1, first: true, last: true };
+    }
+    return data;
   }
 
   /**

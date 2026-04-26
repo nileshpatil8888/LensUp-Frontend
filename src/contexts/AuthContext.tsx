@@ -63,7 +63,9 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       return intendedPath;
     }
     const normalizedRole = String(role).toUpperCase();
-    return normalizedRole === 'PHOTOGRAPHER' ? '/photographer-dashboard' : '/bookings';
+    if (normalizedRole === 'PHOTOGRAPHER') return '/photographer-dashboard';
+    if (normalizedRole === 'ADMIN') return '/admin';
+    return '/bookings';
   };
 
   // Initialize auth state via silent refresh — the JWT is in-memory only

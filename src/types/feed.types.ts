@@ -16,6 +16,7 @@ export interface FeedPost {
   category?: string;
   likes: number;
   comments: number;
+  shares?: number;
   createdAt: string;
   isLiked?: boolean;
   isBookmarked?: boolean;

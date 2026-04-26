@@ -31,7 +31,11 @@ const SignUp = forwardRef<HTMLDivElement>((_, ref) => {
   useEffect(() => {
     if (isInitializing) return; // Wait for auth state to hydrate before redirecting
     if (isAuthenticated && user) {
-      const dest = user.role === UserRole.PHOTOGRAPHER ? '/photographer-dashboard' : '/bookings';
+      const dest = user.role === UserRole.PHOTOGRAPHER
+        ? '/photographer-dashboard'
+        : user.role === UserRole.ADMIN
+        ? '/admin'
+        : '/bookings';
       navigate(dest, { replace: true });
     }
   }, [isAuthenticated, user, isInitializing, navigate]);
