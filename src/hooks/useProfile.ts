@@ -2,9 +2,11 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { userProfileService } from '@/services/user-profile.service';
 import feedService from '@/services/feed.service';
 import reelService from '@/services/reel.service';
+import bookingService from '@/services/booking.service';
 import type { UserProfile, UpdateProfileRequest } from '@/types/user-profile.types';
 import type { FeedResponse } from '@/types/feed.types';
 import type { ReelResponse } from '@/types/reel.types';
+import type { BookingResponse } from '@/types/booking.types';
 import { useToast } from '@/hooks/use-toast';
 
 // ─── Profile ────────────────────────────────────────────────────────────────
@@ -85,6 +87,30 @@ export function useUserReels(photographerId: string | undefined) {
     queryKey: ['reels', 'user', photographerId],
     queryFn: () => reelService.getPhotographerReels(photographerId!),
     enabled: !!photographerId,
+    staleTime: 1000 * 60 * 2,
+    retry: 1,
+  });
+}
+
+// ─── Saved / Bookmarked Posts ────────────────────────────────────────────────
+
+export function useSavedPosts(enabled: boolean) {
+  return useQuery<FeedResponse[]>({
+    queryKey: ['posts', 'saved'],
+    queryFn: () => feedService.getBookmarkedPosts(),
+    enabled,
+    staleTime: 1000 * 60 * 2,
+    retry: 1,
+  });
+}
+
+// ─── My Bookings (for Profile bookings tab) ──────────────────────────────────
+
+export function useMyBookings(enabled: boolean) {
+  return useQuery<BookingResponse[]>({
+    queryKey: ['bookings', 'my'],
+    queryFn: () => bookingService.getMyBookings(),
+    enabled,
     staleTime: 1000 * 60 * 2,
     retry: 1,
   });

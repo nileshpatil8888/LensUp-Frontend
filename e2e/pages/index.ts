@@ -1,0 +1,10 @@
+export { BasePage } from './BasePage';
+export { SignInPage } from './SignInPage';
+export { SignUpPage } from './SignUpPage';
+export { HomePage } from './HomePage';
+export { BrowsePage } from './BrowsePage';
+export { BookingWizardPage } from './BookingWizardPage';
+export { ClientDashboardPage } from './ClientDashboardPage';
+export { PhotographerDashboardPage } from './PhotographerDashboardPage';
+export { FeedPage } from './FeedPage';
+export { AdminPanelPage } from './AdminPanelPage';

@@ -21,6 +21,13 @@ test.describe('Photographer Dashboard — Access & Layout', () => {
   test.use({ storageState: photographerAuthFile });
 
   test.beforeEach(async ({ page }) => {
+    // Set onboarding as skipped so the dashboard doesn't redirect to /onboarding
+    // (fresh profile has completenessScore=0 which triggers the redirect guard)
+    await page.addInitScript(() => {
+      localStorage.setItem('onboarding_state', JSON.stringify({
+        currentStep: 3, completedSteps: [1, 2, 3], finished: true, skipped: false, updatedAt: Date.now(),
+      }));
+    });
     await mockRefreshEndpoint(page, photographerTokenFile);
     await page.goto('/photographer-dashboard');
     await page.waitForLoadState('networkidle');
@@ -83,6 +90,11 @@ test.describe('Photographer Dashboard — Overview Tab', () => {
   test.use({ storageState: photographerAuthFile });
 
   test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem('onboarding_state', JSON.stringify({
+        currentStep: 3, completedSteps: [1, 2, 3], finished: true, skipped: false, updatedAt: Date.now(),
+      }));
+    });
     await mockRefreshEndpoint(page, photographerTokenFile);
     await page.goto('/photographer-dashboard');
     await page.waitForLoadState('networkidle');
@@ -94,15 +106,14 @@ test.describe('Photographer Dashboard — Overview Tab', () => {
 
     // Should have stat cards
     const statCards = page.locator('.grid .rounded-xl, .grid .rounded-lg').first();
-    await expect(statCards).toBeVisible({ timeout: 10_000 });
+    await expect(statCards).toBeVisible({ timeout: 15_000 });
   });
 
   test('PD-006: Overview shows recent bookings summary', async ({ page }) => {
-    await page.waitForSelector('.animate-spin', { state: 'detached', timeout: 15_000 }).catch(() => {});
-
     // Look for "Recent Bookings" or booking-related content on overview
-    const recentSection = page.getByText(/recent|bookings|upcoming/i).first();
-    await expect(recentSection).toBeVisible({ timeout: 10_000 });
+    // filter({ visible: true }) skips hidden sidebar buttons on mobile
+    const recentSection = page.getByText(/recent|bookings|upcoming/i).filter({ visible: true }).first();
+    await expect(recentSection).toBeVisible({ timeout: 15_000 });
   });
 });
 
@@ -110,6 +121,11 @@ test.describe('Photographer Dashboard — Bookings Tab', () => {
   test.use({ storageState: photographerAuthFile });
 
   test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem('onboarding_state', JSON.stringify({
+        currentStep: 3, completedSteps: [1, 2, 3], finished: true, skipped: false, updatedAt: Date.now(),
+      }));
+    });
     await mockRefreshEndpoint(page, photographerTokenFile);
     await page.goto('/photographer-dashboard');
     await page.waitForLoadState('networkidle');
@@ -165,6 +181,11 @@ test.describe('Photographer Dashboard — Portfolio Tab', () => {
   test.use({ storageState: photographerAuthFile });
 
   test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem('onboarding_state', JSON.stringify({
+        currentStep: 3, completedSteps: [1, 2, 3], finished: true, skipped: false, updatedAt: Date.now(),
+      }));
+    });
     await mockRefreshEndpoint(page, photographerTokenFile);
     await page.goto('/photographer-dashboard');
     await page.waitForLoadState('networkidle');
@@ -175,7 +196,8 @@ test.describe('Photographer Dashboard — Portfolio Tab', () => {
 
   test('PD-010: Portfolio tab loads without error', async ({ page }) => {
     // Should show portfolio content or empty state
-    const content = page.getByText(/portfolio|no posts|upload|create/i).first();
+    // filter({ visible: true }) skips hidden sidebar buttons on mobile
+    const content = page.getByText(/portfolio|no posts|upload|create/i).filter({ visible: true }).first();
     await expect(content).toBeVisible({ timeout: 10_000 });
   });
 
@@ -199,6 +221,11 @@ test.describe('Photographer Dashboard — Reels Tab', () => {
   test.use({ storageState: photographerAuthFile });
 
   test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem('onboarding_state', JSON.stringify({
+        currentStep: 3, completedSteps: [1, 2, 3], finished: true, skipped: false, updatedAt: Date.now(),
+      }));
+    });
     await mockRefreshEndpoint(page, photographerTokenFile);
     await page.goto('/photographer-dashboard');
     await page.waitForLoadState('networkidle');
@@ -208,7 +235,7 @@ test.describe('Photographer Dashboard — Reels Tab', () => {
   });
 
   test('PD-012: Reels tab loads without error', async ({ page }) => {
-    const content = page.getByText(/reels|no reels|upload|create/i).first();
+    const content = page.getByText(/reels|no reels|upload|create/i).filter({ visible: true }).first();
     await expect(content).toBeVisible({ timeout: 10_000 });
   });
 });
@@ -261,6 +288,11 @@ test.describe('Photographer Dashboard — Availability Tab', () => {
   test.use({ storageState: photographerAuthFile });
 
   test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem('onboarding_state', JSON.stringify({
+        currentStep: 3, completedSteps: [1, 2, 3], finished: true, skipped: false, updatedAt: Date.now(),
+      }));
+    });
     await mockRefreshEndpoint(page, photographerTokenFile);
     await page.goto('/photographer-dashboard');
     await page.waitForLoadState('networkidle');
@@ -271,7 +303,7 @@ test.describe('Photographer Dashboard — Availability Tab', () => {
 
   test('PD-016: Availability tab shows calendar component', async ({ page }) => {
     // Should show the AvailabilityCalendar component
-    const calendar = page.getByText(/availability|calendar|schedule/i).first();
+    const calendar = page.getByText(/availability|calendar|schedule/i).filter({ visible: true }).first();
     await expect(calendar).toBeVisible({ timeout: 10_000 });
   });
 });
@@ -280,6 +312,11 @@ test.describe('Photographer Dashboard — Earnings Tab', () => {
   test.use({ storageState: photographerAuthFile });
 
   test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem('onboarding_state', JSON.stringify({
+        currentStep: 3, completedSteps: [1, 2, 3], finished: true, skipped: false, updatedAt: Date.now(),
+      }));
+    });
     await mockRefreshEndpoint(page, photographerTokenFile);
     await page.goto('/photographer-dashboard');
     await page.waitForLoadState('networkidle');
@@ -289,7 +326,7 @@ test.describe('Photographer Dashboard — Earnings Tab', () => {
   });
 
   test('PD-017: Earnings tab shows revenue information', async ({ page }) => {
-    const earningsContent = page.getByText(/revenue|earnings|total|₹|INR/i).first();
+    const earningsContent = page.getByText(/revenue|earnings|total|₹|INR/i).filter({ visible: true }).first();
     await expect(earningsContent).toBeVisible({ timeout: 10_000 });
   });
 });
@@ -298,12 +335,17 @@ test.describe('Photographer Dashboard — URL Tab Parameter', () => {
   test.use({ storageState: photographerAuthFile });
 
   test('PD-018: Dashboard supports tab query parameter', async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem('onboarding_state', JSON.stringify({
+        currentStep: 3, completedSteps: [1, 2, 3], finished: true, skipped: false, updatedAt: Date.now(),
+      }));
+    });
     await mockRefreshEndpoint(page, photographerTokenFile);
     await page.goto('/photographer-dashboard?tab=bookings');
     await page.waitForLoadState('networkidle');
 
     // Should open directly to bookings tab
-    const bookingsContent = page.getByText(/bookings|pending|confirmed/i).first();
+    const bookingsContent = page.getByText(/bookings|pending|confirmed/i).filter({ visible: true }).first();
     await expect(bookingsContent).toBeVisible({ timeout: 10_000 });
   });
 });

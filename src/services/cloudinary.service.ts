@@ -36,8 +36,8 @@ const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif
 const ALLOWED_VIDEO_TYPES = ['video/mp4', 'video/webm', 'video/quicktime'];
 
 class CloudinaryService {
-  private get isConfigured(): boolean {
-    return Boolean(CLOUD_NAME && UPLOAD_PRESET);
+  get isConfigured(): boolean {
+    return Boolean(CLOUD_NAME && UPLOAD_PRESET && CLOUD_NAME !== 'your_cloud_name' && UPLOAD_PRESET !== 'your_upload_preset');
   }
 
   /**

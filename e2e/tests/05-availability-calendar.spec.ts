@@ -18,6 +18,11 @@ test.describe('Availability Calendar — Photographer Dashboard', () => {
   test.use({ storageState: photographerAuthFile });
 
   test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem('onboarding_state', JSON.stringify({
+        currentStep: 3, completedSteps: [1, 2, 3], finished: true, skipped: false, updatedAt: Date.now(),
+      }));
+    });
     await mockRefreshEndpoint(page, photographerTokenFile);
     await page.goto('/photographer-dashboard?tab=availability');
     await page.waitForLoadState('networkidle');

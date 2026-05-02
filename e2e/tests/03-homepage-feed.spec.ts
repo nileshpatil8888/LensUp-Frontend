@@ -5,6 +5,7 @@
  * ═══════════════════════════════════════════════════════════════════════════
  */
 import { test, expect } from '@playwright/test';
+import { openMobileMenuIfNeeded } from '../utils/helpers';
 
 test.describe('Homepage — Layout & Content', () => {
   test.beforeEach(async ({ page }) => {
@@ -27,8 +28,8 @@ test.describe('Homepage — Layout & Content', () => {
   });
 
   test('HOME-003: Hero section shows platform stats', async ({ page }) => {
-    // Stats like "photographers", "bookings", etc.
-    const stats = page.getByText(/photographer|booking|review|client/i).first();
+    // Stats like "photographers", "bookings", etc. — use visible filter to skip hidden nav links
+    const stats = page.getByText(/photographer|booking|review|client/i).filter({ visible: true }).first();
     await expect(stats).toBeVisible({ timeout: 10_000 });
   });
 
@@ -43,14 +44,15 @@ test.describe('Homepage — Layout & Content', () => {
     await page.evaluate(() => window.scrollBy(0, 500));
     await page.waitForTimeout(1000);
 
-    // Look for feed content or photographer cards
-    const feedSection = page.getByText(/discover|trending|top|featured|photographer/i).first();
+    // Look for feed content or photographer cards — visible filter skips hidden desktop nav
+    const feedSection = page.getByText(/discover|trending|top|featured|photographer/i).filter({ visible: true }).first();
     await expect(feedSection).toBeVisible({ timeout: 10_000 });
   });
 
   test('HOME-006: Navigation links in Navbar work correctly', async ({ page }) => {
-    // Click Feed link — use .first() to handle both desktop and mobile nav links
-    await page.locator('nav a[href="/feed"]').first().click();
+    // Open hamburger if on mobile, then click Feed link (visible only)
+    await openMobileMenuIfNeeded(page);
+    await page.locator('nav a[href="/feed"]').filter({ visible: true }).first().click();
     await page.waitForURL('**/feed');
     expect(page.url()).toContain('/feed');
 
@@ -58,8 +60,9 @@ test.describe('Homepage — Layout & Content', () => {
     await page.goBack();
     await page.waitForLoadState('networkidle');
 
-    // Click Browse/Find Photographers — use .first() to avoid strict mode violation
-    const browseLink = page.locator('nav a[href="/browse"]').first();
+    // Re-open hamburger if needed, then click Browse
+    await openMobileMenuIfNeeded(page);
+    const browseLink = page.locator('nav a[href="/browse"]').filter({ visible: true }).first();
     if (await browseLink.isVisible()) {
       await browseLink.click();
       await page.waitForURL('**/browse');
@@ -109,7 +112,7 @@ test.describe('Feed Page — Posts & Interactions', () => {
     await page.waitForTimeout(3_000);
 
     const posts = page.locator('.rounded-xl.border').first();
-    const emptyState = page.getByText(/no posts available/i).first();
+    const emptyState = page.getByText(/no posts yet|no posts available/i).first();
     const errorState = page.getByText(/failed to load/i).first();
 
     const hasContent = await posts.isVisible().catch(() => false);
@@ -148,8 +151,8 @@ test.describe('Feed Page — Posts & Interactions', () => {
   });
 
   test('FEED-005: Feed shows Reels shortcut link', async ({ page }) => {
-    // Stories/highlights bar should have Reels link
-    const reelsLink = page.locator('a[href="/reels"]').first();
+    // Stories/highlights bar should have Reels link — use section scope to avoid nav link
+    const reelsLink = page.locator('section a[href="/reels"], main a[href="/reels"]').first();
     await expect(reelsLink).toBeVisible({ timeout: 5_000 });
   });
 

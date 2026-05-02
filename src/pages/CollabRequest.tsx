@@ -114,11 +114,9 @@ const CollabRequest = () => {
       return;
     }
 
-    const photographerUserId = String(photographer!.userId);
-
     try {
       setSubmitting(true);
-      const conversation = await messagingService.getOrCreateConversation(photographerUserId);
+      const conversation = await messagingService.getOrCreateConversationWithPhotographer(photographer!.id);
 
       const lines: string[] = [
         `🤝 Collaboration Request`,

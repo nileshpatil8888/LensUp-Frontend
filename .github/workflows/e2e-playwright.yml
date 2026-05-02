@@ -1,0 +1,282 @@
+name: E2E Tests — Snapzera
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+  workflow_dispatch:
+    inputs:
+      suite:
+        description: 'Test suite to run'
+        required: false
+        default: smoke
+        type: choice
+        options:
+          - smoke
+          - regression
+          - api
+          - full
+
+# Cancel in-progress runs for the same branch when new commits are pushed
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: '20'
+  VITE_API_BASE_URL: http://localhost:8089
+
+jobs:
+  # ──────────────────────────────────────────────────────────────────────────
+  # 1. SMOKE — fast gate (Chromium @smoke only)
+  # ──────────────────────────────────────────────────────────────────────────
+  smoke-tests:
+    name: Smoke Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright browsers (Chromium only)
+        run: npx playwright install chromium --with-deps
+
+      - name: Build frontend
+        run: npm run build
+        env:
+          VITE_API_BASE_URL: ${{ env.VITE_API_BASE_URL }}
+
+      - name: Run smoke tests
+        run: npx playwright test --project=smoke --reporter=list,json,junit
+        env:
+          CI: true
+          PLAYWRIGHT_JSON_OUTPUT_NAME: e2e/reports/smoke-results.json
+          PLAYWRIGHT_JUNIT_OUTPUT_NAME: e2e/reports/smoke-junit.xml
+        continue-on-error: false
+
+      - name: Upload smoke test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-test-results
+          path: |
+            e2e/reports/
+            e2e/test-results/
+          retention-days: 7
+
+      - name: Publish smoke test summary
+        if: always()
+        uses: dorny/test-reporter@v1
+        with:
+          name: Smoke Tests — JUnit
+          path: e2e/reports/smoke-junit.xml
+          reporter: java-junit
+          fail-on-error: false
+
+  # ──────────────────────────────────────────────────────────────────────────
+  # 2. API INTEGRATION — backend connectivity tests
+  # ──────────────────────────────────────────────────────────────────────────
+  api-tests:
+    name: API Integration Tests
+    runs-on: ubuntu-latest
+    needs: smoke-tests
+    timeout-minutes: 20
+    # Only run on push/PR to main/develop, or when explicitly requested
+    if: >
+      github.event_name != 'workflow_dispatch' ||
+      inputs.suite == 'api' ||
+      inputs.suite == 'full'
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright browsers (Chromium)
+        run: npx playwright install chromium --with-deps
+
+      - name: Build frontend
+        run: npm run build
+        env:
+          VITE_API_BASE_URL: ${{ env.VITE_API_BASE_URL }}
+
+      - name: Run API integration tests
+        run: npx playwright test e2e/tests/api/ --project=chromium --reporter=list,json,junit
+        env:
+          CI: true
+          PLAYWRIGHT_JSON_OUTPUT_NAME: e2e/reports/api-results.json
+          PLAYWRIGHT_JUNIT_OUTPUT_NAME: e2e/reports/api-junit.xml
+        # API tests are informational — backend may not be running in CI
+        continue-on-error: true
+
+      - name: Upload API test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: api-test-results
+          path: e2e/reports/
+          retention-days: 7
+
+  # ──────────────────────────────────────────────────────────────────────────
+  # 3. FULL REGRESSION — all browsers
+  # ──────────────────────────────────────────────────────────────────────────
+  full-regression:
+    name: Full Regression — ${{ matrix.project }}
+    runs-on: ubuntu-latest
+    needs: smoke-tests
+    timeout-minutes: 45
+    if: >
+      (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_dispatch' && (inputs.suite == 'regression' || inputs.suite == 'full'))
+
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [chromium, firefox, webkit]
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright browsers (${{ matrix.project }})
+        run: npx playwright install ${{ matrix.project }} --with-deps
+
+      - name: Build frontend
+        run: npm run build
+        env:
+          VITE_API_BASE_URL: ${{ env.VITE_API_BASE_URL }}
+
+      - name: Run regression tests (${{ matrix.project }})
+        run: npx playwright test --project=${{ matrix.project }} --reporter=list,json,junit
+        env:
+          CI: true
+          PLAYWRIGHT_JSON_OUTPUT_NAME: e2e/reports/${{ matrix.project }}-results.json
+          PLAYWRIGHT_JUNIT_OUTPUT_NAME: e2e/reports/${{ matrix.project }}-junit.xml
+
+      - name: Upload ${{ matrix.project }} test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: regression-${{ matrix.project }}-results
+          path: |
+            e2e/reports/
+            e2e/test-results/
+          retention-days: 14
+
+      - name: Publish ${{ matrix.project }} test summary
+        if: always()
+        uses: dorny/test-reporter@v1
+        with:
+          name: Regression — ${{ matrix.project }}
+          path: e2e/reports/${{ matrix.project }}-junit.xml
+          reporter: java-junit
+          fail-on-error: false
+
+  # ──────────────────────────────────────────────────────────────────────────
+  # 4. MOBILE REGRESSION
+  # ──────────────────────────────────────────────────────────────────────────
+  mobile-tests:
+    name: Mobile Viewport Tests
+    runs-on: ubuntu-latest
+    needs: smoke-tests
+    timeout-minutes: 30
+    if: >
+      (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_dispatch' && inputs.suite == 'full')
+
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [mobile-chrome, mobile-safari]
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright browsers
+        run: npx playwright install chromium webkit --with-deps
+
+      - name: Build frontend
+        run: npm run build
+        env:
+          VITE_API_BASE_URL: ${{ env.VITE_API_BASE_URL }}
+
+      - name: Run mobile tests (${{ matrix.project }})
+        run: npx playwright test e2e/tests/15-cross-browser.spec.ts --project=${{ matrix.project }} --reporter=list,json,junit
+        env:
+          CI: true
+          PLAYWRIGHT_JSON_OUTPUT_NAME: e2e/reports/${{ matrix.project }}-results.json
+          PLAYWRIGHT_JUNIT_OUTPUT_NAME: e2e/reports/${{ matrix.project }}-junit.xml
+
+      - name: Upload ${{ matrix.project }} mobile results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-${{ matrix.project }}-results
+          path: e2e/reports/
+          retention-days: 7
+
+  # ──────────────────────────────────────────────────────────────────────────
+  # 5. JOB SUMMARY
+  # ──────────────────────────────────────────────────────────────────────────
+  summary:
+    name: Test Run Summary
+    runs-on: ubuntu-latest
+    needs: [smoke-tests, api-tests, full-regression, mobile-tests]
+    if: always()
+
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: all-results/
+
+      - name: Generate job summary
+        run: |
+          echo "## E2E Test Results — Snapzera" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "| Job | Status |" >> $GITHUB_STEP_SUMMARY
+          echo "|-----|--------|" >> $GITHUB_STEP_SUMMARY
+          echo "| Smoke Tests | ${{ needs.smoke-tests.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| API Tests | ${{ needs.api-tests.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Full Regression | ${{ needs.full-regression.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Mobile Tests | ${{ needs.mobile-tests.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "_Triggered by: ${{ github.event_name }} on ${{ github.ref_name }}_" >> $GITHUB_STEP_SUMMARY

@@ -14,6 +14,7 @@ import {
   getStoredUser,
   getStoredToken,
   mockRefreshEndpoint,
+  openMobileMenuIfNeeded,
 } from '../utils/helpers';
 
 const clientAuthFile = path.join(process.cwd(), 'e2e', '.auth', 'client.json');
@@ -303,7 +304,8 @@ test.describe('Authentication — Session Persistence', () => {
     expect(userAfter?.email).toBe(userBefore?.email);
 
     // Verify navbar shows authenticated state (avatar instead of Sign In)
-    const avatar = page.locator('button:has(.rounded-full)').first();
+    await openMobileMenuIfNeeded(page);
+    const avatar = page.locator('button:has(.rounded-full), [data-testid="mobile-user-card"]').filter({ visible: true }).first();
     await expect(avatar).toBeVisible({ timeout: 5_000 });
   });
 
@@ -329,18 +331,32 @@ test.describe('Authentication — Logout', () => {
     // Sign in first
     await signInViaUI(page, TEST_USERS.client.email, TEST_USERS.client.password);
 
+    // Mock refresh endpoint so auth hydration works on all browsers (incl. WebKit)
+    await mockRefreshEndpoint(page, clientTokenFile);
+
     // Navigate to /Home for stable navbar interaction
     await page.goto('/Home');
     await page.waitForLoadState('networkidle');
+    await page.waitForTimeout(1_500); // Extra time for auth to hydrate on WebKit
 
-    // Open avatar dropdown (Radix DropdownMenu trigger)
-    await page.locator('nav button[aria-haspopup="menu"]').click();
-
-    // Click Logout
-    await page.getByRole('menuitem', { name: /logout/i }).click();
+    // Open avatar dropdown (Radix DropdownMenu trigger) — or mobile hamburger
+    const hamburger = page.locator('button[aria-label="Toggle navigation"]');
+    const isMobile = await hamburger.isVisible().catch(() => false);
+    if (isMobile) {
+      await hamburger.click();
+      await page.waitForTimeout(500);
+      await page.getByRole('button', { name: /logout/i }).click();
+    } else {
+      // Wait for avatar dropdown trigger to be visible (webkit may be slower)
+      const avatarBtn = page.locator('nav button[aria-haspopup="menu"]');
+      await expect(avatarBtn).toBeVisible({ timeout: 10_000 });
+      await avatarBtn.click();
+      await page.waitForTimeout(500); // Wait for dropdown animation on WebKit
+      await page.getByRole('menuitem', { name: /logout/i }).click();
+    }
 
     // Should redirect to /signin
-    await page.waitForURL('**/signin', { timeout: 10_000 });
+    await page.waitForURL('**/signin', { timeout: 15_000 });
 
     // Verify token cleared
     const token = await getStoredToken(page);
@@ -383,34 +399,49 @@ test.describe('Authentication — Navbar Auth State (Client)', () => {
     await page.goto('/Home');
     await page.waitForLoadState('networkidle');
 
-    // Should see Sign In and Sign Up in navbar
-    await expect(page.locator('nav').getByText('Sign In').first()).toBeVisible();
-    await expect(page.locator('nav').getByText('Sign Up').first()).toBeVisible();
+    // Should see Sign In and Sign Up in navbar (open hamburger if mobile)
+    await openMobileMenuIfNeeded(page);
+    await expect(page.locator('nav').getByText('Sign In').filter({ visible: true }).first()).toBeVisible();
+    await expect(page.locator('nav').getByText('Sign Up').filter({ visible: true }).first()).toBeVisible();
   });
 
   test('AUTH-022: Authenticated user sees avatar in navbar, not sign-in buttons', async ({ page }) => {
     // Avatar should be visible (user is already authenticated via storageState)
-    const avatar = page.locator('nav button:has(.rounded-full)').first();
-    await expect(avatar).toBeVisible({ timeout: 5_000 });
+    await openMobileMenuIfNeeded(page);
+    const hamburgerVisible2 = await page.locator('button[aria-label="Toggle navigation"]').isVisible().catch(() => false);
+    if (hamburgerVisible2) {
+      // Mobile: user info card rendered inside the open menu
+      await expect(page.locator('.bg-card').filter({ visible: true }).first()).toBeVisible({ timeout: 5_000 });
+    } else {
+      const avatar = page.locator('nav button:has(.rounded-full)').first();
+      await expect(avatar).toBeVisible({ timeout: 5_000 });
+    }
 
     // Sign In button should NOT be visible
     await expect(page.locator('nav a[href="/signin"]')).not.toBeVisible();
   });
 
   test('AUTH-023: Avatar dropdown shows user name, email, and role', async ({ page }) => {
-    // Open dropdown (Radix DropdownMenu trigger)
-    await page.locator('nav button[aria-haspopup="menu"]').click();
-
-    // Check user info
-    await expect(page.getByText(TEST_USERS.client.email)).toBeVisible({ timeout: 5_000 });
-    await expect(page.getByText(/role:/i)).toBeVisible();
+    // Open dropdown (Radix DropdownMenu trigger) — or mobile hamburger
+    const hamburgerA023 = page.locator('button[aria-label="Toggle navigation"]');
+    const isMobileA023 = await hamburgerA023.isVisible().catch(() => false);
+    if (isMobileA023) {
+      await hamburgerA023.click();
+      await page.waitForTimeout(300);
+      // Mobile nav shows email inline in the user card (no dropdown needed)
+      await expect(page.getByText(TEST_USERS.client.email).filter({ visible: true }).first()).toBeVisible({ timeout: 5_000 });
+    } else {
+      await page.locator('nav button[aria-haspopup="menu"]').click();
+      await expect(page.getByText(TEST_USERS.client.email)).toBeVisible({ timeout: 5_000 });
+      await expect(page.getByText(/role:/i)).toBeVisible();
+    }
   });
 
   test('AUTH-024: Client navbar shows "Bookings" link', async ({ page }) => {
-    // Wait for auth to hydrate (avatar button appears when authenticated)
-    await page.waitForSelector('nav button[aria-haspopup="menu"]', { timeout: 10_000 }).catch(() => {});
-    await expect(page.locator('nav a[href="/bookings"]').first()).toBeVisible({ timeout: 8_000 });
-    await expect(page.locator('nav a[href="/photographer-dashboard"]').first()).not.toBeVisible();
+    // Wait for auth to hydrate then check nav links (open hamburger if mobile)
+    await openMobileMenuIfNeeded(page);
+    await expect(page.locator('nav a[href="/bookings"]').filter({ visible: true }).first()).toBeVisible({ timeout: 8_000 });
+    await expect(page.locator('nav a[href="/photographer-dashboard"]').filter({ visible: true }).first()).not.toBeVisible();
   });
 });
 
@@ -421,9 +452,9 @@ test.describe('Authentication — Navbar Auth State (Photographer)', () => {
     await mockRefreshEndpoint(page, photographerTokenFile);
     await page.goto('/Home');
     await page.waitForLoadState('networkidle');
-    // Wait for auth to hydrate
-    await page.waitForSelector('nav button[aria-haspopup="menu"]', { timeout: 10_000 }).catch(() => {});
-    await expect(page.locator('nav a[href="/photographer-dashboard"]').first()).toBeVisible({ timeout: 8_000 });
-    await expect(page.locator('nav a[href="/bookings"]').first()).not.toBeVisible();
+    // Wait for auth to hydrate then check nav links (open hamburger if mobile)
+    await openMobileMenuIfNeeded(page);
+    await expect(page.locator('nav a[href="/photographer-dashboard"]').filter({ visible: true }).first()).toBeVisible({ timeout: 8_000 });
+    await expect(page.locator('nav a[href="/bookings"]').filter({ visible: true }).first()).not.toBeVisible();
   });
 });

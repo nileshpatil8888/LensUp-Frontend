@@ -108,13 +108,19 @@ test.describe('Payment Flow — Photographer Earnings', () => {
   test.use({ storageState: photographerAuthFile });
 
   test('PAY-007: Earnings tab shows revenue data without payment gateway', async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem('onboarding_state', JSON.stringify({
+        currentStep: 3, completedSteps: [1, 2, 3], finished: true, skipped: false, updatedAt: Date.now(),
+      }));
+    });
     await mockRefreshEndpoint(page, photographerTokenFile);
     await page.goto('/photographer-dashboard?tab=earnings');
     await page.waitForLoadState('networkidle');
     await page.waitForTimeout(3_000);
 
     // Earnings tab should show computed revenue from completed bookings
-    const revenueText = page.getByText(/₹|revenue|total|earnings/i).first();
+    // filter({ visible: true }) skips hidden sidebar buttons on mobile
+    const revenueText = page.getByText(/₹|revenue|total|earnings/i).filter({ visible: true }).first();
     await expect(revenueText).toBeVisible({ timeout: 10_000 });
 
     console.log('INFO: Earnings calculated from completed booking prices, not from actual payment transactions');
@@ -125,6 +131,11 @@ test.describe('Payment Flow — Currency Display', () => {
   test.use({ storageState: photographerAuthFile });
 
   test('PAY-008: Currency displayed in INR format', async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem('onboarding_state', JSON.stringify({
+        currentStep: 3, completedSteps: [1, 2, 3], finished: true, skipped: false, updatedAt: Date.now(),
+      }));
+    });
     await mockRefreshEndpoint(page, photographerTokenFile);
     await page.goto('/photographer-dashboard');
     await page.waitForLoadState('networkidle');

@@ -24,6 +24,7 @@ const log = createLogger("Messages");
 const Messages = () => {
   const [searchParams] = useSearchParams();
   const recipientParam = searchParams.get("user");
+  const photographerUuidParam = searchParams.get("photographerUuid");
   const { user } = useAuth();
   const { toast } = useToast();
 
@@ -74,7 +75,7 @@ const Messages = () => {
     loadConversations();
   }, []);
 
-  // Handle deep link: ?user=123 — create/find conversation with that user
+  // Handle deep link: ?user=123 — create/find conversation with that user (numeric userId)
   useEffect(() => {
     if (!recipientParam || !user) return;
     const recipientId = recipientParam;
@@ -92,6 +93,23 @@ const Messages = () => {
       }
     })();
   }, [recipientParam, user]);
+
+  // Handle deep link: ?photographerUuid=<uuid> — open/create conversation with photographer by UUID
+  useEffect(() => {
+    if (!photographerUuidParam || !user) return;
+
+    (async () => {
+      try {
+        const convo = await messagingService.getOrCreateConversationWithPhotographer(photographerUuidParam);
+        fetchUserProfile(String(convo.otherUserId));
+        setActiveChatId(convo.id);
+        loadConversations();
+      } catch (err) {
+        log.error("Failed to create conversation with photographer", err);
+        toast({ title: "Error", description: "Could not open conversation. Please try again.", variant: "destructive" });
+      }
+    })();
+  }, [photographerUuidParam, user]);
 
   // Load messages when active chat changes
   useEffect(() => {

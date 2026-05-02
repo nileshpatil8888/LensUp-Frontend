@@ -14,6 +14,7 @@ import {
   getStoredToken,
   API_BASE_URL,
   mockRefreshEndpoint,
+  openMobileMenuIfNeeded,
 } from '../utils/helpers';
 
 const clientAuthFile = path.join(process.cwd(), 'e2e', '.auth', 'client.json');
@@ -372,10 +373,17 @@ test.describe('Security — localStorage Security', () => {
     const userBefore = await page.evaluate(() => localStorage.getItem('auth_user'));
     expect(userBefore).toBeTruthy();
 
-    // Click logout
-    // Open dropdown and click logout (Radix DropdownMenu trigger)
-    await page.locator('nav button[aria-haspopup="menu"]').click();
-    await page.getByRole('menuitem', { name: /logout/i }).click();
+    // Click logout — open hamburger first on mobile viewports
+    const hamburger = page.locator('button[aria-label="Toggle navigation"]');
+    const isMobile = await hamburger.isVisible().catch(() => false);
+    if (isMobile) {
+      await hamburger.click();
+      await page.waitForTimeout(300);
+      await page.getByRole('button', { name: /logout/i }).click();
+    } else {
+      await page.locator('nav button[aria-haspopup="menu"]').click();
+      await page.getByRole('menuitem', { name: /logout/i }).click();
+    }
     await page.waitForTimeout(3_000);
 
     // Verify auth_user cleared from localStorage

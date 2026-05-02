@@ -116,6 +116,7 @@ export default function PhotographerOnboarding() {
   const [photos, setPhotos] = useState<UploadedPhoto[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [step2Saving, setStep2Saving] = useState(false);
+  const [urlInputValue, setUrlInputValue] = useState('');
 
   /* ── Step 3 state — Availability ────────────────────────────── */
   const [weekendsLoading, setWeekendsLoading] = useState(false);
@@ -202,6 +203,13 @@ export default function PhotographerOnboarding() {
 
   const removePhoto = (idx: number) => {
     setPhotos(prev => prev.filter((_, i) => i !== idx));
+  };
+
+  const addPhotoUrl = () => {
+    const url = urlInputValue.trim();
+    if (!url) return;
+    setPhotos(prev => [...prev, { secureUrl: url, previewUrl: url }]);
+    setUrlInputValue('');
   };
 
   const handleStep2Save = async () => {
@@ -482,13 +490,35 @@ export default function PhotographerOnboarding() {
                     className="hidden"
                   />
 
-                  <div
-                    onClick={() => fileInputRef.current?.click()}
-                    className="flex flex-col items-center justify-center h-40 rounded-xl border-2 border-dashed border-border hover:border-primary/50 hover:bg-muted/50 cursor-pointer transition-colors"
-                  >
-                    <Upload className="h-8 w-8 text-muted-foreground mb-2" />
-                    <p className="text-sm text-muted-foreground">Click to select photos</p>
-                  </div>
+                  {cloudinaryService.isConfigured ? (
+                    <div
+                      onClick={() => fileInputRef.current?.click()}
+                      className="flex flex-col items-center justify-center h-40 rounded-xl border-2 border-dashed border-border hover:border-primary/50 hover:bg-muted/50 cursor-pointer transition-colors"
+                    >
+                      <Upload className="h-8 w-8 text-muted-foreground mb-2" />
+                      <p className="text-sm text-muted-foreground">Click to select photos</p>
+                    </div>
+                  ) : (
+                    <div className="space-y-2">
+                      <div className="flex items-center gap-2 rounded-md border border-amber-500/30 bg-amber-500/5 px-3 py-2 text-xs text-amber-600">
+                        <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                        Cloudinary not configured — paste public image URLs to add portfolio photos
+                      </div>
+                      <div className="flex gap-2">
+                        <input
+                          type="url"
+                          placeholder="https://example.com/photo.jpg"
+                          value={urlInputValue}
+                          onChange={e => setUrlInputValue(e.target.value)}
+                          onKeyDown={e => e.key === 'Enter' && addPhotoUrl()}
+                          className="flex-1 h-10 rounded-md border border-input bg-background px-3 py-2 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        />
+                        <Button type="button" size="sm" onClick={addPhotoUrl} disabled={!urlInputValue.trim()}>
+                          Add
+                        </Button>
+                      </div>
+                    </div>
+                  )}
 
                   {/* Photo grid */}
                   {photos.length > 0 && (

@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { Camera, Film, Grid3X3, Heart, BookOpen, CalendarCheck } from 'lucide-react';
+import { Camera, Film, Grid3X3, Heart, BookOpen, CalendarCheck, MapPin, Clock } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import {
   useMyProfile,
@@ -12,6 +12,8 @@ import {
   useUpdateProfile,
   useFollowUser,
   useUnfollowUser,
+  useSavedPosts,
+  useMyBookings,
 } from '@/hooks/useProfile';
 import {
   ProfileHeader,
@@ -84,6 +86,16 @@ const Profile = () => {
   const postsLoading = postsLoadingById || postsLoadingByEmail;
 
   const { data: reels, isLoading: reelsLoading } = useUserReels(stringId);
+
+  // Only load saved posts on own profile when the saved tab is active
+  const { data: savedPosts, isLoading: savedLoading } = useSavedPosts(
+    isOwn && activeTab === 'saved'
+  );
+
+  // Only load bookings on own profile when the bookings tab is active
+  const { data: myBookings, isLoading: bookingsLoading } = useMyBookings(
+    isOwn && activeTab === 'bookings'
+  );
 
   // Fetch photographer pricing/rating from photographer-service (only for non-own photographer profiles)
   const { data: photographerDetails, isLoading: photographerLoading } = usePhotographerDetails(
@@ -339,10 +351,10 @@ const Profile = () => {
                     exit={{ opacity: 0, y: -12, scale: 0.98 }}
                     transition={{ type: 'spring', stiffness: 300, damping: 30 }}
                   >
-                    <EmptySection
-                      icon={<Heart className="h-12 w-12" />}
-                      title="No Saved Posts"
-                      subtitle="Posts you save will appear here for easy access."
+                    <PortfolioGrid
+                      posts={savedPosts}
+                      isLoading={savedLoading}
+                      emptyMessage="No Saved Posts"
                     />
                   </motion.div>
                 )}
@@ -354,21 +366,74 @@ const Profile = () => {
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: -12, scale: 0.98 }}
                     transition={{ type: 'spring', stiffness: 300, damping: 30 }}
+                    className="space-y-3"
                   >
-                    <div className="text-center py-12">
-                      <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-card/60 backdrop-blur-sm border border-border/50 mb-4">
-                        <CalendarCheck className="h-8 w-8 text-muted-foreground/40" />
+                    {bookingsLoading ? (
+                      <div className="flex justify-center py-12">
+                        <div className="h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />
                       </div>
-                      <p className="font-body text-lg text-muted-foreground mb-2">Booking History</p>
-                      <p className="font-body text-sm text-muted-foreground/70 mb-4">View and manage your photography bookings.</p>
-                      <Link
-                        to="/bookings"
-                        className="inline-flex items-center gap-1.5 font-body text-sm text-amber-500 hover:text-amber-400 transition-colors"
-                      >
-                        <BookOpen className="h-4 w-4" />
-                        View All Bookings
-                      </Link>
-                    </div>
+                    ) : myBookings && myBookings.length > 0 ? (
+                      <>
+                        {myBookings.slice(0, 10).map((b) => (
+                          <div
+                            key={b.id}
+                            className="rounded-xl border border-border bg-card/60 p-4 space-y-2"
+                          >
+                            <div className="flex items-start justify-between gap-2">
+                              <div>
+                                <p className="font-body text-sm font-semibold text-foreground">{b.serviceType}</p>
+                                <div className="flex items-center gap-1 mt-0.5 text-muted-foreground">
+                                  <Clock className="h-3 w-3" />
+                                  <span className="font-body text-xs">{b.eventDate}</span>
+                                  {b.location && (
+                                    <>
+                                      <span className="text-xs">·</span>
+                                      <MapPin className="h-3 w-3" />
+                                      <span className="font-body text-xs">{b.location}</span>
+                                    </>
+                                  )}
+                                </div>
+                              </div>
+                              <span className={`shrink-0 inline-flex items-center rounded-full border px-2.5 py-0.5 font-body text-[10px] font-semibold ${
+                                b.status === 'CONFIRMED' ? 'bg-green-500/10 text-green-400 border-green-500/20'
+                                : b.status === 'COMPLETED' ? 'bg-primary/10 text-primary border-primary/20'
+                                : b.status === 'PENDING' || b.status === 'AWAITING_PAYMENT' ? 'bg-yellow-500/10 text-yellow-400 border-yellow-500/20'
+                                : 'bg-red-500/10 text-red-400 border-red-500/20'
+                              }`}>
+                                {b.status?.toLowerCase().replace('_', ' ')}
+                              </span>
+                            </div>
+                            {b.price != null && (
+                              <p className="font-body text-xs text-muted-foreground">₹{b.price.toLocaleString('en-IN')}</p>
+                            )}
+                          </div>
+                        ))}
+                        <div className="text-center pt-2">
+                          <Link
+                            to="/bookings"
+                            className="inline-flex items-center gap-1.5 font-body text-sm text-amber-500 hover:text-amber-400 transition-colors"
+                          >
+                            <BookOpen className="h-4 w-4" />
+                            View All Bookings
+                          </Link>
+                        </div>
+                      </>
+                    ) : (
+                      <div className="text-center py-12">
+                        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-card/60 backdrop-blur-sm border border-border/50 mb-4">
+                          <CalendarCheck className="h-8 w-8 text-muted-foreground/40" />
+                        </div>
+                        <p className="font-body text-lg text-muted-foreground mb-2">No Bookings Yet</p>
+                        <p className="font-body text-sm text-muted-foreground/70 mb-4">Your photography bookings will appear here.</p>
+                        <Link
+                          to="/browse"
+                          className="inline-flex items-center gap-1.5 font-body text-sm text-amber-500 hover:text-amber-400 transition-colors"
+                        >
+                          <Camera className="h-4 w-4" />
+                          Browse Photographers
+                        </Link>
+                      </div>
+                    )}
                   </motion.div>
                 )}
               </AnimatePresence>

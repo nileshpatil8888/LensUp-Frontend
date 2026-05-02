@@ -7,7 +7,7 @@
  */
 import { test, expect } from '@playwright/test';
 import path from 'path';
-import { mockRefreshEndpoint } from '../utils/helpers';
+import { mockRefreshEndpoint, openMobileMenuIfNeeded } from '../utils/helpers';
 
 const photographerAuthFile = path.join(process.cwd(), 'e2e', '.auth', 'photographer.json');
 const photographerTokenFile = path.join(process.cwd(), 'e2e', '.auth', 'photographer-token.json');
@@ -233,8 +233,8 @@ test.describe('Booking Flow — Client Dashboard (My Bookings)', () => {
   });
 
   test('BOOK-008: Client bookings page loads', async ({ page }) => {
-    // Should show "My Bookings" heading or booking list
-    const heading = page.getByText(/booking|my booking/i).first();
+    // Should show "My Bookings" heading or booking list — use visible filter to skip hidden nav
+    const heading = page.getByText(/booking|my booking/i).filter({ visible: true }).first();
     await expect(heading).toBeVisible({ timeout: 10_000 });
   });
 
@@ -338,6 +338,11 @@ test.describe('Booking Flow — Photographer Booking Management', () => {
   test.use({ storageState: photographerAuthFile });
 
   test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem('onboarding_state', JSON.stringify({
+        currentStep: 3, completedSteps: [1, 2, 3], finished: true, skipped: false, updatedAt: Date.now(),
+      }));
+    });
     await mockRefreshEndpoint(page, photographerTokenFile);
     await page.goto('/photographer-dashboard?tab=bookings');
     await page.waitForLoadState('networkidle');
@@ -345,7 +350,7 @@ test.describe('Booking Flow — Photographer Booking Management', () => {
   });
 
   test('BOOK-015: Photographer can view booking list', async ({ page }) => {
-    const bookingsContent = page.getByText(/booking|no booking|pending|all/i).first();
+    const bookingsContent = page.getByText(/booking|no booking|pending|all/i).filter({ visible: true }).first();
     await expect(bookingsContent).toBeVisible({ timeout: 10_000 });
   });
 

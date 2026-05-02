@@ -11,10 +11,17 @@ const messagingService = {
     return response.data;
   },
 
-  getOrCreateConversation: async (recipientId: string): Promise<ConversationResponse> => {
+  getOrCreateConversation: async (recipientId: string | number): Promise<ConversationResponse> => {
     const response = await apiClient.post<ConversationResponse>('/api/messages/conversations', {
-      recipientId,
+      recipientId: typeof recipientId === 'string' ? parseInt(recipientId, 10) : recipientId,
     });
+    return response.data;
+  },
+
+  getOrCreateConversationWithPhotographer: async (photographerUuid: string): Promise<ConversationResponse> => {
+    const response = await apiClient.post<ConversationResponse>(
+      `/api/messages/conversations/photographer/${photographerUuid}`
+    );
     return response.data;
   },
 

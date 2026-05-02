@@ -1,5 +1,5 @@
 import { useState, useRef, useCallback } from 'react';
-import { Plus, ImagePlus, X, Upload, Loader2 } from 'lucide-react';
+import { Plus, ImagePlus, X, Upload, Loader2, Link as LinkIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -185,7 +185,7 @@ export function CreatePostModal({ onPostCreated }: CreatePostModalProps) {
                   </Button>
                 )}
               </div>
-            ) : (
+            ) : cloudinaryService.isConfigured ? (
               <div
                 onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
                 onDragLeave={() => setDragOver(false)}
@@ -204,6 +204,22 @@ export function CreatePostModal({ onPostCreated }: CreatePostModalProps) {
                 <p className="text-xs text-muted-foreground mt-1">
                   JPEG, PNG, WebP, GIF — max 10 MB
                 </p>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                <div className="flex items-center gap-2 rounded-md border border-amber-500/30 bg-amber-500/5 px-3 py-2 text-xs text-amber-600 font-body">
+                  <LinkIcon className="h-3.5 w-3.5 shrink-0" />
+                  Paste a public image URL (Cloudinary upload not configured)
+                </div>
+                <Input
+                  placeholder="https://example.com/my-photo.jpg"
+                  value={imageUrl}
+                  onChange={(e) => {
+                    setImageUrl(e.target.value);
+                    setPreviewUrl(e.target.value);
+                  }}
+                  className="font-body"
+                />
               </div>
             )}
           </div>

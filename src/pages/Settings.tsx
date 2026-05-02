@@ -55,6 +55,28 @@ const Settings = () => {
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
 
+  // Notification preferences (persisted to localStorage)
+  const [notifBooking, setNotifBooking] = useState(() =>
+    localStorage.getItem('notif_booking') !== 'false'
+  );
+  const [notifMessages, setNotifMessages] = useState(() =>
+    localStorage.getItem('notif_messages') !== 'false'
+  );
+  const [notifFeedActivity, setNotifFeedActivity] = useState(() =>
+    localStorage.getItem('notif_feed_activity') !== 'false'
+  );
+  const [notifMarketing, setNotifMarketing] = useState(() =>
+    localStorage.getItem('notif_marketing') === 'true'
+  );
+
+  const handleSaveNotifications = () => {
+    localStorage.setItem('notif_booking', String(notifBooking));
+    localStorage.setItem('notif_messages', String(notifMessages));
+    localStorage.setItem('notif_feed_activity', String(notifFeedActivity));
+    localStorage.setItem('notif_marketing', String(notifMarketing));
+    toast({ title: 'Preferences saved', description: 'Your notification settings have been updated.' });
+  };
+
   const { toast } = useToast();
   const navigate = useNavigate();
 
@@ -487,19 +509,45 @@ const Settings = () => {
           </Card>
 
           {/* Notifications Section */}
-          <Card className="opacity-75">
+          <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2 font-display text-2xl">
                 <Bell className="h-5 w-5" />
                 Notifications
-                <span className="ml-2 rounded-full bg-muted px-2.5 py-0.5 text-xs font-body font-medium text-muted-foreground">
-                  Coming Soon
-                </span>
               </CardTitle>
               <CardDescription className="font-body">
-                Email notification preferences will be available in a future update.
+                Choose which notifications you receive.
               </CardDescription>
             </CardHeader>
+            <CardContent className="space-y-4">
+              {[
+                { label: 'Booking updates', description: 'Confirmations, cancellations, and payment alerts', state: notifBooking, set: setNotifBooking },
+                { label: 'New messages', description: 'When you receive a message from a photographer or client', state: notifMessages, set: setNotifMessages },
+                { label: 'Feed activity', description: 'Likes and comments on your posts and reels', state: notifFeedActivity, set: setNotifFeedActivity },
+                { label: 'Marketing & tips', description: 'Product updates, photography tips, and special offers', state: notifMarketing, set: setNotifMarketing },
+              ].map(({ label, description, state, set }) => (
+                <div key={label} className="flex items-center justify-between gap-4 rounded-lg border border-border bg-muted/30 p-4">
+                  <div>
+                    <p className="font-body text-sm font-semibold text-foreground">{label}</p>
+                    <p className="font-body text-xs text-muted-foreground mt-0.5">{description}</p>
+                  </div>
+                  <button
+                    role="switch"
+                    aria-checked={state}
+                    onClick={() => set(!state)}
+                    className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${state ? 'bg-primary' : 'bg-input'}`}
+                  >
+                    <span
+                      className={`pointer-events-none inline-block h-5 w-5 rounded-full bg-background shadow-lg ring-0 transition-transform ${state ? 'translate-x-5' : 'translate-x-0'}`}
+                    />
+                  </button>
+                </div>
+              ))}
+              <Button onClick={handleSaveNotifications} className="font-body">
+                <Save className="h-4 w-4 mr-2" />
+                Save Preferences
+              </Button>
+            </CardContent>
           </Card>
 
           {/* Account Management Section */}

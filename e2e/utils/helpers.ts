@@ -252,3 +252,18 @@ export async function mockRefreshEndpoint(page: Page, tokenFilePath: string): Pr
     });
   });
 }
+
+/**
+ * Helper: open the mobile hamburger menu if the viewport is narrow (< lg breakpoint).
+ * On mobile viewports, navbar links and auth buttons are inside a collapsible panel
+ * that only renders when the hamburger is clicked. Call this before interacting with
+ * any nav element that may be hidden on mobile.
+ */
+export async function openMobileMenuIfNeeded(page: Page): Promise<void> {
+  const hamburger = page.locator('button[aria-label="Toggle navigation"]');
+  const isVisible = await hamburger.isVisible({ timeout: 1_000 }).catch(() => false);
+  if (isVisible) {
+    await hamburger.click();
+    await page.waitForTimeout(300);
+  }
+}

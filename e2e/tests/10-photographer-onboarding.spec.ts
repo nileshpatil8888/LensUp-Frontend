@@ -129,6 +129,11 @@ test.describe('Photographer Dashboard — Structure', () => {
   test.use({ storageState: photographerAuthFile });
 
   test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem('onboarding_state', JSON.stringify({
+        currentStep: 3, completedSteps: [1, 2, 3], finished: true, skipped: false, updatedAt: Date.now(),
+      }));
+    });
     await mockRefreshEndpoint(page, photographerTokenFile);
   });
 
@@ -149,12 +154,12 @@ test.describe('Photographer Dashboard — Structure', () => {
     // These tabs should exist in some form
     const expectedTabs = ['overview', 'portfolio', 'availability', 'earnings'];
     for (const tab of expectedTabs) {
+      // Use getByRole only — it respects CSS visibility, avoiding hidden sidebar buttons on mobile
       const tabEl = page
         .getByRole('tab', { name: new RegExp(tab, 'i') })
-        .or(page.getByRole('button', { name: new RegExp(tab, 'i') }))
-        .or(page.getByText(new RegExp(tab, 'i')).first());
+        .or(page.getByRole('button', { name: new RegExp(tab, 'i') }));
 
-      await expect(tabEl).toBeVisible({ timeout: 5_000 });
+      await expect(tabEl.first()).toBeVisible({ timeout: 5_000 });
     }
   });
 
@@ -170,8 +175,10 @@ test.describe('Photographer Dashboard — Structure', () => {
     await page.waitForTimeout(500);
 
     // Portfolio content or upload button should appear
+    // filter({ visible: true }) excludes hidden sidebar buttons on mobile
     const hasPortfolioContent = await page
       .getByText(/upload|portfolio|photos|no images/i)
+      .filter({ visible: true })
       .first()
       .isVisible({ timeout: 5_000 })
       .catch(() => false);
@@ -191,8 +198,10 @@ test.describe('Photographer Dashboard — Structure', () => {
     await page.waitForTimeout(500);
 
     // Earnings content (stats, transactions, or empty state) should appear
+    // filter({ visible: true }) excludes hidden sidebar buttons on mobile
     const hasEarningsContent = await page
       .getByText(/earnings|revenue|total|transactions|bookings|₹/i)
+      .filter({ visible: true })
       .first()
       .isVisible({ timeout: 5_000 })
       .catch(() => false);

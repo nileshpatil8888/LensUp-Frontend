@@ -1,5 +1,5 @@
 import { useState, useRef, useCallback } from 'react';
-import { Plus, X, Upload, Loader2 } from 'lucide-react';
+import { Plus, X, Upload, Loader2, Link as LinkIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -186,7 +186,7 @@ export function CreateReelModal({ onReelCreated }: CreateReelModalProps) {
                   </Button>
                 )}
               </div>
-            ) : (
+            ) : cloudinaryService.isConfigured ? (
               <div
                 onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
                 onDragLeave={() => setDragOver(false)}
@@ -205,6 +205,23 @@ export function CreateReelModal({ onReelCreated }: CreateReelModalProps) {
                 <p className="text-xs text-muted-foreground mt-1">
                   MP4, WebM, MOV — max 100 MB
                 </p>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                <div className="flex items-center gap-2 rounded-md border border-amber-500/30 bg-amber-500/5 px-3 py-2 text-xs text-amber-600 font-body">
+                  <LinkIcon className="h-3.5 w-3.5 shrink-0" />
+                  Paste a public video URL (Cloudinary upload not configured)
+                </div>
+                <input
+                  type="url"
+                  placeholder="https://example.com/my-video.mp4"
+                  value={mediaUrl}
+                  onChange={(e) => {
+                    setMediaUrl(e.target.value);
+                    setPreviewUrl(e.target.value);
+                  }}
+                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm font-body ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                />
               </div>
             )}
           </div>

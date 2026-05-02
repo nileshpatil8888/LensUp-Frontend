@@ -18,6 +18,7 @@ export enum Category {
 
 export interface PhotographerCardResponse {
   id: string;
+  userId?: number;
   name: string;
   bio?: string;
   city: string;

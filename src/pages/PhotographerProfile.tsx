@@ -229,7 +229,7 @@ const PhotographerProfile = () => {
                   </div>
                   <div className="mt-2 flex items-center gap-1.5">
                     <Star className="h-4 w-4 fill-primary text-primary" />
-                    <span className="font-body text-sm font-medium text-foreground">{photographer.rating.toFixed(1)}</span>
+                    <span className="font-body text-sm font-medium text-foreground">{((photographer.rating ?? (photographer as Record<string, unknown>).averageRating as number ?? 0)).toFixed(1)}</span>
                     <span className="font-body text-xs text-muted-foreground">({photographer.totalReviews} reviews)</span>
                   </div>
                   <div className="mt-4 flex flex-wrap gap-2">
@@ -286,7 +286,8 @@ const PhotographerProfile = () => {
                       variant="outline" 
                       className="border-border font-body text-foreground hover:bg-secondary"
                       onClick={() => {
-                        navigate(`/messages?user=${photographer.id}`);
+                        navigate(`/messages?photographerUuid=${photographer.id}`);
+                      }}
                       }}
                     >
                       <MessageCircle className="mr-2 h-4 w-4" />

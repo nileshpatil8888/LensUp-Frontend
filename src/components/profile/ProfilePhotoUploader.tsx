@@ -1,8 +1,9 @@
 import { useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Camera, Upload, Trash2, Loader2, X } from 'lucide-react';
+import { Camera, Upload, Trash2, Loader2, X, Link as LinkIcon } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -11,6 +12,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Progress } from '@/components/ui/progress';
 import { useProfilePhoto } from '@/hooks/useProfilePhoto';
+import { cloudinaryService } from '@/services/cloudinary.service';
 import { cn } from '@/lib/utils';
 
 /* ════════════════════════════════════════════════════════════════════════════
@@ -52,6 +54,8 @@ export function ProfilePhotoUploader({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { uploadPhoto, removePhoto, isUploading, uploadProgress } = useProfilePhoto();
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [urlInputOpen, setUrlInputOpen] = useState(false);
+  const [urlValue, setUrlValue] = useState('');
 
   const displayUrl = previewUrl || currentUrl;
 
@@ -84,6 +88,22 @@ export function ProfilePhotoUploader({
   };
 
   const triggerUpload = () => fileInputRef.current?.click();
+
+  const handleUrlSubmit = async () => {
+    const url = urlValue.trim();
+    if (!url) return;
+    // Import userProfileService locally to avoid circular imports
+    const { userProfileService } = await import('@/services/user-profile.service');
+    try {
+      await userProfileService.updateMyProfile({ avatarUrl: url });
+      setPreviewUrl(url);
+      onPhotoChange?.(url);
+      setUrlInputOpen(false);
+      setUrlValue('');
+    } catch {
+      // ignore — parent handles toasts
+    }
+  };
 
   return (
     <div className={cn('relative inline-block', className)}>
@@ -136,10 +156,17 @@ export function ProfilePhotoUploader({
           </DropdownMenuTrigger>
 
           <DropdownMenuContent align="center" className="w-44">
-            <DropdownMenuItem onClick={triggerUpload} className="cursor-pointer gap-2 font-body text-sm">
-              <Upload className="h-4 w-4" />
-              {displayUrl ? 'Change Photo' : 'Upload Photo'}
-            </DropdownMenuItem>
+            {cloudinaryService.isConfigured ? (
+              <DropdownMenuItem onClick={triggerUpload} className="cursor-pointer gap-2 font-body text-sm">
+                <Upload className="h-4 w-4" />
+                {displayUrl ? 'Change Photo' : 'Upload Photo'}
+              </DropdownMenuItem>
+            ) : (
+              <DropdownMenuItem onClick={() => setUrlInputOpen(true)} className="cursor-pointer gap-2 font-body text-sm">
+                <LinkIcon className="h-4 w-4" />
+                {displayUrl ? 'Change Photo URL' : 'Paste Photo URL'}
+              </DropdownMenuItem>
+            )}
             {displayUrl && (
               <DropdownMenuItem
                 onClick={handleRemove}
@@ -169,6 +196,34 @@ export function ProfilePhotoUploader({
           </AvatarFallback>
         </Avatar>
       )}
+
+      {/* URL input dialog (shown when Cloudinary not configured) */}
+      <AnimatePresence>
+        {urlInputOpen && (
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.95 }}
+            className="absolute left-1/2 -translate-x-1/2 top-full mt-2 z-50 w-72 rounded-xl border border-border bg-card p-3 shadow-lg"
+          >
+            <p className="font-body text-xs font-semibold text-foreground mb-2">Photo URL</p>
+            <Input
+              placeholder="https://example.com/photo.jpg"
+              value={urlValue}
+              onChange={e => setUrlValue(e.target.value)}
+              onKeyDown={e => e.key === 'Enter' && handleUrlSubmit()}
+              className="h-8 text-xs font-body"
+              autoFocus
+            />
+            <div className="flex gap-2 mt-2">
+              <Button size="sm" className="flex-1 h-7 text-xs" onClick={handleUrlSubmit} disabled={!urlValue.trim()}>Save</Button>
+              <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => { setUrlInputOpen(false); setUrlValue(''); }}>
+                <X className="h-3 w-3" />
+              </Button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Upload progress */}
       <AnimatePresence>

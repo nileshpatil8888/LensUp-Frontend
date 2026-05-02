@@ -315,7 +315,6 @@ const Bookings = () => {
                             variant="outline" 
                             className="border-border font-body text-xs text-foreground"
                             onClick={() => {
-                              toast({ title: 'Messaging coming soon', description: 'Use booking requests to connect with photographers for now.' });
                               navigate('/messages');
                             }}
                           >
