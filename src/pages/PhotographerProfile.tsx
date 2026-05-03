@@ -288,7 +288,6 @@ const PhotographerProfile = () => {
                       onClick={() => {
                         navigate(`/messages?photographerUuid=${photographer.id}`);
                       }}
-                      }}
                     >
                       <MessageCircle className="mr-2 h-4 w-4" />
                       Send Message
