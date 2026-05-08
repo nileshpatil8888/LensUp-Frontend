@@ -211,7 +211,7 @@ const BookingRequest = () => {
       // Never stored server-side on the client; cleared after UTR submission.
       sessionStorage.setItem(
         `upi_payment_${initiateResponse.bookingId}`,
-        JSON.stringify(initiateResponse)
+        JSON.stringify({ ...initiateResponse, _savedAt: Date.now() })
       );
 
       navigate(`/payment/upi/${initiateResponse.bookingId}`);

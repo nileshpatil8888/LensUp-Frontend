@@ -14,6 +14,8 @@ import TestimonialsSection from "@/components/home/TestimonialsSection";
 import photographerService from "@/services/photographer.service";
 import { StatsResponse } from "@/types/photographer.types";
 import { DiscoveryFeed } from "@/components/home";
+import { useAuth } from "@/contexts/AuthContext";
+import { UserRole } from "@/types/auth.types";
 
 import heroBg from "@/assets/hero-bg.jpg";
 
@@ -36,11 +38,13 @@ interface HeroSectionProps {
 }
 
 const HeroSection = ({ stats, isLoading }: HeroSectionProps) => {
+  const { user, isAuthenticated } = useAuth();
   const heroRef = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({ target: heroRef, offset: ["start start", "end start"] });
   const heroScale = useTransform(scrollYProgress, [0, 1], [1, 1.15]);
   const heroOpacity = useTransform(scrollYProgress, [0, 0.8], [1, 0]);
   const heroY = useTransform(scrollYProgress, [0, 1], [0, 100]);
+  const isPhotographer = user?.role === UserRole.PHOTOGRAPHER;
 
   const formatNumber = (num: number) => new Intl.NumberFormat('en-IN').format(num);
 
@@ -95,11 +99,19 @@ const HeroSection = ({ stats, isLoading }: HeroSectionProps) => {
                 Find Photographers
               </Button>
             </Link>
-            <Link to="/signup">
-              <Button variant="outline" size="lg" className="border-border px-8 py-5 font-body text-sm text-foreground hover:bg-secondary transition-all duration-500">
-                Join as Photographer
-              </Button>
-            </Link>
+            {isAuthenticated ? (
+              <Link to={isPhotographer ? "/photographer-dashboard" : "/bookings"}>
+                <Button variant="outline" size="lg" className="border-border px-8 py-5 font-body text-sm text-foreground hover:bg-secondary transition-all duration-500">
+                  {isPhotographer ? "Go to Dashboard" : "View My Bookings"}
+                </Button>
+              </Link>
+            ) : (
+              <Link to="/signup">
+                <Button variant="outline" size="lg" className="border-border px-8 py-5 font-body text-sm text-foreground hover:bg-secondary transition-all duration-500">
+                  Join as Photographer
+                </Button>
+              </Link>
+            )}
           </motion.div>
 
           {/* Stats strip */}

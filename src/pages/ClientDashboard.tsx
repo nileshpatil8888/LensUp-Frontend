@@ -226,14 +226,14 @@ const Bookings = () => {
                   animate={{ opacity: 1, y: 0 }}
                   className="rounded-xl border border-border bg-card p-5 transition-all hover:border-primary/20"
                 >
-                  <div className="flex gap-4">
+                  <div className="flex items-start gap-4">
                     <div className="h-12 w-12 shrink-0 rounded-full bg-gradient-warm flex items-center justify-center text-primary-foreground font-display text-lg">
                       {(booking.serviceType || 'B').charAt(0)}
                     </div>
 
                     <div className="flex-1 min-w-0 space-y-3">
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
+                      <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
+                        <div className="min-w-0">
                           <h3 className="font-body text-sm font-semibold text-foreground">{booking.serviceType || 'Booking'}</h3>
                           <p className="font-body text-xs text-muted-foreground">
                             Booking ID: {booking.id.slice(0, 8)}
@@ -241,7 +241,7 @@ const Bookings = () => {
                         </div>
                         <Badge 
                           variant="outline" 
-                          className={`font-body text-xs capitalize shrink-0 ${statusStyles[booking.status]}`}
+                          className={`font-body text-xs capitalize shrink-0 self-start whitespace-normal break-words ${statusStyles[booking.status]}`}
                         >
                           {booking.status === BookingStatus.PENDING && <Clock className="mr-1 h-3 w-3" />}
                           {booking.status === BookingStatus.CONFIRMED && <CheckCircle className="mr-1 h-3 w-3" />}
@@ -305,11 +305,11 @@ const Bookings = () => {
                         </p>
                       )}
 
-                      <div className="flex items-center justify-between">
+                      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                         <span className="font-display text-lg font-bold text-foreground">
                           {booking.price != null ? `₹${booking.price.toLocaleString()}` : '—'}
                         </span>
-                        <div className="flex gap-2">
+                        <div className="flex flex-wrap gap-2">
                           <Button 
                             size="sm" 
                             variant="outline" 

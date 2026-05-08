@@ -23,6 +23,8 @@ const log = createLogger("UpiPayment");
 const PAYMENT_WINDOW_MS = 30 * 60 * 1000; // 30 minutes in ms
 const UTR_REGEX = /^[A-Za-z0-9]{12,22}$/;
 
+type StoredInitiateBookingResponse = InitiateBookingResponse & { _savedAt?: number };
+
 /* ─── UPI App icons (inline SVG data URIs for reliability) ─────── */
 const UPI_APPS = [
   { name: "GPay",     icon: "https://upload.wikimedia.org/wikipedia/commons/f/f2/Google_Pay_Logo.svg" },
@@ -32,25 +34,47 @@ const UPI_APPS = [
 ] as const;
 
 /* ─── Countdown hook ─────────────────────────────────────────────── */
-function useCountdown(expiresAtIso: string | undefined) {
+function parseExpiryTimestamp(rawValue: string | undefined): number | null {
+  if (!rawValue) return null;
+
+  const parsedLocal = Date.parse(rawValue);
+  const hasTimezone = /(?:Z|[+-]\d{2}:\d{2})$/.test(rawValue);
+  const parsedUtc = hasTimezone ? Number.NaN : Date.parse(`${rawValue}Z`);
+
+  const localValid = Number.isFinite(parsedLocal);
+  const utcValid = Number.isFinite(parsedUtc);
+
+  if (localValid && utcValid) {
+    const now = Date.now();
+    // Prefer the future interpretation when one parse incorrectly lands in the past.
+    if (parsedLocal <= now && parsedUtc > now) return parsedUtc;
+    if (parsedUtc <= now && parsedLocal > now) return parsedLocal;
+    return Math.max(parsedLocal, parsedUtc);
+  }
+
+  if (localValid) return parsedLocal;
+  if (utcValid) return parsedUtc;
+  return null;
+}
+
+function useCountdown(expiresAtMs: number | null) {
   const [remaining, setRemaining] = useState(0);
 
   useEffect(() => {
-    if (!expiresAtIso) return;
-    const expiryMs = new Date(expiresAtIso).getTime();
+    if (!expiresAtMs) return;
 
     const tick = () => {
-      const diff = expiryMs - Date.now();
+      const diff = expiresAtMs - Date.now();
       setRemaining(Math.max(0, diff));
     };
     tick();
     const id = setInterval(tick, 1000);
     return () => clearInterval(id);
-  }, [expiresAtIso]);
+  }, [expiresAtMs]);
 
   const mins = Math.floor(remaining / 60000);
   const secs = Math.floor((remaining % 60000) / 1000);
-  const expired = remaining === 0 && !!expiresAtIso;
+  const expired = remaining === 0 && expiresAtMs !== null;
   const isUrgent = remaining < 5 * 60 * 1000 && remaining > 0; // < 5 min
 
   return { mins, secs, expired, isUrgent, remaining };
@@ -64,7 +88,7 @@ const UpiPayment = () => {
   const { toast } = useToast();
 
   // Data passed via sessionStorage (set by BookingRequest page)
-  const [paymentData, setPaymentData] = useState<InitiateBookingResponse | null>(null);
+  const [paymentData, setPaymentData] = useState<StoredInitiateBookingResponse | null>(null);
   const [loadError, setLoadError] = useState(false);
 
   // UTR form state
@@ -74,7 +98,10 @@ const UpiPayment = () => {
   const [submitted, setSubmitted] = useState(false);
 
   const inputRef = useRef<HTMLInputElement>(null);
-  const { mins, secs, expired, isUrgent } = useCountdown(paymentData?.expiresAt);
+  const parsedExpiry = parseExpiryTimestamp(paymentData?.expiresAt);
+  const fallbackExpiry = paymentData?._savedAt ? paymentData._savedAt + PAYMENT_WINDOW_MS : null;
+  const effectiveExpiryMs = parsedExpiry ?? fallbackExpiry;
+  const { mins, secs, expired, isUrgent } = useCountdown(effectiveExpiryMs);
 
   // ── Load payment data from sessionStorage ───────────────────────
   useEffect(() => {
@@ -82,7 +109,11 @@ const UpiPayment = () => {
     try {
       const raw = sessionStorage.getItem(`upi_payment_${bookingId}`);
       if (raw) {
-        setPaymentData(JSON.parse(raw) as InitiateBookingResponse);
+        const parsed = JSON.parse(raw) as StoredInitiateBookingResponse;
+        if (!parsed._savedAt) {
+          parsed._savedAt = Date.now();
+        }
+        setPaymentData(parsed);
       } else {
         setLoadError(true);
         log.warn("No payment data found in sessionStorage for bookingId", bookingId);
